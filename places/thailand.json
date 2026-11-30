@@ -43,8 +43,8 @@
    "key": "cgdebt",
    "label": "Thailand public debt",
    "short": "Public debt",
-   "value": 13363491400000,
-   "as_of": "2026-09-30",
+   "value": 13461983940000,
+   "as_of": "2026-10-31",
    "prior_value": 12373693780000,
    "prior_as_of": "2025-11-30",
    "source_name": "PDMO, Public Debt Status Summary (monthly), total public debt outstanding, THB million",
@@ -92,6 +92,10 @@
     [
      "2026-09-30",
      13363491400000
+    ],
+    [
+     "2026-10-31",
+     13461983940000
     ]
    ],
    "breakdown": []

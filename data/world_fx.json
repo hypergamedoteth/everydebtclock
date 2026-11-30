@@ -233,7 +233,6 @@
    "Tunisia-Dinar": 2.974,
    "Turkey-New Lira": 49.001,
    "Turkmenistan-New Manat": 3.491,
-   "Uganda-Shilling": 3915.0,
    "Ukraine-Hryvnia": 44.665,
    "United Arab Emirates-Dirham": 3.673,
    "United Kingdom-Pound": 0.752,
@@ -250,6 +249,7 @@
    "Iran-Rial",
    "Iraq-Dinar",
    "South Sudan-Sudanese Pound",
+   "Uganda-Shilling",
    "Venezuela-Bolivar Soberano"
   ],
   "source": "US Treasury, Treasury Reporting Rates of Exchange (quarterly, as of quarter-end)",

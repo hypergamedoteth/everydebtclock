@@ -26,7 +26,7 @@
  "legend": "Brazil's gross government debt is reported monthly, at month-end. Issuance happens in lumps at auctions and maturities, so the live number is a straight-line projection between official month-end figures, shown here next to them.",
  "cadence": "Monthly. The Banco Central do Brasil publishes each month-end figure about a month after the month ends (series 13761).",
  "after_text": ", about a month after each month-end",
- "next_update": "The October 2026 month-end figure is expected from the Banco Central do Brasil about a month after the month ends; this page re-bases to it automatically on the next daily build after it appears.",
+ "next_update": "The November 2026 month-end figure is expected from the Banco Central do Brasil about a month after the month ends; this page re-bases to it automatically on the next daily build after it appears.",
  "population": {
   "value": 214211951,
   "noun": "people",
@@ -44,10 +44,10 @@
    "key": "cgdebt",
    "label": "Brazil general government gross debt",
    "short": "Gross government debt",
-   "value": 11113782530000,
-   "as_of": "2026-09-30",
-   "prior_value": 9748473480000,
-   "prior_as_of": "2025-09-30",
+   "value": 11268267830000,
+   "as_of": "2026-10-31",
+   "prior_value": 9855839290000,
+   "prior_as_of": "2025-10-31",
    "source_name": "Banco Central do Brasil, Sistema Gerenciador de Séries Temporais (SGS), series 13761, Dívida bruta do governo geral, R$ million",
    "source_url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13761/dados/ultimos/14?formato=json",
    "source_locator": "SGS series 13761 (R$ million) and 13762 (% of GDP)",
@@ -56,20 +56,16 @@
     {
      "key": "pctgdp",
      "label": "General government gross debt, % of GDP",
-     "value": 82.95,
+     "value": 83.7,
      "kind": "pct",
-     "as_of": "2026-09-30",
-     "note": "The same series expressed as a share of GDP by the Banco Central do Brasil (series 13762). A year earlier (2025-09-30) it was 77.84% of GDP.",
+     "as_of": "2026-10-31",
+     "note": "The same series expressed as a share of GDP by the Banco Central do Brasil (series 13762). A year earlier (2025-10-31) it was 78.29% of GDP.",
      "source_name": "Banco Central do Brasil, SGS series 13762",
      "source_url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13762/dados/ultimos/14?formato=json",
      "source_locator": "SGS 13762, Dívida bruta do governo geral (% PIB)"
     }
    ],
    "history": [
-    [
-     "2025-09-30",
-     9748473480000
-    ],
     [
      "2025-10-31",
      9855839290000
@@ -117,6 +113,10 @@
     [
      "2026-09-30",
      11113782530000
+    ],
+    [
+     "2026-10-31",
+     11268267830000
     ]
    ],
    "breakdown": []
