@@ -1,8 +1,8 @@
 {
  "meta": {
-  "generated_epoch": 1796084043.773976,
-  "generated_iso": "2026-11-30T19:14:03.773976-05:00",
-  "debt_fetched_epoch": 1796084043.773976,
+  "generated_epoch": 1796119892.3012447,
+  "generated_iso": "2026-12-01T05:11:32.301245-05:00",
+  "debt_fetched_epoch": 1796119892.3012447,
   "fy": 2027,
   "fy_start_epoch": 1790827200.0,
   "fy_end_epoch": 1822363200.0,
@@ -1594,11 +1594,11 @@
    "kind": "count",
    "base": 341784857.0,
    "t0": 1751342400.0,
-   "rate": 0.022662037037037036,
+   "rate": 0.017083333333333332,
    "as_of": "2025-07-01",
    "source": "https://www.census.gov/data/tables/time-series/demo/popest/2020s-national-total.html",
    "source_name": "U.S. Census Bureau, Vintage 2025 population estimates (NST-EST2025)",
-   "method": "Official resident population on July 1, 2025 (Vintage 2025): 341,784,857. Projected forward at Census population clock's stated rate (0.022662/s \u2248 715,160/yr). For reference, V2025's own Jul 2024\u2192Jul 2025 change was 1,781,060 (net international migration 1,262,202); Census's current clock assumes slower growth, mainly lower net migration. The live clock level is used only as a cross-check.",
+   "method": "Official resident population on July 1, 2025 (Vintage 2025): 341,784,857. Projected forward at Census population clock's stated rate (0.017083/s \u2248 539,109/yr). For reference, V2025's own Jul 2024\u2192Jul 2025 change was 1,781,060 (net international migration 1,262,202); Census's current clock assumes slower growth, mainly lower net migration. The live clock level is used only as a cross-check.",
    "stale": false,
    "calc": {
     "type": "anchor_rate",
@@ -1607,13 +1607,13 @@
      341784857,
      "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/state/totals/NST-EST2025-ALLDATA.csv"
     ],
-    "rate_src": "Census population clock's stated rate (0.022662/s \u2248 715,160/yr)",
+    "rate_src": "Census population clock's stated rate (0.017083/s \u2248 539,109/yr)",
     "alt_rate_v2025_annual": 1781060
    },
    "status": "ok",
    "slug": "population",
    "validation": {
-    "last_error_pct": -0.0726,
+    "last_error_pct": -0.1454,
     "threshold_pct": 0.5,
     "flag": false,
     "against": "Census population clock (cross-check)"
@@ -1625,7 +1625,7 @@
    "kind": "count",
    "base": 134790000,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "2025",
    "source": "https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls",
    "source_name": "Census CPS ASEC 2025, Table HH-1",
@@ -1648,7 +1648,7 @@
    "kind": "count",
    "base": 162754810,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2025",
    "source": "https://www.irs.gov/statistics/soi-tax-stats-numbers-of-returns-filed-by-type-of-return-irs-data-book-table-1-2",
    "source_name": "IRS Data Book FY2025, Table 1-2",
@@ -1708,7 +1708,7 @@
     "last_error_pct": -0.0851,
     "mean_abs_error_pct": 0.0618,
     "n": 20,
-    "against": "Treasury, Debt to the Penny",
+    "against": "Debt to the Penny (next business day)",
     "threshold_pct": 0.25,
     "flag": false
    },
@@ -1757,7 +1757,7 @@
     "last_error_pct": -0.0962,
     "mean_abs_error_pct": 0.0568,
     "n": 20,
-    "against": "Treasury, Debt to the Penny",
+    "against": "Debt to the Penny (next business day)",
     "threshold_pct": 0.25,
     "flag": false
    },
@@ -1806,7 +1806,7 @@
     "last_error_pct": -0.0386,
     "mean_abs_error_pct": 0.1609,
     "n": 20,
-    "against": "Treasury, Debt to the Penny",
+    "against": "Debt to the Penny (next business day)",
     "threshold_pct": 1.0,
     "flag": false
    },
@@ -1818,7 +1818,7 @@
    "kind": "usd",
    "base": 33056203000000.0,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "fixed": true,
    "as_of": "2026-Q3",
    "badge": "FIXED \u00b7 BEA second estimate, 2026-Q3",
@@ -1892,13 +1892,7 @@
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "revenue",
-   "validation": {
-    "last_error_pct": 0.6698,
-    "threshold_pct": 3.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "revenue"
   },
   "spending": {
    "label": "Federal spending",
@@ -1953,13 +1947,7 @@
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "spending",
-   "validation": {
-    "last_error_pct": 0.0651,
-    "threshold_pct": 3.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "spending"
   },
   "rev_individual": {
    "label": "Individual income taxes",
@@ -2092,13 +2080,7 @@
     ]
    },
    "status": "ok",
-   "slug": "rev_customs",
-   "validation": {
-    "last_error_pct": 2.5808,
-    "threshold_pct": 5.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, customs deposits (gross, before refunds)"
-   }
+   "slug": "rev_customs"
   },
   "rev_excise": {
    "label": "Excise taxes",
@@ -2810,7 +2792,7 @@
    "kind": "pct",
    "base": 19.821233216359975,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "fixed": true,
    "as_of": "2026-10",
    "badge": "FIXED \u00b7 official, 12 months to 2026-10",
@@ -2854,13 +2836,7 @@
     ]
    },
    "status": "ok",
-   "slug": "deficit",
-   "validation": {
-    "last_error_pct": -0.6063,
-    "threshold_pct": 10.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "deficit"
   },
   "interest_cash": {
    "label": "Interest paid to bondholders (cash)",
@@ -2980,13 +2956,7 @@
     "flow_90d": 188467000000.0
    },
    "status": "ok",
-   "slug": "interest_cash",
-   "validation": {
-    "last_error_pct": 0.0627,
-    "threshold_pct": 10.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement (Interest on Treasury Securities)"
-   }
+   "slug": "interest_cash"
   },
   "interest_gross": {
    "label": "Gross interest expense on Treasury debt",
@@ -3067,7 +3037,7 @@
    "kind": "pct",
    "base": 3.57,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "2026-10-31",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3091,7 +3061,7 @@
    "kind": "pct",
    "base": 3.58,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "2026-10-31",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3137,13 +3107,7 @@
    "stale": false,
    "status": "ok",
    "slug": "debt_subject_limit",
-   "freeze_t": 1800613169.061945,
-   "validation": {
-    "last_error_pct": -0.0758,
-    "threshold_pct": 0.25,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, Table III-C"
-   }
+   "freeze_t": 1800613169.061945
   },
   "debt_limit": {
    "label": "Statutory debt limit",
@@ -3388,13 +3352,7 @@
    "method": "Par value of Treasury securities held by the fund(s) at month-end 2026-11-30. Ticks at the 12-month trend; a falling number means the fund is being drawn down.",
    "stale": false,
    "status": "ok",
-   "slug": "tf_socsec",
-   "validation": {
-    "last_error_pct": 0.9958,
-    "threshold_pct": 5.0,
-    "flag": false,
-    "against": "Treasury, Federal Investments Program: Principal Outstanding"
-   }
+   "slug": "tf_socsec"
   },
   "tf_medicare": {
    "calc": {
@@ -3560,13 +3518,7 @@
    "method": "Par value of Treasury securities held by the fund(s) at month-end 2026-11-30. Ticks at the 12-month trend; a falling number means the fund is being drawn down.",
    "stale": false,
    "status": "ok",
-   "slug": "tf_oasi",
-   "validation": {
-    "last_error_pct": 1.0201,
-    "threshold_pct": 5.0,
-    "flag": false,
-    "against": "Treasury, Federal Investments Program: Principal Outstanding"
-   }
+   "slug": "tf_oasi"
   },
   "tf_di": {
    "calc": {
@@ -3649,13 +3601,7 @@
    "method": "Par value of Treasury securities held by the fund(s) at month-end 2026-11-30. Ticks at the 12-month trend; a falling number means the fund is being drawn down.",
    "stale": false,
    "status": "ok",
-   "slug": "tf_di",
-   "validation": {
-    "last_error_pct": 0.8002,
-    "threshold_pct": 5.0,
-    "flag": false,
-    "against": "Treasury, Federal Investments Program: Principal Outstanding"
-   }
+   "slug": "tf_di"
   },
   "tf_hi": {
    "calc": {
@@ -3829,7 +3775,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3853,7 +3799,7 @@
    "kind": "pct",
    "base": -0.1,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3877,7 +3823,7 @@
    "kind": "pct",
    "base": 32.6,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3901,7 +3847,7 @@
    "kind": "pct",
    "base": 2.6,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3925,7 +3871,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3949,7 +3895,7 @@
    "kind": "pct",
    "base": 3.7,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3973,7 +3919,7 @@
    "kind": "pct",
    "base": 55.6,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -3997,7 +3943,7 @@
    "kind": "pct",
    "base": -2.3,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -4021,7 +3967,7 @@
    "kind": "pct",
    "base": 90.9,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -4045,7 +3991,7 @@
    "kind": "pct",
    "base": 8.7,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -4069,7 +4015,7 @@
    "kind": "pct",
    "base": 126.1,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4093,7 +4039,7 @@
    "kind": "pct",
    "base": 14.5,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4117,7 +4063,7 @@
    "kind": "pct",
    "base": 123.3,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
@@ -4141,7 +4087,7 @@
    "kind": "pct",
    "base": 5.9,
    "rate": 0,
-   "t0": 1796084043.773976,
+   "t0": 1796119892.3012447,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
