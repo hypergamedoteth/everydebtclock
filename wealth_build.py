@@ -269,7 +269,7 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
         "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "spatialCoverage": {"@type": "Place", "name": f["country"]}, "temporalCoverage": a["as_of"], "isBasedOn": [s["url"] for s in srcs]}).replace("</", "<\\/") + "</script>"
     # ---- hero
-    badge = ('<span class="bd est">ESTIMATE ONLY</span>' if cmp else
+    badge = ('<span class="bd est">Estimate only</span>' if cmp else
              '<span class="bd est">ESTIMATE · not published by the fund</span>' if est else
              '<span class="bd off">OFFICIAL · converted to USD</span>' if a["basis"] == "official_converted" else '<span class="bd off">OFFICIAL</span>')
     loc = (f'<div><span class="l">In local currency</span><span class="num">{E(a["local"]["label"])}</span></div>' if a.get("local") else
@@ -288,14 +288,14 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     if cmp and f.get("filed_note"):
         extra_sub += f'<span>{E(f["filed_note"])}</span>'
     extra_badges = '<span class="bd est">NOT A SOVEREIGN FUND</span>' if cmp else ""
-    qual_cls = "est" if cmp else "pa"
+    qual_span = "" if cmp else f'<span class="bd pa">{E(qlabel)}</span>'
     hero = (f'<div class="hero lead" id="assets" style="cursor:default"><div class="k">{E(f["name"])} · total assets · {kicker}</div>'
             f'<div class="big num">{"≈ " if est else ""}{usd(bn)}</div>'
             f'<div class="sub"><span>{sub_when}</span>{"" if est or a["basis"] != "official" or a.get("round") else f'<span class="note">${bn * 1e9:,.0f}</span>'}'
             f'<span>{per_line}</span>{extra_sub}</div>'
             f'<div class="trio"><div><span class="l">Assets, USD</span><span class="num">{usd(bn)}</span></div>{loc}'
             f'<div><span class="l">Per person</span><span class="num">{pp_bit}</span></div></div>'
-            f'<div class="meta" style="margin-top:10px">{badge}<span class="bd {qual_cls}">{E(qlabel)}</span>{extra_badges}</div></div>')
+            f'<div class="meta" style="margin-top:10px">{badge}{qual_span}{extra_badges}</div></div>')
     jump = [("assets", "Assets")] + ([("estimate", "Estimate and holdings")] if det_html else []) + [("percitizen", "Per citizen"), ("invested", "Where it is invested"), ("disclosure", "Disclosure"), ("sources", "Sources")]
     crumb = '<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../">All sovereign wealth funds</a>' + (f'<span>·</span><a href="../../{place_url}">{E(f["country"])} debt clock</a>' if place_url else "") + '</div>'
     intro_txt = f["blurb"]
