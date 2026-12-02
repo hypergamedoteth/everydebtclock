@@ -71,6 +71,7 @@ def check(places):
 SEC = {"state": "states", "country": "countries"}
 
 WEALTH = []  # set by wealth_build.prep(): [{name, slug, place_slug, country, short, name_long}]
+WEALTH_COMPARE = []  # non-sovereign comparison entries. Same search kind, name says they are not sovereign funds.
 
 def _unapos(name, a):
     """The page script turns an apostrophe into a space ("l'imad" -> "l imad"), so "limad" would miss it. Add the apostrophe-free spelling as an alias."""
@@ -90,6 +91,8 @@ def search_index(places):
         out.append({"n": "Sovereign wealth funds", "u": "wealth/", "k": "wealth", "a": "wealth fund funds sovereign swf ranking assets per citizen"})
         for w in WEALTH:
             out.append({"n": w["name"], "u": f'wealth/{w["slug"]}/', "k": "wealth", "a": _unapos(w["name"], f'{w["name_long"]} {w["short"]} {w["country"]} wealth fund sovereign'.lower())})
+        for w in WEALTH_COMPARE:
+            out.append({"n": w["name"], "u": f'wealth/{w["slug"]}/', "k": "wealth", "a": _unapos(w["name"], w.get("a") or "comparison not a sovereign wealth fund")})
     return {"_doc": "Client-side search index for the clock pages: n name, u url relative to the site root, k kind, a extra search words.", "places": out}
 
 SEARCH_JS = """<script>(function(){var f=document.getElementById('qf'),q=document.getElementById('q'),ul=document.getElementById('qr'),up=f.dataset.up,ix=null,cur=-1,shown=[];

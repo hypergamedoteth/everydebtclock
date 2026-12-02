@@ -1,5 +1,5 @@
 {
- "_doc": "Source data for /wealth/. One record per fund. Every figure carries its source, date and basis. basis: official | official_converted (official local-currency figure converted at the stated official rate) | estimate (third party).",
+ "_doc": "Source data for /wealth/. One record per fund. Every figure carries its source, date and basis. basis: official | official_converted (official local-currency figure converted at the stated official rate) | estimate (third party). comparisons, if present, are large non-sovereign pools shown beside the ranking. They are not sovereign wealth funds, they are not ranked, they are not counted in the fund total, and they do not change any rank. The same figure rules apply. would_be_position is computed at build time from the dollar figures, not stored here.",
  "ranking": {
   "source": "Global SWF ranking (October 2026), entries classed as sovereign wealth funds (type SWF), by AuM",
   "url": "https://globalswf.com/ranking"
@@ -2867,6 +2867,794 @@
     "scope": "Total Kazakhstan population"
    },
    "sectors": null
+  }
+ ],
+ "comparisons": [
+  {
+   "slug": "lds-church",
+   "comparison": true,
+   "category": "religious institution",
+   "name": "The Church of Jesus Christ of Latter-day Saints",
+   "short": "LDS Church",
+   "nick": "LDS Church wealth",
+   "manager": "The Church of Jesus Christ of Latter-day Saints",
+   "country": "United States",
+   "place_slug": null,
+   "search": "lds mormon latter-day saints latter day saints ensign peak church of jesus christ comparison not a sovereign wealth fund",
+   "blurb": "The Church of Jesus Christ of Latter-day Saints. Not a sovereign wealth fund. The headline is an independent estimate of total wealth, not a figure the Church publishes, and it includes operating real estate as well as investment reserves.",
+   "assets": {
+    "usd_bn": 321,
+    "basis": "estimate",
+    "estimate_by": "Widow's Mite",
+    "includes_operating_assets": true,
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-31",
+    "source": {
+     "name": "Salt Lake Tribune, reporting The Widow's Mite Report",
+     "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/",
+     "published": "2026-08-28",
+     "locator": "Overall wealth about $321 billion at the close of 2025, up $28 billion from the previous year"
+    },
+    "estimate_note": "Independent estimate of total wealth at the close of 2025, from The Widow's Mite Report as reported by the Salt Lake Tribune on Aug 28, 2026. About $231 billion is investment reserves (stocks, bonds, cash and investment real estate) and about $90 billion is operating assets (meetinghouses, temples, welfare farms, BYU and other land). This total includes operating real estate, unlike the assets under management shown for sovereign wealth funds. The Church does not publish this total. The only filed figure is the Ensign Peak Advisors Form 13F, in the table below.",
+    "note": "Not a sovereign wealth fund and not ranked. The headline includes operating assets, so it is not assets under management.",
+    "parts": [
+     {
+      "label": "Investment reserves (estimate)",
+      "short": "investment reserves",
+      "value": "about $231 billion",
+      "note": "Stocks, bonds, cash and investment real estate, at the end of 2025. Widow's Mite estimate, reported by the Salt Lake Tribune.",
+      "source": {
+       "name": "Salt Lake Tribune, reporting The Widow's Mite Report",
+       "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/",
+       "published": "2026-08-28",
+       "locator": "total church investments worth about $231 billion as of the end of 2025"
+      }
+     },
+     {
+      "label": "Operating assets (estimate)",
+      "short": "operating assets",
+      "value": "about $90 billion",
+      "note": "Meetinghouses, temples, welfare farms, BYU and other land, at the end of 2025. Included in the headline, unlike a fund's assets under management.",
+      "source": {
+       "name": "Salt Lake Tribune, reporting The Widow's Mite Report",
+       "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/",
+       "published": "2026-08-28",
+       "locator": "about $90 billion of operating assets, among them ecclesiastical buildings, welfare farms, Brigham Young University-related operations and other landholdings"
+      }
+     }
+    ]
+   },
+   "quality": "estimate",
+   "page_title": "LDS Church Wealth: Estimated Assets and Holdings",
+   "filed_note": "Estimate only. The Church publishes no total and no allocation. The only filed number is the Ensign Peak Advisors Form 13F of US-listed stocks: $60.61 billion ($60,611,728,144) for the quarter ended Sep 30, 2026.",
+   "disclosure_text": "Estimate only. The Church publishes no total and no official allocation. The headline is an independent estimate and includes operating assets, so it is not like a sovereign fund's assets under management. The only filed number is the Ensign Peak Advisors Form 13F of US-listed stocks: $60.61 billion ($60,611,728,144), 1,709 positions, for the quarter ended Sep 30, 2026, filed Nov 12, 2026. Every other dollar figure on this page is an estimate.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "title": "Estimates and the filed stock total",
+    "summary": "The headline is an estimate of total wealth. It is the sum of an investment-reserves estimate and an operating-assets estimate. The Form 13F total is the only hard, filed number.",
+    "h": ["The figures", "What is and is not published", "Largest US-listed holdings (Form 13F, filed)"],
+    "range": [
+     {
+      "label": "Estimated total wealth",
+      "value": "about $321 billion",
+      "when": "end of 2025",
+      "source": {
+       "name": "Salt Lake Tribune, reporting The Widow's Mite Report",
+       "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/"
+      }
+     },
+     {
+      "label": "Prior-year estimated total wealth",
+      "value": "about $293 billion",
+      "when": "end of 2024",
+      "source": {
+       "name": "Salt Lake Tribune, Apr 1, 2025, reporting The Widow's Mite Report",
+       "url": "https://www.sltrib.com/religion/2025/04/01/lds-church-wealth-day-soon-may/"
+      }
+     },
+     {
+      "label": "Estimated investment reserves",
+      "value": "about $231 billion",
+      "when": "end of 2025",
+      "source": {
+       "name": "Salt Lake Tribune, reporting The Widow's Mite estimate",
+       "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/"
+      }
+     },
+     {
+      "label": "Operating assets (estimate)",
+      "value": "about $90 billion",
+      "when": "end of 2025",
+      "source": {
+       "name": "Salt Lake Tribune, reporting The Widow's Mite Report",
+       "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/"
+      }
+     },
+     {
+      "label": "US-listed stocks, Form 13F (filed, not an estimate)",
+      "value": "$60.61 billion ($60,611,728,144) across 1,709 positions",
+      "when": "quarter ended Sep 30, 2026; filed Nov 12, 2026",
+      "source": {
+       "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+       "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+      }
+     },
+     {
+      "label": "Real estate within investments (estimate)",
+      "value": "about $32 billion; about 2.3 million US acres",
+      "when": "2023, reported Feb 17, 2024",
+      "source": {
+       "name": "Salt Lake Tribune, citing The Widow's Mite",
+       "url": "https://www.sltrib.com/religion/2024/02/17/lds-church-investment-fund-takes/"
+      }
+     },
+     {
+      "label": "2019 whistleblower complaint (Ensign Peak)",
+      "value": "about $101 billion",
+      "when": "2019, reported Feb 17, 2024",
+      "source": {
+       "name": "Salt Lake Tribune, Feb 17, 2024",
+       "url": "https://www.sltrib.com/religion/2024/02/17/lds-church-investment-fund-takes/"
+      }
+     },
+     {
+      "label": "SEC fine (Church and Ensign Peak)",
+      "value": "$5 million",
+      "when": "2023",
+      "source": {
+       "name": "The Widow's Mite Report, SEC settlement summary",
+       "url": "https://thewidowsmite.org/2025update/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "The $321 billion figure is The Widow's Mite Report's estimate of total wealth at the close of 2025, as reported by the Salt Lake Tribune. It is about $231 billion of investment reserves plus about $90 billion of operating assets. The Aug 28, 2026 article says that total was up $28 billion from the previous year. The Apr 1, 2025 article states the prior-year total at about $293 billion.",
+      "sources": [
+       {
+        "name": "Salt Lake Tribune, Aug 28, 2026",
+        "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/"
+       },
+       {
+        "name": "The Widow's Mite Report, 2025 update",
+        "url": "https://thewidowsmite.org/2025update/"
+       },
+       {
+        "name": "Salt Lake Tribune, Apr 1, 2025",
+        "url": "https://www.sltrib.com/religion/2025/04/01/lds-church-wealth-day-soon-may/"
+       }
+      ]
+     },
+     {
+      "text": "That total includes operating real estate. Sovereign-fund rows on this site are assets under management. This comparison is not assets under management and is not ranked with them.",
+      "sources": [
+       {
+        "name": "Salt Lake Tribune, Aug 28, 2026",
+        "url": "https://www.sltrib.com/religion/2026/08/28/lds-stock-fund-nears-record-high/"
+       }
+      ]
+     },
+     {
+      "text": "The Church says it keeps diversified reserves, including stocks, bonds, commercial and residential real estate, and agricultural properties. It publishes no total.",
+      "sources": [
+       {
+        "name": "Church statement on the SEC settlement",
+        "url": "https://newsroom.churchofjesuschrist.org/article/church-issues-statement-on-sec-settlement"
+       }
+      ]
+     },
+     {
+      "text": "The only hard, filed number is the Ensign Peak Advisors Form 13F: $60,611,728,144 of US-listed stocks across 1,709 positions for the quarter ended Sep 30, 2026, filed Nov 12, 2026. The holdings below are from that filing. Everything else on this page is an estimate.",
+      "sources": [
+       {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      ]
+     },
+     {
+      "text": "In 2023, real estate was about $32 billion within investments, and about 2.3 million acres in the United States, as the Salt Lake Tribune reported on Feb 17, 2024, citing The Widow's Mite.",
+      "sources": [
+       {
+        "name": "Salt Lake Tribune, Feb 17, 2024",
+        "url": "https://www.sltrib.com/religion/2024/02/17/lds-church-investment-fund-takes/"
+       }
+      ]
+     },
+     {
+      "text": "A 2019 whistleblower complaint put Ensign Peak at about $101 billion. The Salt Lake Tribune (Feb 17, 2024) reported the allegation as a portfolio that had reached upward of $100 billion. In 2023 the SEC fined the Church and Ensign Peak $5 million over shell-company filings.",
+      "sources": [
+       {
+        "name": "Salt Lake Tribune, Feb 17, 2024",
+        "url": "https://www.sltrib.com/religion/2024/02/17/lds-church-investment-fund-takes/"
+       },
+       {
+        "name": "The Widow's Mite Report, SEC settlement summary",
+        "url": "https://thewidowsmite.org/2025update/"
+       }
+      ]
+     }
+    ],
+    "cant": "A total published by the Church. None is published, so the headline stays an estimate. No per-citizen figure is published, and none is calculated here.",
+    "owns": {
+     "rows": [
+      {
+       "name": "NVIDIA",
+       "stake": "$4.90 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Apple",
+       "stake": "$3.90 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Microsoft",
+       "stake": "$3.57 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Alphabet",
+       "stake": "$3.40 billion (Class A $2.06 billion + Class C $1.34 billion)",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Amazon",
+       "stake": "$2.28 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Meta",
+       "stake": "$1.76 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Broadcom",
+       "stake": "$1.49 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Micron",
+       "stake": "$1.21 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      },
+      {
+       "name": "Eli Lilly",
+       "stake": "$0.97 billion",
+       "as_of": "Sep 30, 2026",
+       "source": {
+        "name": "SEC EDGAR, Ensign Peak Advisors Form 13F",
+        "url": "https://www.sec.gov/Archives/edgar/data/1454984/000145498426000011/0001454984-26-000011-index.html"
+       }
+      }
+     ],
+     "note": "Filed market values from the Ensign Peak Advisors Form 13F for the quarter ended Sep 30, 2026. These are not estimates, and they are not the Church's total wealth. Alphabet is Class A plus Class C."
+    }
+   }
+  },
+  {
+   "slug": "elon-musk",
+   "comparison": true,
+   "category": "individual",
+   "name": "Elon Musk",
+   "short": "Elon Musk",
+   "nick": "Elon Musk",
+   "country": "United States",
+   "place_slug": null,
+   "page_title": "Elon Musk: Estimated Net Worth",
+   "search": "elon musk individual billionaire tesla spacex not a family not an institution not a sovereign wealth fund",
+   "blurb": "Elon Musk, an individual in the United States. Not a family, a religious institution, or a sovereign wealth fund. The headline is Bloomberg's Billionaires Index net worth. It moves daily with SpaceX and Tesla share prices. This page does not tick.",
+   "assets": {
+    "usd_bn": 889,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg Billionaires Index",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2026-12-01",
+    "source": {
+     "name": "Bloomberg Billionaires Index, Elon Musk",
+     "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/",
+     "published": "2026-12-02",
+     "locator": "Net worth $889 billion, last updated December 2, 2026; chart point $889.3 billion on December 1, 2026"
+    },
+    "estimate_note": "Bloomberg's displayed net worth was $889 billion when the index was last updated on December 2, 2026. The chart point on December 1, 2026 was $889.3 billion. The figure moves daily with SpaceX and Tesla share prices. This page does not tick: it keeps the dated figure above."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg rates its confidence in this net worth 3 out of 5. The index was up $440 billion, or 97.7 percent, from a year earlier. The listed holdings are Bloomberg's breakdown and are not added up here into a second total.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "title": "Bloomberg's breakdown",
+    "summary": "The headline is the index's displayed net worth of $889 billion. The December 1, 2026 chart point was $889.3 billion. The lines below are the holdings Bloomberg lists. They are not presented as a sum that equals the headline.",
+    "h": ["The figures", "What the index says", "Holdings Bloomberg lists"],
+    "range": [
+     {
+      "label": "Net worth, displayed",
+      "value": "$889 billion",
+      "when": "index last updated Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Chart point",
+      "value": "$889.3 billion",
+      "when": "Dec 1, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Change from a year earlier",
+      "value": "up $440 billion (+97.7%)",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "SpaceX (public since June 2026)",
+      "value": "$655.4 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Tesla",
+      "value": "$175.5 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "The Boring Company",
+      "value": "$13.1 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Neuralink",
+      "value": "$3.42 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Liabilities",
+      "value": "-$3.5 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "This is one person's estimated net worth, not a family fortune and not an institution. Bloomberg's confidence rating is 3 out of 5. SpaceX has been public since June 2026, and the net worth moves with SpaceX and Tesla share prices. The number on this page is the dated index figure. It does not tick.",
+      "sources": [
+       {
+        "name": "Bloomberg Billionaires Index, Elon Musk",
+        "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+       }
+      ]
+     }
+    ],
+    "cant": "A single filed total for the whole net worth. Bloomberg's listed lines are not added together on this page, because they are not shown as equaling the headline."
+   }
+  },
+  {
+   "slug": "al-nahyan-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Nahyan family",
+   "short": "Al Nahyan",
+   "nick": "Al Nahyan family",
+   "country": "United Arab Emirates",
+   "place_slug": null,
+   "page_title": "Al Nahyan Family: Estimated Wealth",
+   "search": "al nahyan abu dhabi family sheikh mohamed bin zayed not a sovereign wealth fund not adia not mubadala",
+   "blurb": "The Al Nahyan family of Abu Dhabi. Bloomberg's estimate of the family's net worth, not Abu Dhabi's sovereign funds. ADIA and Mubadala are ranked separately on this site.",
+   "assets": {
+    "usd_bn": 335.9,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Nahyan, wealth $335.9 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of its December 15, 2025 list. The same article says Sheikh Tahnoon oversees personal and sovereign assets worth a combined $1.5 trillion, a different figure. ADIA and Mubadala are sovereign funds already ranked on this site and are not this family total."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg publishes a family net worth, not a fund statement. This row is not ADIA and not Mubadala.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "summary": "One family estimate from Bloomberg's December 15, 2025 list.",
+    "range": [
+     {
+      "label": "Family net worth",
+      "value": "$335.9 billion",
+      "when": "Dec 15, 2025",
+      "source": {
+       "name": "Bloomberg, The World's Richest Families 2025",
+       "url": "https://www.bloomberg.com/features/2025-richest-families/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "Bloomberg lists the Al Nahyan family at $335.9 billion. It also says Sheikh Tahnoon oversees personal and sovereign assets worth a combined $1.5 trillion. That combined figure is not the family net worth used here. Abu Dhabi's ADIA and Mubadala are separate sovereign funds on this ranking.",
+      "sources": [
+       {
+        "name": "Bloomberg, The World's Richest Families 2025",
+        "url": "https://www.bloomberg.com/features/2025-richest-families/"
+       }
+      ]
+     }
+    ],
+    "cant": "A sentence on Bloomberg's family page that uses the words ADIA or Mubadala. The separation from those funds is this site's, because those funds are already ranked on their own."
+   }
+  },
+  {
+   "slug": "al-saud-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Saud family",
+   "short": "Al Saud",
+   "nick": "Al Saud family",
+   "country": "Saudi Arabia",
+   "place_slug": null,
+   "page_title": "Al Saud Family: Estimated Wealth",
+   "search": "al saud saudi arabia royal family not a sovereign wealth fund not pif",
+   "blurb": "The Al Saud family of Saudi Arabia. Bloomberg's family net-worth estimate. Bloomberg says the wealth of about 15,000 extended members is likely higher. The Public Investment Fund is a separate sovereign fund already on this ranking.",
+   "assets": {
+    "usd_bn": 213.6,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Saud, wealth $213.6 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of December 15, 2025. Bloomberg says the total controlled by an estimated 15,000 extended members is likely even higher. It lists the kingdom's Public Investment Fund separately, at $1 trillion. That fund is already ranked on this site and is not this figure."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg's family figure. The Public Investment Fund is ranked on its own and is not included here.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null
+  },
+  {
+   "slug": "al-thani-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Thani family",
+   "short": "Al Thani",
+   "nick": "Al Thani family",
+   "country": "Qatar",
+   "place_slug": null,
+   "page_title": "Al Thani Family: Estimated Wealth",
+   "search": "al thani qatar family not a sovereign wealth fund not qia",
+   "blurb": "The Al Thani family of Qatar. Bloomberg's family net-worth estimate. The Qatar Investment Authority is a separate sovereign fund already on this ranking.",
+   "assets": {
+    "usd_bn": 199.5,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Thani, wealth $199.5 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of December 15, 2025. The Qatar Investment Authority is a sovereign fund already ranked on this site. Bloomberg's family entry does not itself say that the $199.5 billion excludes the QIA."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg's family figure. The Qatar Investment Authority is ranked on its own.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null
+  },
+  {
+   "slug": "windsor-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Windsor family",
+   "short": "Windsor family",
+   "nick": "Windsor family",
+   "country": "United Kingdom",
+   "place_slug": null,
+   "page_title": "Windsor Family: Estimated Wealth",
+   "search": "windsor british royal family the firm king charles not the crown estate not a sovereign wealth fund",
+   "blurb": "The British royal family, called The Firm in Forbes's estimate. The headline is that 2023 estimate. The Crown Estate is not the family's: its profits go to the Treasury and the monarch cannot sell it.",
+   "assets": {
+    "usd_bn": 28,
+    "basis": "estimate",
+    "estimate_by": "Forbes, via Investopedia",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2023-05-07",
+    "source": {
+     "name": "Investopedia, citing Forbes on the royal family's net worth",
+     "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580",
+     "published": "2023-05-07",
+     "locator": "The net worth of the British royal family, also called The Firm, is estimated at $28 billion, according to Forbes"
+    },
+    "estimate_note": "A 2023 Forbes estimate of The Firm, as quoted by Investopedia on a page updated May 7, 2023: $28 billion. It is not a current mark-to-market total, and it is not the Crown Estate."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only, dated 2023. The Crown Estate is described on this page so it is not mistaken for the family's wealth. It is not part of the $28 billion headline.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "summary": "The headline is Forbes's 2023 estimate of The Firm, about $28 billion, quoted by Investopedia. Other figures are smaller pieces or things that are not the family's to sell.",
+    "range": [
+     {
+      "label": "The Firm, Forbes estimate",
+      "value": "$28 billion",
+      "when": "2023, Investopedia updated May 7, 2023",
+      "source": {
+       "name": "Investopedia, citing Forbes",
+       "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+      }
+     },
+     {
+      "label": "Personal assets inherited from Queen Elizabeth II",
+      "value": "$500 million",
+      "when": "May 4, 2023",
+      "source": {
+       "name": "Forbes, How Rich Is King Charles III?",
+       "url": "https://www.forbes.com/sites/giacomotognini/2023/05/04/how-rich-is-king-charles-iii-inside-the-new-monarchs-outrageous-fortune/"
+      }
+     },
+     {
+      "label": "King Charles's private fortune, Guardian via Investopedia",
+      "value": "over $2 billion (GBP 1.8 billion)",
+      "when": "Investopedia updated May 7, 2023",
+      "source": {
+       "name": "Investopedia, citing The Guardian",
+       "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+      }
+     },
+     {
+      "label": "Duchy of Lancaster",
+      "value": "GBP 679 million",
+      "when": "accounts to March 2025",
+      "source": {
+       "name": "Institute for Government, Royal finances",
+       "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+      }
+     },
+     {
+      "label": "Crown Estate, not the family's",
+      "value": "GBP 15.5 billion",
+      "when": "2024",
+      "source": {
+       "name": "Institute for Government, Royal finances",
+       "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "Investopedia, updated May 7, 2023, says Forbes estimates the British royal family's net worth, also called The Firm, at $28 billion. That is the headline, and it is an estimate from 2023.",
+      "sources": [
+       {
+        "name": "Investopedia, citing Forbes",
+        "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+       }
+      ]
+     },
+     {
+      "text": "Forbes, on May 4, 2023, values the personal assets King Charles inherited from Queen Elizabeth II at $500 million. Investopedia says The Guardian put his private fortune at over $2 billion, or GBP 1.8 billion. The loaded Investopedia page does not give a GBP 1.8 to 2 billion range.",
+      "sources": [
+       {
+        "name": "Forbes, How Rich Is King Charles III?",
+        "url": "https://www.forbes.com/sites/giacomotognini/2023/05/04/how-rich-is-king-charles-iii-inside-the-new-monarchs-outrageous-fortune/"
+       },
+       {
+        "name": "Investopedia, citing The Guardian",
+        "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+       }
+      ]
+     },
+     {
+      "text": "The Institute for Government says the Duchy of Lancaster's accounts to March 2025 show it is worth GBP 679 million. The same page says the Crown Estate was valued at GBP 15.5 billion in 2024 and that its profits are paid to the government. The Royal Household says the Crown Estate is not the monarch's personal property, the monarch cannot sell it, and its profits go to the Treasury. It is not part of the $28 billion headline.",
+      "sources": [
+       {
+        "name": "Institute for Government, Royal finances",
+        "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+       },
+       {
+        "name": "The Royal Family, Royal Finances",
+        "url": "https://www.royal.uk/royal-finances"
+       }
+      ]
+     }
+    ],
+    "cant": "A Guardian page stating a GBP 1.8 to 2 billion range. Investopedia's citation of The Guardian, which did load, says over $2 billion (GBP 1.8 billion)."
+   }
+  },
+  {
+   "slug": "holy-see",
+   "comparison": true,
+   "category": "religious institution",
+   "name": "Holy See",
+   "short": "Holy See",
+   "nick": "Holy See",
+   "manager": "Secretariat for the Economy",
+   "country": "Holy See",
+   "place_slug": null,
+   "page_title": "Holy See: Official Assets and Holdings",
+   "search": "holy see vatican catholic church apsa ior not a sovereign wealth fund",
+   "blurb": "The Holy See's own consolidated balance sheet. Official total assets, converted to US dollars. Dioceses and religious orders worldwide own their own property and are not in this total. APSA and the IOR are described separately and are not added to it.",
+   "assets": {
+    "usd_bn": 6.57280863,
+    "basis": "official_converted",
+    "local": {
+     "code": "EUR",
+     "amount_bn": 6.3267,
+     "label": "EUR 6,326.7 million"
+    },
+    "as_of": "2024-12-31",
+    "source": {
+     "name": "Holy See 2024 Consolidated Financial Statement",
+     "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf",
+     "published": "2024",
+     "locator": "Balance sheet 2024: assets EUR 6,326.7 million; net equity EUR 4,277.0 million"
+    },
+    "fx": {
+     "rate": 1.0389,
+     "date": "2024-12-31",
+     "source": "ECB euro foreign exchange reference rates, 31 December 2024: 1.0389 US dollars per euro",
+     "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2024-12-31&endPeriod=2024-12-31",
+     "quote": "USD 1.0389 per EUR"
+    },
+    "note": "Official Holy See consolidated total assets for 2024, converted at the ECB reference rate on 31 December 2024. This is the Holy See only. Dioceses and religious orders worldwide are not included."
+   },
+   "quality": "total",
+   "disclosure_text": "Official. The headline is the Holy See's 2024 consolidated total assets, converted to US dollars. Net equity is shown separately. APSA's portfolio and the IOR's client assets are different statements and are not added to the headline.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "title": "The Holy See statement, and two related accounts",
+    "summary": "The headline is total assets on the Holy See's 2024 consolidated balance sheet. Net equity is on the same statement. APSA and the IOR publish their own figures and are not part of this total.",
+    "range": [
+     {
+      "label": "Holy See total assets",
+      "value": "EUR 6,326.7 million",
+      "when": "2024 consolidated statement",
+      "source": {
+       "name": "Holy See 2024 Consolidated Financial Statement",
+       "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+      }
+     },
+     {
+      "label": "Holy See net equity",
+      "value": "EUR 4,277.0 million",
+      "when": "2024 consolidated statement",
+      "source": {
+       "name": "Holy See 2024 Consolidated Financial Statement",
+       "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+      }
+     },
+     {
+      "label": "APSA net assets",
+      "value": "EUR 2,686 million",
+      "when": "Dec 31, 2025",
+      "source": {
+       "name": "APSA Bilancio 2025",
+       "url": "https://press.vatican.va/content/dam/salastampa/it/fuori-bollettino/pdf/Bilancio%20A.P.S.A%202025.pdf"
+      }
+     },
+     {
+      "label": "IOR client assets",
+      "value": "EUR 5.9 billion",
+      "when": "Dec 31, 2025",
+      "source": {
+       "name": "IOR Annual Report 2025",
+       "url": "https://www.ior.va/en/contents/press-2026/annual-report-2025/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "The 2024 consolidated statement reports Holy See assets of EUR 6,326.7 million and net equity of EUR 4,277.0 million. The dollar figure uses the ECB reference rate of 1.0389 US dollars per euro on 31 December 2024. The statement is the Holy See's. Dioceses and religious orders worldwide own their own property and are not in it.",
+      "sources": [
+       {
+        "name": "Holy See 2024 Consolidated Financial Statement",
+        "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+       },
+       {
+        "name": "ECB US dollar reference rate, 31 December 2024",
+        "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2024-12-31&endPeriod=2024-12-31"
+       }
+      ]
+     },
+     {
+      "text": "APSA's 2025 report says its own net assets were EUR 2,686 million on 31 December 2025. It manages 4,281 property units in Italy, and about 1,200 units abroad (London, Paris, Geneva and Lausanne) and in Italy through subsidiaries. Its own portfolio was about 17 percent equities, 32 percent bonds, and 29 percent physical gold. Those are APSA's figures, not the consolidated Holy See allocation.",
+      "sources": [
+       {
+        "name": "APSA Bilancio 2025",
+        "url": "https://press.vatican.va/content/dam/salastampa/it/fuori-bollettino/pdf/Bilancio%20A.P.S.A%202025.pdf"
+       }
+      ]
+     },
+     {
+      "text": "The IOR says total client assets were EUR 5.9 billion on 31 December 2025, made up of client deposits, assets under management, and assets under custody. That is mostly clients' money, not property of the Holy See, and it is not added to the headline.",
+      "sources": [
+       {
+        "name": "IOR Annual Report 2025",
+        "url": "https://www.ior.va/en/contents/press-2026/annual-report-2025/"
+       }
+      ]
+     }
+    ],
+    "cant": "A worldwide total for the Catholic Church. This page stops at the Holy See's consolidated statement."
+   }
   }
  ]
 }
