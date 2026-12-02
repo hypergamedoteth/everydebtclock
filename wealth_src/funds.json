@@ -2873,6 +2873,7 @@
   {
    "slug": "lds-church",
    "comparison": true,
+   "category": "religious institution",
    "name": "The Church of Jesus Christ of Latter-day Saints",
    "short": "LDS Church",
    "nick": "LDS Church wealth",
@@ -3164,6 +3165,495 @@
      ],
      "note": "Filed market values from the Ensign Peak Advisors Form 13F for the quarter ended Sep 30, 2026. These are not estimates, and they are not the Church's total wealth. Alphabet is Class A plus Class C."
     }
+   }
+  },
+  {
+   "slug": "elon-musk",
+   "comparison": true,
+   "category": "individual",
+   "name": "Elon Musk",
+   "short": "Elon Musk",
+   "nick": "Elon Musk",
+   "country": "United States",
+   "place_slug": null,
+   "page_title": "Elon Musk: Estimated Net Worth",
+   "search": "elon musk individual billionaire tesla spacex not a family not an institution not a sovereign wealth fund",
+   "blurb": "Elon Musk, an individual in the United States. Not a family, a religious institution, or a sovereign wealth fund. The headline is Bloomberg's Billionaires Index net worth. It moves daily with SpaceX and Tesla share prices. This page does not tick.",
+   "assets": {
+    "usd_bn": 889,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg Billionaires Index",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2026-12-01",
+    "source": {
+     "name": "Bloomberg Billionaires Index, Elon Musk",
+     "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/",
+     "published": "2026-12-02",
+     "locator": "Net worth $889 billion, last updated December 2, 2026; chart point $889.3 billion on December 1, 2026"
+    },
+    "estimate_note": "Bloomberg's displayed net worth was $889 billion when the index was last updated on December 2, 2026. The chart point on December 1, 2026 was $889.3 billion. The figure moves daily with SpaceX and Tesla share prices. This page does not tick: it keeps the dated figure above."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg rates its confidence in this net worth 3 out of 5. The index was up $440 billion, or 97.7 percent, from a year earlier. The listed holdings are Bloomberg's breakdown and are not added up here into a second total.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "title": "Bloomberg's breakdown",
+    "summary": "The headline is the index's displayed net worth of $889 billion. The December 1, 2026 chart point was $889.3 billion. The lines below are the holdings Bloomberg lists. They are not presented as a sum that equals the headline.",
+    "h": ["The figures", "What the index says", "Holdings Bloomberg lists"],
+    "range": [
+     {
+      "label": "Net worth, displayed",
+      "value": "$889 billion",
+      "when": "index last updated Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Chart point",
+      "value": "$889.3 billion",
+      "when": "Dec 1, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Change from a year earlier",
+      "value": "up $440 billion (+97.7%)",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "SpaceX (public since June 2026)",
+      "value": "$655.4 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Tesla",
+      "value": "$175.5 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "The Boring Company",
+      "value": "$13.1 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Neuralink",
+      "value": "$3.42 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     },
+     {
+      "label": "Liabilities",
+      "value": "-$3.5 billion",
+      "when": "Dec 2, 2026",
+      "source": {
+       "name": "Bloomberg Billionaires Index, Elon Musk",
+       "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "This is one person's estimated net worth, not a family fortune and not an institution. Bloomberg's confidence rating is 3 out of 5. SpaceX has been public since June 2026, and the net worth moves with SpaceX and Tesla share prices. The number on this page is the dated index figure. It does not tick.",
+      "sources": [
+       {
+        "name": "Bloomberg Billionaires Index, Elon Musk",
+        "url": "https://www.bloomberg.com/billionaires/profiles/elon-r-musk/"
+       }
+      ]
+     }
+    ],
+    "cant": "A single filed total for the whole net worth. Bloomberg's listed lines are not added together on this page, because they are not shown as equaling the headline."
+   }
+  },
+  {
+   "slug": "al-nahyan-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Nahyan family",
+   "short": "Al Nahyan",
+   "nick": "Al Nahyan family",
+   "country": "United Arab Emirates",
+   "place_slug": null,
+   "page_title": "Al Nahyan Family: Estimated Wealth",
+   "search": "al nahyan abu dhabi family sheikh mohamed bin zayed not a sovereign wealth fund not adia not mubadala",
+   "blurb": "The Al Nahyan family of Abu Dhabi. Bloomberg's estimate of the family's net worth, not Abu Dhabi's sovereign funds. ADIA and Mubadala are ranked separately on this site.",
+   "assets": {
+    "usd_bn": 335.9,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Nahyan, wealth $335.9 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of its December 15, 2025 list. The same article says Sheikh Tahnoon oversees personal and sovereign assets worth a combined $1.5 trillion, a different figure. ADIA and Mubadala are sovereign funds already ranked on this site and are not this family total."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg publishes a family net worth, not a fund statement. This row is not ADIA and not Mubadala.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "summary": "One family estimate from Bloomberg's December 15, 2025 list.",
+    "range": [
+     {
+      "label": "Family net worth",
+      "value": "$335.9 billion",
+      "when": "Dec 15, 2025",
+      "source": {
+       "name": "Bloomberg, The World's Richest Families 2025",
+       "url": "https://www.bloomberg.com/features/2025-richest-families/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "Bloomberg lists the Al Nahyan family at $335.9 billion. It also says Sheikh Tahnoon oversees personal and sovereign assets worth a combined $1.5 trillion. That combined figure is not the family net worth used here. Abu Dhabi's ADIA and Mubadala are separate sovereign funds on this ranking.",
+      "sources": [
+       {
+        "name": "Bloomberg, The World's Richest Families 2025",
+        "url": "https://www.bloomberg.com/features/2025-richest-families/"
+       }
+      ]
+     }
+    ],
+    "cant": "A sentence on Bloomberg's family page that uses the words ADIA or Mubadala. The separation from those funds is this site's, because those funds are already ranked on their own."
+   }
+  },
+  {
+   "slug": "al-saud-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Saud family",
+   "short": "Al Saud",
+   "nick": "Al Saud family",
+   "country": "Saudi Arabia",
+   "place_slug": null,
+   "page_title": "Al Saud Family: Estimated Wealth",
+   "search": "al saud saudi arabia royal family not a sovereign wealth fund not pif",
+   "blurb": "The Al Saud family of Saudi Arabia. Bloomberg's family net-worth estimate. Bloomberg says the wealth of about 15,000 extended members is likely higher. The Public Investment Fund is a separate sovereign fund already on this ranking.",
+   "assets": {
+    "usd_bn": 213.6,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Saud, wealth $213.6 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of December 15, 2025. Bloomberg says the total controlled by an estimated 15,000 extended members is likely even higher. It lists the kingdom's Public Investment Fund separately, at $1 trillion. That fund is already ranked on this site and is not this figure."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg's family figure. The Public Investment Fund is ranked on its own and is not included here.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null
+  },
+  {
+   "slug": "al-thani-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Al Thani family",
+   "short": "Al Thani",
+   "nick": "Al Thani family",
+   "country": "Qatar",
+   "place_slug": null,
+   "page_title": "Al Thani Family: Estimated Wealth",
+   "search": "al thani qatar family not a sovereign wealth fund not qia",
+   "blurb": "The Al Thani family of Qatar. Bloomberg's family net-worth estimate. The Qatar Investment Authority is a separate sovereign fund already on this ranking.",
+   "assets": {
+    "usd_bn": 199.5,
+    "basis": "estimate",
+    "estimate_by": "Bloomberg",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2025-12-15",
+    "source": {
+     "name": "Bloomberg, The World's Richest Families 2025",
+     "url": "https://www.bloomberg.com/features/2025-richest-families/",
+     "published": "2025-12-15",
+     "locator": "Al Thani, wealth $199.5 billion"
+    },
+    "estimate_note": "Bloomberg's family net-worth estimate as of December 15, 2025. The Qatar Investment Authority is a sovereign fund already ranked on this site. Bloomberg's family entry does not itself say that the $199.5 billion excludes the QIA."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only. Bloomberg's family figure. The Qatar Investment Authority is ranked on its own.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null
+  },
+  {
+   "slug": "windsor-family",
+   "comparison": true,
+   "category": "family",
+   "name": "Windsor family",
+   "short": "Windsor family",
+   "nick": "Windsor family",
+   "country": "United Kingdom",
+   "place_slug": null,
+   "page_title": "Windsor Family: Estimated Wealth",
+   "search": "windsor british royal family the firm king charles not the crown estate not a sovereign wealth fund",
+   "blurb": "The British royal family, called The Firm in Forbes's estimate. The headline is that 2023 estimate. The Crown Estate is not the family's: its profits go to the Treasury and the monarch cannot sell it.",
+   "assets": {
+    "usd_bn": 28,
+    "basis": "estimate",
+    "estimate_by": "Forbes, via Investopedia",
+    "local": null,
+    "local_note": "US dollars",
+    "as_of": "2023-05-07",
+    "source": {
+     "name": "Investopedia, citing Forbes on the royal family's net worth",
+     "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580",
+     "published": "2023-05-07",
+     "locator": "The net worth of the British royal family, also called The Firm, is estimated at $28 billion, according to Forbes"
+    },
+    "estimate_note": "A 2023 Forbes estimate of The Firm, as quoted by Investopedia on a page updated May 7, 2023: $28 billion. It is not a current mark-to-market total, and it is not the Crown Estate."
+   },
+   "quality": "estimate",
+   "disclosure_text": "Estimate only, dated 2023. The Crown Estate is described on this page so it is not mistaken for the family's wealth. It is not part of the $28 billion headline.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "summary": "The headline is Forbes's 2023 estimate of The Firm, about $28 billion, quoted by Investopedia. Other figures are smaller pieces or things that are not the family's to sell.",
+    "range": [
+     {
+      "label": "The Firm, Forbes estimate",
+      "value": "$28 billion",
+      "when": "2023, Investopedia updated May 7, 2023",
+      "source": {
+       "name": "Investopedia, citing Forbes",
+       "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+      }
+     },
+     {
+      "label": "Personal assets inherited from Queen Elizabeth II",
+      "value": "$500 million",
+      "when": "May 4, 2023",
+      "source": {
+       "name": "Forbes, How Rich Is King Charles III?",
+       "url": "https://www.forbes.com/sites/giacomotognini/2023/05/04/how-rich-is-king-charles-iii-inside-the-new-monarchs-outrageous-fortune/"
+      }
+     },
+     {
+      "label": "King Charles's private fortune, Guardian via Investopedia",
+      "value": "over $2 billion (GBP 1.8 billion)",
+      "when": "Investopedia updated May 7, 2023",
+      "source": {
+       "name": "Investopedia, citing The Guardian",
+       "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+      }
+     },
+     {
+      "label": "Duchy of Lancaster",
+      "value": "GBP 679 million",
+      "when": "accounts to March 2025",
+      "source": {
+       "name": "Institute for Government, Royal finances",
+       "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+      }
+     },
+     {
+      "label": "Crown Estate, not the family's",
+      "value": "GBP 15.5 billion",
+      "when": "2024",
+      "source": {
+       "name": "Institute for Government, Royal finances",
+       "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "Investopedia, updated May 7, 2023, says Forbes estimates the British royal family's net worth, also called The Firm, at $28 billion. That is the headline, and it is an estimate from 2023.",
+      "sources": [
+       {
+        "name": "Investopedia, citing Forbes",
+        "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+       }
+      ]
+     },
+     {
+      "text": "Forbes, on May 4, 2023, values the personal assets King Charles inherited from Queen Elizabeth II at $500 million. Investopedia says The Guardian put his private fortune at over $2 billion, or GBP 1.8 billion. The loaded Investopedia page does not give a GBP 1.8 to 2 billion range.",
+      "sources": [
+       {
+        "name": "Forbes, How Rich Is King Charles III?",
+        "url": "https://www.forbes.com/sites/giacomotognini/2023/05/04/how-rich-is-king-charles-iii-inside-the-new-monarchs-outrageous-fortune/"
+       },
+       {
+        "name": "Investopedia, citing The Guardian",
+        "url": "https://www.investopedia.com/ahead-of-king-charles-coronation-here-is-the-british-royal-family-s-net-worth-7486580"
+       }
+      ]
+     },
+     {
+      "text": "The Institute for Government says the Duchy of Lancaster's accounts to March 2025 show it is worth GBP 679 million. The same page says the Crown Estate was valued at GBP 15.5 billion in 2024 and that its profits are paid to the government. The Royal Household says the Crown Estate is not the monarch's personal property, the monarch cannot sell it, and its profits go to the Treasury. It is not part of the $28 billion headline.",
+      "sources": [
+       {
+        "name": "Institute for Government, Royal finances",
+        "url": "https://www.instituteforgovernment.org.uk/explainer/royal-finances"
+       },
+       {
+        "name": "The Royal Family, Royal Finances",
+        "url": "https://www.royal.uk/royal-finances"
+       }
+      ]
+     }
+    ],
+    "cant": "A Guardian page stating a GBP 1.8 to 2 billion range. Investopedia's citation of The Guardian, which did load, says over $2 billion (GBP 1.8 billion)."
+   }
+  },
+  {
+   "slug": "holy-see",
+   "comparison": true,
+   "category": "religious institution",
+   "name": "Holy See",
+   "short": "Holy See",
+   "nick": "Holy See",
+   "manager": "Secretariat for the Economy",
+   "country": "Holy See",
+   "place_slug": null,
+   "page_title": "Holy See: Official Assets and Holdings",
+   "search": "holy see vatican catholic church apsa ior not a sovereign wealth fund",
+   "blurb": "The Holy See's own consolidated balance sheet. Official total assets, converted to US dollars. Dioceses and religious orders worldwide own their own property and are not in this total. APSA and the IOR are described separately and are not added to it.",
+   "assets": {
+    "usd_bn": 6.57280863,
+    "basis": "official_converted",
+    "local": {
+     "code": "EUR",
+     "amount_bn": 6.3267,
+     "label": "EUR 6,326.7 million"
+    },
+    "as_of": "2024-12-31",
+    "source": {
+     "name": "Holy See 2024 Consolidated Financial Statement",
+     "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf",
+     "published": "2024",
+     "locator": "Balance sheet 2024: assets EUR 6,326.7 million; net equity EUR 4,277.0 million"
+    },
+    "fx": {
+     "rate": 1.0389,
+     "date": "2024-12-31",
+     "source": "ECB euro foreign exchange reference rates, 31 December 2024: 1.0389 US dollars per euro",
+     "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2024-12-31&endPeriod=2024-12-31",
+     "quote": "USD 1.0389 per EUR"
+    },
+    "note": "Official Holy See consolidated total assets for 2024, converted at the ECB reference rate on 31 December 2024. This is the Holy See only. Dioceses and religious orders worldwide are not included."
+   },
+   "quality": "total",
+   "disclosure_text": "Official. The headline is the Holy See's 2024 consolidated total assets, converted to US dollars. Net equity is shown separately. APSA's portfolio and the IOR's client assets are different statements and are not added to the headline.",
+   "alloc": null,
+   "regions": null,
+   "holdings": null,
+   "detail": {
+    "title": "The Holy See statement, and two related accounts",
+    "summary": "The headline is total assets on the Holy See's 2024 consolidated balance sheet. Net equity is on the same statement. APSA and the IOR publish their own figures and are not part of this total.",
+    "range": [
+     {
+      "label": "Holy See total assets",
+      "value": "EUR 6,326.7 million",
+      "when": "2024 consolidated statement",
+      "source": {
+       "name": "Holy See 2024 Consolidated Financial Statement",
+       "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+      }
+     },
+     {
+      "label": "Holy See net equity",
+      "value": "EUR 4,277.0 million",
+      "when": "2024 consolidated statement",
+      "source": {
+       "name": "Holy See 2024 Consolidated Financial Statement",
+       "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+      }
+     },
+     {
+      "label": "APSA net assets",
+      "value": "EUR 2,686 million",
+      "when": "Dec 31, 2025",
+      "source": {
+       "name": "APSA Bilancio 2025",
+       "url": "https://press.vatican.va/content/dam/salastampa/it/fuori-bollettino/pdf/Bilancio%20A.P.S.A%202025.pdf"
+      }
+     },
+     {
+      "label": "IOR client assets",
+      "value": "EUR 5.9 billion",
+      "when": "Dec 31, 2025",
+      "source": {
+       "name": "IOR Annual Report 2025",
+       "url": "https://www.ior.va/en/contents/press-2026/annual-report-2025/"
+      }
+     }
+    ],
+    "why": [
+     {
+      "text": "The 2024 consolidated statement reports Holy See assets of EUR 6,326.7 million and net equity of EUR 4,277.0 million. The dollar figure uses the ECB reference rate of 1.0389 US dollars per euro on 31 December 2024. The statement is the Holy See's. Dioceses and religious orders worldwide own their own property and are not in it.",
+      "sources": [
+       {
+        "name": "Holy See 2024 Consolidated Financial Statement",
+        "url": "https://www.spe.va/content/dam/spe/documenti/2024_Holy_See_Financial_Statements.pdf"
+       },
+       {
+        "name": "ECB US dollar reference rate, 31 December 2024",
+        "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2024-12-31&endPeriod=2024-12-31"
+       }
+      ]
+     },
+     {
+      "text": "APSA's 2025 report says its own net assets were EUR 2,686 million on 31 December 2025. It manages 4,281 property units in Italy, and about 1,200 units abroad (London, Paris, Geneva and Lausanne) and in Italy through subsidiaries. Its own portfolio was about 17 percent equities, 32 percent bonds, and 29 percent physical gold. Those are APSA's figures, not the consolidated Holy See allocation.",
+      "sources": [
+       {
+        "name": "APSA Bilancio 2025",
+        "url": "https://press.vatican.va/content/dam/salastampa/it/fuori-bollettino/pdf/Bilancio%20A.P.S.A%202025.pdf"
+       }
+      ]
+     },
+     {
+      "text": "The IOR says total client assets were EUR 5.9 billion on 31 December 2025, made up of client deposits, assets under management, and assets under custody. That is mostly clients' money, not property of the Holy See, and it is not added to the headline.",
+      "sources": [
+       {
+        "name": "IOR Annual Report 2025",
+        "url": "https://www.ior.va/en/contents/press-2026/annual-report-2025/"
+       }
+      ]
+     }
+    ],
+    "cant": "A worldwide total for the Catholic Church. This page stops at the Holy See's consolidated statement."
    }
   }
  ]

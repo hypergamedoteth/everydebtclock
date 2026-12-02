@@ -107,14 +107,19 @@ def placement_html(c, prefix):
     above, below, pos = c.get("above"), c.get("below"), c.get("would_be_position")
     def link(f):
         return f'<a href="{prefix}{f["slug"]}/">{E(_near_name(f))}</a>'
-    if above and below and above["usd"] > c["usd"] > below["usd"]:
+    same = below and abs(c["usd"] - below["usd"]) < 1
+    if above and below and same:
+        s = (f'The same size as {link(below)} ({_money(below)}, rank {below["rank"]}), equivalent to position {below["rank"]} on this list. '
+             f'It is not ranked, and that rank is unchanged.')
+    elif above and below and above["usd"] > c["usd"] > below["usd"]:
         s = (f'By size this would sit between {link(above)} ({_money(above)}, rank {above["rank"]}) and {link(below)} ({_money(below)}, rank {below["rank"]}), '
              f'equivalent to position {pos} on this list. It is not ranked, and those ranks are unchanged.')
     elif above and below:
         s = (f'By size this would sit between {link(above)} (rank {above["rank"]}) and {link(below)} (rank {below["rank"]}), '
              f'equivalent to position {pos}. It is not ranked, and those ranks are unchanged.')
     elif above:
-        s = f'By size this would sit after {link(above)} (rank {above["rank"]}), equivalent to position {pos}. It is not ranked.'
+        s = (f'Below every fund on this list. The smallest fund here is {link(above)} ({_money(above)}, rank {above["rank"]}). '
+             f'It is not ranked, and that rank is unchanged.')
     elif below:
         s = f'By size this would sit ahead of {link(below)} (rank {below["rank"]}), equivalent to position {pos}. It is not ranked.'
     else:
@@ -232,21 +237,30 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     est = a["basis"] == "estimate"
     bn = a["usd_bn"]
     pp = f.get("pp")
-    qlabel = "Estimate only" if cmp else f["qual"][0]
-    if cmp:
-        desc = f"{title}. About {usd(bn)} at {_date(a['as_of'])}, an estimate, not a sovereign wealth fund. The total includes operating real estate, unlike a fund's assets under management."
-        if f.get("filed_note"): desc += " " + f["filed_note"]
+    qlabel = f["qual"][0]
+    if cmp and est:
+        desc = f"{title}. About {usd(bn)} at {_date(a['as_of'])}, an estimate. Not a sovereign wealth fund."
+    elif cmp:
+        desc = f"{title}. {usd(bn)} at {_date(a['as_of'])}, an official figure" + (" converted to US dollars." if a.get("basis") == "official_converted" else ".") + " Not a sovereign wealth fund."
     elif est:
         desc = f"{f['nick']} assets: about {usd(bn)} (Global SWF estimate; the fund does not publish its total), or about ${pp:,.0f} per person in {f['country']}. What is and is not disclosed, with sources."
     else:
         desc = f"{f['nick']} assets: {usd(bn)} at {_date(a['as_of'])}" + (f" ({a['local']['label']})" if a.get("local") else "") + f", or ${pp:,.0f} per person in {f['country']}. Asset mix, regions and holdings, with sources."
+    if cmp and a.get("includes_operating_assets"):
+        desc += " The total includes operating real estate, unlike a fund's assets under management."
+    if cmp and f.get("filed_note"):
+        desc += " " + f["filed_note"]
     img = f"og/wealth/{f['slug']}.png"
     if og:
         os.makedirs(f"{R}/og/wealth", exist_ok=True)
-        if cmp:
+        if cmp and est:
             og(f"{R}/{img}", f["nick"] + " · estimate", "≈" + usd_short(bn),
-               [("Estimate only", "No published total"), ("Not a sovereign fund", "Includes operating assets" if a.get("includes_operating_assets") else "Comparison only")],
-               "ESTIMATE ONLY", "#ffb547", "The only filed figure is noted on the page\nnot ranked with sovereign funds")
+               [("Estimate only", "Not a sovereign fund"), ("As of", _date(a["as_of"]))],
+               "ESTIMATE ONLY", "#ffb547", "Dated estimate · does not tick\nnot ranked with sovereign funds")
+        elif cmp:
+            og(f"{R}/{img}", f["nick"] + " · official", usd_short(bn),
+               [("Official", "Not a sovereign fund"), ("As of", _date(a["as_of"]))],
+               "OFFICIAL", "#38d39f", "Official figure · converted where shown\nnot ranked with sovereign funds")
         else:
             og(f"{R}/{img}", f"{f['nick']} · assets", ("≈" if est else "") + usd_short(bn),
                [("Per person in " + f["country"], f"${pp:,.0f}"), ("Estimate by Global SWF" if est else f"Official, {_date(a['as_of'])}", qlabel.split(":")[0])],
@@ -269,15 +283,24 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
         "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "spatialCoverage": {"@type": "Place", "name": f["country"]}, "temporalCoverage": a["as_of"], "isBasedOn": [s["url"] for s in srcs]}).replace("</", "<\\/") + "</script>"
     # ---- hero
-    badge = ('<span class="bd est">Estimate only</span>' if cmp else
-             '<span class="bd est">ESTIMATE · not published by the fund</span>' if est else
-             '<span class="bd off">OFFICIAL · converted to USD</span>' if a["basis"] == "official_converted" else '<span class="bd off">OFFICIAL</span>')
+    if cmp and est:
+        badge = '<span class="bd est">Estimate only</span>'
+    elif cmp and a.get("basis") == "official_converted":
+        badge = '<span class="bd off">OFFICIAL · converted to USD</span>'
+    elif cmp:
+        badge = '<span class="bd off">OFFICIAL</span>'
+    elif est:
+        badge = '<span class="bd est">ESTIMATE · not published by the fund</span>'
+    elif a.get("basis") == "official_converted":
+        badge = '<span class="bd off">OFFICIAL · converted to USD</span>'
+    else:
+        badge = '<span class="bd off">OFFICIAL</span>'
     loc = (f'<div><span class="l">In local currency</span><span class="num">{E(a["local"]["label"])}</span></div>' if a.get("local") else
            f'<div><span class="l">In local currency</span><span class="num" style="font-size:14px">{E(a.get("local_note", "Not reported in a local currency"))}</span></div>')
     pp_bit = "n/a" if pp is None else f'{"≈ " if est else ""}${pp:,.0f}'
     sub_when = (f'{E(a.get("estimate_by") or "Global SWF")} estimate, {E(_date(a["as_of"]))}' if est else "As of " + E(_date(a["as_of"])))
     per_line = "Per person: <b>n/a</b>" if pp is None else f'Per person in {E(f["country"])}: <b>{pp_bit}</b>'
-    kicker = "comparison · not a sovereign wealth fund · estimate" if cmp else ("estimate" if est else "official")
+    kicker = ("comparison · not a sovereign wealth fund · " + ("estimate" if est else "official")) if cmp else ("estimate" if est else "official")
     extra_sub = ""
     if a.get("parts"):
         extra_sub += "<span>" + " · ".join(f'{E(p["value"])} {E(p["short"])}' for p in a["parts"]) + "</span>"
@@ -302,7 +325,10 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     if est and not cmp: intro_txt += f' Its total is not published, so the figure on this page is a third-party estimate (Global SWF) and is labelled as one.' + (' Below: the range of estimates, how they are reached, and what the fund is known to own.' if f.get('detail') else '')
     elif cmp: intro_txt += " Shown for comparison only, not ranked among the sovereign funds. Per citizen is n/a."
     place_p = f'<p>{placement_html(f, "../")}</p>' if cmp else ""
-    intro = f'<section class="intro" id="intro">{crumb}<h1>{E(title)}</h1><p>{E(intro_txt)} Managed by {E(f["manager"])}. Figures do not tick: they are the latest disclosure, with the date shown.</p>{place_p}</section>'
+    managed = ""
+    if f.get("manager") and not (cmp and f.get("category") in ("individual", "family")):
+        managed = f" Managed by {E(f['manager'])}."
+    intro = f'<section class="intro" id="intro">{crumb}<h1>{E(title)}</h1><p>{E(intro_txt)}{managed} Figures do not tick: they are the latest disclosure, with the date shown.</p>{place_p}</section>'
     # ---- assets table
     srow = lambda k, v, m="": f'<tr><td class="c">{k}</td><td class="num" data-l="Value">{v}</td><td class="m" data-l="Detail">{m}</td></tr>'
     ar = srow("Total assets, US dollars", ("≈ " if est else "") + usd(bn), (f"${bn * 1e9:,.0f}. " if a["basis"] == "official" and not a.get("round") else "") + ("Estimate; " + E(a["estimate_note"]) if est else ("Converted from the official local-currency figure below." if a["basis"] == "official_converted" else "As reported by the fund.")))
@@ -351,7 +377,7 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     else:
         disc_tail = 'Estimates are from <a href="https://globalswf.com/ranking" rel="noopener">Global SWF</a> and are never presented as official.'
     disc = (f'<section id="disclosure" class="wsec"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>How much it discloses</h2></div>'
-            f'<p><span class="bd {"est" if cmp else "pa"}">{E(qlabel)}</span></p><p>{E(why)}</p>'
+            f'<p><span class="bd {"est" if cmp and est else "off" if cmp else "pa"}">{E("Estimate only" if cmp and est else qlabel)}</span></p><p>{E(why)}</p>'
             f'<p class="dnote">Disclosure labels: Full = official total and allocation; Total only = official total, no allocation; Partial = official allocation or ranges, estimated total; Estimate only = nothing published by the fund. '
             f'{disc_tail}</p></section>')
     sl = "".join(f'<li><a href="{E(s["url"])}" rel="noopener">{E(s["name"])}</a></li>' for s in srcs)
@@ -379,19 +405,22 @@ hs.forEach(function(h){h.tabIndex=0;var go=function(){sort(h,h.getAttribute('ari
 def _cmp_row(c, anchor):
     a = c["assets"]
     pos = c["would_be_position"]
+    est = a["basis"] == "estimate"
     rid = ' id="comparison"' if anchor else f' id="cmp-{E(c["slug"])}"'
+    cat = c.get("category")
+    tag = f"Comparison · {cat}" if cat else "Comparison · not a sovereign fund"
     return (f'<tr class="cmp"{rid}><td class="num" data-l="Rank" data-v="{pos - 0.5}">—</td>'
             f'<td class="c" data-v="{E(c["nick"])}"><a href="{c["slug"]}/"><b>{E(c["name"])}</b></a> '
-            f'<span class="bd est">Comparison · not a sovereign fund</span>'
+            f'<span class="bd {"est" if est else "off"}">{E(tag)}</span>'
             f'<span class="cmpnote">{placement_html(c, "")}</span></td>'
             f'<td data-l="Country" data-v="{E(c["country"])}">{E(c["country"])}</td>'
-            f'<td class="num" data-l="Assets (USD)" data-v="{c["usd"]:.0f}" title="${c["usd"]:,.0f}">≈ {usd_short(a["usd_bn"])}</td>'
-            f'<td class="m" data-l="Basis" data-v="Estimate">Estimate, {E(_date(a["as_of"]))}'
+            f'<td class="num" data-l="Assets (USD)" data-v="{c["usd"]:.0f}" title="${c["usd"]:,.0f}">{"≈ " if est else ""}{usd(a["usd_bn"])}</td>'
+            f'<td class="m" data-l="Basis" data-v="{"Estimate" if est else "Official"}">{"Estimate" if est else "Official"}, {E(_date(a["as_of"]))}'
             + ('<br>includes operating assets, not AuM' if a.get("includes_operating_assets") else '')
             + '</td>'
             f'<td class="num" data-l="Per citizen (USD)" data-v="">n/a</td>'
             f'<td class="num" data-l="Global SWF rank" data-v="">n/a</td>'
-            f'<td data-l="Disclosure" data-v=""><span class="bd est">Comparison</span></td></tr>')
+            f'<td data-l="Disclosure" data-v=""><span class="bd {"est" if est else "off"}">{"Estimate only" if est else "Official"}</span></td></tr>')
 
 def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
     comps = annotate(funds, d.get("comparisons") or [])
@@ -400,7 +429,7 @@ def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
     title = f"Sovereign Wealth Funds Ranked: Assets and Per Citizen"
     desc = f"{n} sovereign wealth funds ranked by assets, from {funds[0]['country']}'s {usd_short(funds[0]['usd'] / 1e9)} fund down, with assets per citizen and where the money is invested. Official figures; estimates are labelled."
     if comps:
-        desc += " A non-sovereign comparison is marked in the table and is not ranked or counted."
+        desc += " Comparisons for individuals, families, and religious institutions are marked and are not ranked or counted."
     img = "og/wealth/index.png"
     if og:
         os.makedirs(f"{R}/og/wealth", exist_ok=True)
@@ -437,14 +466,14 @@ def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
         take_cmp(i)
     hd = ('<tr class="hd"><th class="s num" data-i="0" data-t="n" aria-sort="ascending">#</th><th class="s" data-i="1" data-t="s">Fund</th><th class="s" data-i="2" data-t="s">Country</th>'
           '<th class="s num" data-i="3" data-t="n">Assets (USD)</th><th class="s" data-i="4" data-t="s">Basis, as of</th><th class="s num" data-i="5" data-t="n">Per citizen (USD)</th><th class="s num" data-i="6" data-t="n">Global SWF rank</th><th class="s" data-i="7" data-t="n">Disclosure</th></tr>')
-    cnote = ('<div class="wnote"><b>For comparison: large non-sovereign funds.</b> The marked row is not a sovereign wealth fund. It is not counted among the '
-             f'{n} funds and it does not change any rank. There is no per-citizen figure. Where it would fall by size is named on the row.</div>' if comps else "")
+    cnote = ('<div class="wnote"><b>For comparison: individuals, families, and religious institutions.</b> These rows are not sovereign wealth funds. '
+             f'They are not counted among the {n} funds and they do not change any rank. There is no per-citizen figure. Where each would fall by size is named on the row.</div>' if comps else "")
     table = (f'<section id="table" class="wsec"><div class="sh"><span class="bar" style="background:var(--teal)"></span><h2>Ranking by assets</h2><span class="h2n">Click a column to sort · figures do not tick</span></div>'
              + cnote +
              f'<div class="tw"><table class="wt wstk" id="wr">{hd}{rows}</table></div>'
              '<p class="dnote">Assets are in US dollars. "Official" is the fund\'s own latest figure (converted at an official rate where it reports in another currency); "Estimate" is a third-party number because the fund does not publish a total. '
              'Per citizen = assets ÷ the country\'s population from its statistics office (or the IMF where none is reachable). Rows are ordered by the dollar figure shown, largest first. The Global SWF rank column is that list\'s own order, which can differ because it measures some funds differently. Rows marked "group total, not AuM" are a consolidated company balance sheet (banks, operating companies), which is much larger than a pool of investable savings and is not like-for-like with the others. Danantara is shown at Global SWF\'s estimate of the fund itself, not the $1 trillion its own announcements give.'
-             + (' A row marked Comparison is not a sovereign wealth fund and is not counted in the ranking. Per citizen on that row is n/a. Its total may include operating real estate, unlike assets under management.' if comps else "")
+             + (' Rows marked Comparison are individuals, families, or religious institutions. They are not sovereign wealth funds and are not counted in the ranking. Per citizen on those rows is n/a.' if comps else "")
              + '</p></section>')
     nest = sum(1 for f in funds if f["assets"]["basis"] == "estimate")
     intro = (f'<section class="intro" id="intro"><div class="crumb"><a href="../">← US national debt clock</a><span>·</span><a href="../world/">World debt clock</a><span>·</span><a href="../countries/">All country debt clocks</a></div>'
@@ -452,7 +481,7 @@ def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
              f'<p>The debt clocks show what governments owe. This is the other side: the money states have set aside in sovereign wealth funds. {n} funds are ranked by assets, each with its total, '
              f'the same total per person in its country, and where the money is invested. Funds do not tick: each figure is the fund\'s latest disclosure, with its date and a link. '
              f'{nest} of the {n} funds publish no total, so their size is a third-party estimate and is marked as one.'
-             + (' A marked row is a non-sovereign comparison. It is not one of these funds, it is not counted, and it does not change any rank.' if comps else "")
+             + (' Marked rows are comparisons: individuals, families, and religious institutions. They are not sovereign funds, they are not counted, and they do not change any rank.' if comps else "")
              + '</p></section>')
     method = ('<section id="method" class="wsec"><div class="sh"><span class="bar" style="background:var(--mut)"></span><h2>How it works</h2><span class="h2n">Official first, estimates labelled</span></div><div class="sk foot">'
               '<p><b>Ranking.</b> Funds are ordered by the US-dollar assets shown in the table, largest first. The list of funds comes from the <a href="https://globalswf.com/ranking" rel="noopener">Global SWF</a> ranking of sovereign wealth funds (October 2026), whose own rank is shown in the last column. A fund appears here once every figure on its page has been checked against its own report or disclosure; '
