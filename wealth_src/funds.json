@@ -2924,8 +2924,10 @@
      }
     ]
    },
-   "quality": "partial",
-   "disclosure_text": "The Church publishes no total. The headline is an independent estimate and includes operating assets, so it is not like a sovereign fund's assets under management. The Form 13F stock total is a filing. Every other dollar figure on this page is an estimate and is marked as one.",
+   "quality": "estimate",
+   "page_title": "LDS Church Wealth: Estimated Assets and Holdings",
+   "filed_note": "Estimate only. The Church publishes no total and no allocation. The only filed number is the Ensign Peak Advisors Form 13F of US-listed stocks: $60.61 billion ($60,611,728,144) for the quarter ended Sep 30, 2026.",
+   "disclosure_text": "Estimate only. The Church publishes no total and no official allocation. The headline is an independent estimate and includes operating assets, so it is not like a sovereign fund's assets under management. The only filed number is the Ensign Peak Advisors Form 13F of US-listed stocks: $60.61 billion ($60,611,728,144), 1,709 positions, for the quarter ended Sep 30, 2026, filed Nov 12, 2026. Every other dollar figure on this page is an estimate.",
    "alloc": null,
    "regions": null,
    "holdings": null,

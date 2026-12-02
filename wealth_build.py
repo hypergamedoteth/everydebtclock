@@ -228,13 +228,14 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     pop = f.get("pop")
     cmp = bool(f.get("comparison"))
     url = f"{SITE}/wealth/{f['slug']}/"
-    title = f"{f['nick']}: Assets, Per Citizen and Holdings"
+    title = f.get("page_title") or (f"{f['nick']}: Estimated Assets and Holdings" if cmp else f"{f['nick']}: Assets, Per Citizen and Holdings")
     est = a["basis"] == "estimate"
     bn = a["usd_bn"]
     pp = f.get("pp")
-    qlabel = f["qual"][0]
+    qlabel = "Estimate only" if cmp else f["qual"][0]
     if cmp:
-        desc = f"{f['nick']}: about {usd(bn)} at {_date(a['as_of'])} (estimate, not a sovereign wealth fund). The total includes operating real estate, unlike a fund's assets under management. Per citizen: n/a."
+        desc = f"{title}. About {usd(bn)} at {_date(a['as_of'])}, an estimate, not a sovereign wealth fund. The total includes operating real estate, unlike a fund's assets under management."
+        if f.get("filed_note"): desc += " " + f["filed_note"]
     elif est:
         desc = f"{f['nick']} assets: about {usd(bn)} (Global SWF estimate; the fund does not publish its total), or about ${pp:,.0f} per person in {f['country']}. What is and is not disclosed, with sources."
     else:
@@ -243,9 +244,9 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     if og:
         os.makedirs(f"{R}/og/wealth", exist_ok=True)
         if cmp:
-            og(f"{R}/{img}", f"{f['nick']} · assets", "≈" + usd_short(bn),
-               [("Per person", "n/a"), ("Not a sovereign fund", "Includes operating assets" if a.get("includes_operating_assets") else "Comparison only")],
-               "COMPARISON", "#38d39f", "Estimate, labelled · filed figures marked\nnot ranked with sovereign funds")
+            og(f"{R}/{img}", f["nick"] + " · estimate", "≈" + usd_short(bn),
+               [("Estimate only", "No published total"), ("Not a sovereign fund", "Includes operating assets" if a.get("includes_operating_assets") else "Comparison only")],
+               "ESTIMATE ONLY", "#ffb547", "The only filed figure is noted on the page\nnot ranked with sovereign funds")
         else:
             og(f"{R}/{img}", f"{f['nick']} · assets", ("≈" if est else "") + usd_short(bn),
                [("Per person in " + f["country"], f"${pp:,.0f}"), ("Estimate by Global SWF" if est else f"Official, {_date(a['as_of'])}", qlabel.split(":")[0])],
@@ -262,12 +263,14 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
         if f.get(k): add(f[k]["source"])
     det_html, det_srcs = _detail(f)
     for x in det_srcs: add(x)
+    ld_name = title if cmp else f"{f['name']}: assets, assets per citizen and holdings"
     ld = '<script type="application/ld+json">' + json.dumps({
-        "@context": "https://schema.org", "@type": "Dataset", "name": f"{f['name']}: assets, assets per citizen and holdings", "description": desc, "url": url,
+        "@context": "https://schema.org", "@type": "Dataset", "name": ld_name, "description": desc, "url": url,
         "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "spatialCoverage": {"@type": "Place", "name": f["country"]}, "temporalCoverage": a["as_of"], "isBasedOn": [s["url"] for s in srcs]}).replace("</", "<\\/") + "</script>"
     # ---- hero
-    badge = ('<span class="bd est">ESTIMATE · not published by the fund</span>' if est else
+    badge = ('<span class="bd est">ESTIMATE ONLY</span>' if cmp else
+             '<span class="bd est">ESTIMATE · not published by the fund</span>' if est else
              '<span class="bd off">OFFICIAL · converted to USD</span>' if a["basis"] == "official_converted" else '<span class="bd off">OFFICIAL</span>')
     loc = (f'<div><span class="l">In local currency</span><span class="num">{E(a["local"]["label"])}</span></div>' if a.get("local") else
            f'<div><span class="l">In local currency</span><span class="num" style="font-size:14px">{E(a.get("local_note", "Not reported in a local currency"))}</span></div>')
@@ -282,21 +285,24 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
         extra_sub += "<span>Includes operating real estate, unlike fund assets under management</span>"
     if cmp and f.get("would_be_position"):
         extra_sub += f'<span>Would be position {f["would_be_position"]}. Not ranked.</span>'
+    if cmp and f.get("filed_note"):
+        extra_sub += f'<span>{E(f["filed_note"])}</span>'
     extra_badges = '<span class="bd est">NOT A SOVEREIGN FUND</span>' if cmp else ""
+    qual_cls = "est" if cmp else "pa"
     hero = (f'<div class="hero lead" id="assets" style="cursor:default"><div class="k">{E(f["name"])} · total assets · {kicker}</div>'
             f'<div class="big num">{"≈ " if est else ""}{usd(bn)}</div>'
             f'<div class="sub"><span>{sub_when}</span>{"" if est or a["basis"] != "official" or a.get("round") else f'<span class="note">${bn * 1e9:,.0f}</span>'}'
             f'<span>{per_line}</span>{extra_sub}</div>'
             f'<div class="trio"><div><span class="l">Assets, USD</span><span class="num">{usd(bn)}</span></div>{loc}'
             f'<div><span class="l">Per person</span><span class="num">{pp_bit}</span></div></div>'
-            f'<div class="meta" style="margin-top:10px">{badge}<span class="bd pa">{E(qlabel)}</span>{extra_badges}</div></div>')
+            f'<div class="meta" style="margin-top:10px">{badge}<span class="bd {qual_cls}">{E(qlabel)}</span>{extra_badges}</div></div>')
     jump = [("assets", "Assets")] + ([("estimate", "Estimate and holdings")] if det_html else []) + [("percitizen", "Per citizen"), ("invested", "Where it is invested"), ("disclosure", "Disclosure"), ("sources", "Sources")]
     crumb = '<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../">All sovereign wealth funds</a>' + (f'<span>·</span><a href="../../{place_url}">{E(f["country"])} debt clock</a>' if place_url else "") + '</div>'
     intro_txt = f["blurb"]
     if est and not cmp: intro_txt += f' Its total is not published, so the figure on this page is a third-party estimate (Global SWF) and is labelled as one.' + (' Below: the range of estimates, how they are reached, and what the fund is known to own.' if f.get('detail') else '')
     elif cmp: intro_txt += " Shown for comparison only, not ranked among the sovereign funds. Per citizen is n/a."
     place_p = f'<p>{placement_html(f, "../")}</p>' if cmp else ""
-    intro = f'<section class="intro" id="intro">{crumb}<h1>{E(f["nick"])}: Assets, Per Citizen and Holdings</h1><p>{E(intro_txt)} Managed by {E(f["manager"])}. Figures do not tick: they are the latest disclosure, with the date shown.</p>{place_p}</section>'
+    intro = f'<section class="intro" id="intro">{crumb}<h1>{E(title)}</h1><p>{E(intro_txt)} Managed by {E(f["manager"])}. Figures do not tick: they are the latest disclosure, with the date shown.</p>{place_p}</section>'
     # ---- assets table
     srow = lambda k, v, m="": f'<tr><td class="c">{k}</td><td class="num" data-l="Value">{v}</td><td class="m" data-l="Detail">{m}</td></tr>'
     ar = srow("Total assets, US dollars", ("≈ " if est else "") + usd(bn), (f"${bn * 1e9:,.0f}. " if a["basis"] == "official" and not a.get("round") else "") + ("Estimate; " + E(a["estimate_note"]) if est else ("Converted from the official local-currency figure below." if a["basis"] == "official_converted" else "As reported by the fund.")))
@@ -345,7 +351,7 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     else:
         disc_tail = 'Estimates are from <a href="https://globalswf.com/ranking" rel="noopener">Global SWF</a> and are never presented as official.'
     disc = (f'<section id="disclosure" class="wsec"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>How much it discloses</h2></div>'
-            f'<p><span class="bd pa">{E(qlabel)}</span></p><p>{E(why)}</p>'
+            f'<p><span class="bd {"est" if cmp else "pa"}">{E(qlabel)}</span></p><p>{E(why)}</p>'
             f'<p class="dnote">Disclosure labels: Full = official total and allocation; Total only = official total, no allocation; Partial = official allocation or ranges, estimated total; Estimate only = nothing published by the fund. '
             f'{disc_tail}</p></section>')
     sl = "".join(f'<li><a href="{E(s["url"])}" rel="noopener">{E(s["name"])}</a></li>' for s in srcs)
