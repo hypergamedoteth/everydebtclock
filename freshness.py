@@ -273,7 +273,7 @@ def collect(R, off_d, world=None, today=None):
     import wealth_build
     _d, funds = wealth_build.prep(places) if places else (None, [])
     fund_dates = []
-    for f in funds or []:
+    for f in list(funds or []) + list(getattr(wealth_build, "COMPARISONS", []) or []):
         d = parse((f.get("assets") or {}).get("as_of"), today)
         fund_dates.append(d)
         _put(out, "/" + f["url"], d)

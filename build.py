@@ -1212,7 +1212,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "- /uk/ : Redirects to /countries/united-kingdom/ the same way.",
     "- /countries/ : National debt clocks by country. Economies with an official source keep that source; the rest are IMF World Economic Outlook estimates.",
     "- /states/ : State and local debt clocks for every US state and Washington, DC, from official Census figures.",
-    "- /wealth/ : Sovereign wealth funds ranked by assets and assets per citizen.",
+    "- /wealth/ : Sovereign wealth funds ranked by assets and assets per citizen. A non-sovereign comparison, when shown, is marked and is not ranked or counted.",
     "- /methodology/ : Sources, how the live ticker is calculated, and how it is checked against Treasury.",
     "- /about/ : Who runs the site (Hypergame LLC), the main data sources, and the update schedule.",
     "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
