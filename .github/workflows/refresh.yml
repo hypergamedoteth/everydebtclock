@@ -203,9 +203,20 @@ jobs:
         with:
           path: _site
 
+      # upload-pages-artifact can finish before the Actions artifact list shows
+      # "github-pages". deploy-pages then fails with "Found 0 artifact(s)" /
+      # "No artifacts named github-pages were found". A short pause covers the
+      # usual lag; if the first deploy still misses it, wait and try once more.
+      - name: Wait for the Pages artifact to register
+        run: sleep 15
+
       - id: deploy
         continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Wait before retrying deploy-pages
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 75
 
       - name: Retry deploy-pages once
         if: steps.deploy.outcome == 'failure'
