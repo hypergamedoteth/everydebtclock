@@ -264,11 +264,11 @@ function go(){var x=b+r*(Date.now()/1000-t0);v.textContent=(x<0?'−$':'$')+nf.f
         "debt-limit",
         "US Debt Ceiling and the Debt Limit",
         "The debt ceiling: statutory limit, debt subject to the limit, and headroom from the Daily Treasury Statement, plus X-date forecasts. Extraordinary measures follow the daily feed.",
-        h1_plain,
+        "US Debt Limit",
         body,
         faqs=faqs,
         hero=hero,
-        h1_html=f'<h1 class="quote asof">{h1_html}</h1>',
+        asof_html=h1_html,
         ld=(dataset_ld(
             "US debt-limit X-date forecasts",
             "Published X-date and debt-limit forecasts from CBO, the Bipartisan Policy Center, and the National Taxpayers Union, with Treasury's extraordinary-measures status.",

@@ -435,8 +435,45 @@ def stamp_tree(R, site, dates):
     return n
 
 
+_FIRST_PUBLISH = None
+# A page with no recorded first-publish date still cannot claim a lastmod from before the November expansion.
+_PUBLISH_FALLBACK = "2026-11-19"
+
+
+def _first_publish_map():
+    global _FIRST_PUBLISH
+    if _FIRST_PUBLISH is None:
+        path = os.path.join(os.path.dirname(__file__), "pipeline", "first_publish.json")
+        _FIRST_PUBLISH = json.load(open(path, encoding="utf-8"))
+    return _FIRST_PUBLISH
+
+
+def _normalize_path(path):
+    if not path.startswith("/"):
+        path = "/" + path
+    if path != "/" and not path.endswith("/") and not os.path.splitext(path)[1]:
+        path += "/"
+    return path
+
+
+def first_publish(path):
+    """The day this URL was first listed, or the November expansion floor when it is unrecorded."""
+    path = _normalize_path(path)
+    return _first_publish_map().get(path) or _PUBLISH_FALLBACK
+
+
+def not_before_publish(path, lastmod):
+    """Sitemap lastmod is the data date, and never earlier than the page's first publish."""
+    pub = first_publish(path)
+    if _newer(pub, lastmod):
+        return pub
+    return lastmod
+
+
 def visible_lead(html, n=200):
-    m = H1_RE.search(html)
+    m = re.search(r'<p class="quote asof"[^>]*>(.*?)</p>', html, re.S | re.I)
+    if not m:
+        m = H1_RE.search(html)
     if not m:
         return ""
     chunk = html[m.start():m.start() + 1200]

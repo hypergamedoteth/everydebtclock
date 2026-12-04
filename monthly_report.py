@@ -266,7 +266,8 @@ def _page(site, prefix, fact, clock, with_analytics):
 {ld}
 </head><body class="srclead"><main>
 {clock_html}
-<h1 class="quote">{E(sentence)}</h1>
+<p class="quote asof">{E(sentence)}</p>
+<h1>U.S. National Debt in {E(fact['label'])}</h1>
 <p>The clock above is the latest Debt to the Penny close, which is after this month. The debt added in {E(fact['label'])} is the {quotable._long(end_iso)} close minus the {quotable._long(start_iso)} close, {_money(fact['added'], 2)}. The average per calendar day is that difference divided by {fact['days']}.</p>
 {intr_html}
 {proj_html}
@@ -311,7 +312,8 @@ def _index(site, prefix, months, clock, with_analytics):
 {ld}
 </head><body class="srclead"><main>
 <div class="hero lead" id="t-total" data-b="{b}" data-r="{r}" data-t="{t0}"><div class="big num" id="hv">{_money(b, 2)}</div></div>
-<h1 class="quote">{E(sentence)}</h1>
+<p class="quote asof">{E(sentence)}</p>
+<h1>Monthly U.S. National Debt Reports</h1>
 <p>Each report uses Debt to the Penny closes already in the daily file. A month is added after a later close is in that file. Interest per day is included only when Treasury's interest-expense series has that month.</p>
 <ul>{''.join(items)}</ul>
 <p><a href="{prefix}">U.S. debt clock</a> · <a href="{prefix}data/us-debt-daily.json">Daily Treasury file</a></p>

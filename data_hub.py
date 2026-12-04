@@ -863,7 +863,7 @@ body{{margin:0;max-width:100%;overflow-x:clip;background:#07090d;color:#e8edf5;f
 main{{max-width:880px;min-width:0;margin:0 auto;padding:22px 16px 64px}}
 a{{color:#5aa9ff;text-decoration:none;overflow-wrap:anywhere}}a:hover{{text-decoration:underline}}
 .brand{{font-weight:800;letter-spacing:.06em;font-size:14px;color:inherit;text-decoration:none}}.brand b{{color:#ff4d5e}}
-h1{{font-size:28px;line-height:1.25;margin:18px 0 8px}}h1.quote{{font-size:17px;font-weight:650;line-height:1.45;margin:0 0 12px}}h2{{font-size:18px;margin:0 0 8px}}
+h1{{font-size:28px;line-height:1.25;margin:18px 0 8px}}p.quote.asof{{font-size:17px;font-weight:650;line-height:1.45;margin:0 0 12px;color:#c2ccda}}h2{{font-size:18px;margin:0 0 8px}}
 p{{color:#c2ccda;font-size:15px}}
 table{{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0 18px}}
 th,td{{border-bottom:1px solid #1c2533;padding:8px 8px;text-align:left;vertical-align:top}}
@@ -878,8 +878,9 @@ footer{{color:#5c687a;font-size:12px;margin-top:28px}}
 {ld_html}
 <!--ANALYTICS--><!--/ANALYTICS-->
 </head><body><main>
-<h1 class="quote">{E(lead)}</h1>
 <a class="brand" href="../">EVERY <b>DEBT</b> CLOCK</a>
+<h1>Free US &amp; World Debt Data</h1>
+<p class="quote asof">{E(lead)}</p>
 <p>These files are free to use. For the Treasury history files, the citation line is: {E(ATTR_DAILY)}.</p>
 <p><a href="#us-debt-daily.csv">us-debt-daily.csv</a> and <a href="#us-debt-daily.json">us-debt-daily.json</a> are every Debt to the Penny close from 1993-04-01. <a href="#us-debt-annual.csv">us-debt-annual.csv</a> and <a href="#us-debt-annual.json">us-debt-annual.json</a> are Historical Debt Outstanding from fiscal year 1790. Dollar amounts are the official stocks, not the live clock. A blank cell means that source has not published the figure. The other files are the series this site already publishes: debt by year with OMB ratios, debt by president, debt per person, interest, state debt, and country debt. OMB surplus is the Historical Tables balance: positive is a surplus, negative is a deficit. The country file is the same stock as the world debt clock. A country's own clock can be a narrower total. The United States row there is the IMF figure.</p>
 <h2>CSV files</h2>
@@ -923,18 +924,8 @@ DATA_CHARTS = (
 )
 
 def sitemap_entries(R, site):
-    """Hub page plus every public CSV and chart file on /data/."""
-    urls = [(f"{site}/data/", "0.6", "daily")]
-    data = os.path.join(R, "data")
-    for name in DATA_CSV:
-        if os.path.exists(os.path.join(data, name)):
-            urls.append((f"{site}/data/{name}", "0.5", "weekly"))
-    for slug in DATA_CHARTS:
-        for ext in ("png", "svg"):
-            rel = f"charts/{slug}.{ext}"
-            if os.path.exists(os.path.join(data, rel)):
-                urls.append((f"{site}/data/{rel}", "0.4", "weekly"))
-    return urls
+    """The /data/ hub only. Raw CSV, JSON, PNG and SVG stay downloadable and are not sitemap URLs."""
+    return [(f"{site}/data/", "0.6", "daily")]
 
 
 def build(R, SITE, with_analytics, D, places, world):

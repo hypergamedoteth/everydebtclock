@@ -251,7 +251,8 @@ def page_html(site, root, asset, title, desc, canonical, og_image, og_alt, robot
 <p class="k">Debt per person · official</p>
 <p class="big" id="share-num">{usd2(share)}</p>
 </section>
-<h1>{E(lead)}</h1>
+<p class="quote asof">{E(lead)}</p>
+<h1>Your Share of the National Debt</h1>
 <p>One equal share is the Treasury Debt to the Penny total divided by the Census resident population. The figure above is <b>{usd2(share)}</b> on <b>{fdate(src['debtDate'])}</b>: {money_exact(src['debt'])} ÷ {src['population']:,.0f} residents on {fdate(src['populationDate'])}. That population is the official Census estimate. It is not projected forward.</p>
 <p>Birth-year addresses, from 1930 on, are listed at <a href="born/">/your-share/born/</a>. Each one opens this page.</p>
 <p class="rel"><a href="{root}national-debt-per-person/">National debt per person</a> · <a href="{root}">Live debt clock</a></p>
@@ -394,7 +395,7 @@ def _check(root, data, share_txt):
     page = open(os.path.join(root, "your-share", "index.html"), encoding="utf-8").read()
     if "<form" in page or 'id="born"' in page or 'name="hh"' in page or 'name="income"' in page:
         raise SystemExit("your-share: the calculator form is still on the page")
-    if 'id="share-num"' not in page or not page.split("<h1>", 1)[-1].startswith("Official:"):
+    if 'id="share-num"' not in page or 'class="quote asof"' not in page or "Official:" not in page.split('class="quote asof"', 1)[-1][:240]:
         raise SystemExit("your-share: missing the live share clock or the short official line")
 
 

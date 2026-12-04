@@ -23,6 +23,7 @@ CSS = """body{margin:0;background:#07090d;color:#e8edf5;font-family:-apple-syste
 main{max-width:760px;margin:0 auto;padding:22px 16px 60px}a{color:#5aa9ff;text-decoration:none}
 .brand{font-weight:800;letter-spacing:.06em;font-size:14px;color:inherit}.brand b{color:#ff4d5e}h1{font-size:22px;margin:14px 0 4px}
 .k{color:#8a97ab;font-size:13px;margin:0}p{color:#c2ccda;font-size:14.5px}
+p.quote.asof{font-size:15px;font-weight:650;line-height:1.45;color:#8a97ab;margin:8px 0 12px}
 .cta{display:inline-block;margin:14px 0;background:#ff4d5e;color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
 .rel a{display:inline-block;margin:4px 8px 4px 0;font-size:13px}footer{color:#5c687a;font-size:12px;margin-top:30px}
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0 14px}th,td{border-bottom:1px solid #1c2533;padding:6px 8px;text-align:left;vertical-align:top}
@@ -505,7 +506,7 @@ def _page(R, SITE, with_analytics, stamp, modified, m, models_all):
 </head><body><main>
 <a class="brand" href="{UP}/">EVERY <b>DEBT</b> CLOCK</a><a class="navembed" href="{UP}/embed/" style="margin-left:12px;font-size:13px;font-weight:650">Embed</a>
 <p class="k"><a href="{UP}/">US debt clock</a> · <a href="../">{E(m['name'])} debt clock</a></p>
-<h1>{E(m['name'])} {"national debt" if m.get("imf") else "debt"} by year</h1>
+<h1>{E(m['name'])} {"National Debt by Year" if m.get("imf") else "Debt by Year"}</h1>
 <p class="answer"><b>Answer.</b> {m['answer_html']} Source: <a href="{E(m['sources'][0][1])}" rel="noopener">{E(m['sources'][0][0])}</a>.</p>
 <figure>{chart(rows, chart_title)}<figcaption>{E(caption)}</figcaption></figure>
 <h2>By year, {m['y0']} to {m['y1']}</h2>

@@ -334,7 +334,7 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
             f'<div><span class="l">IMF end-2026 stock</span><span class="num">{_money0(e["debt_2026_usd"])}</span></div></div>'
             f'<div class="meta" style="margin-top:10px"><span class="badge proj">HARMONIZED · as of {E(u["as_of"])}</span><span class="badge">source tier: harmonized</span></div></div>')
     fx_bit = f'{E(u["quote"])}' + (f' on {E(u["rate_date"])}' if u.get("rate_date") else "")
-    intro = (f'<section class="intro" id="intro"><h1 class="quote asof">{_qhtml}</h1>'
+    intro = (f'<section class="intro" id="intro"><p class="quote asof">{_qhtml}</p><h1>{E(name)} National Debt Clock</h1>'
              f'<p class="answer"><b>What this page counts.</b> {E(name)}\'s {E(sector)} gross debt, from the World Bank and IMF Quarterly Public Sector Debt database. '
              f'The stock is <b>{stock_s}</b> as of <b>{as_of_long}</b>. '
              f'Source tier: harmonized official dataset. '
@@ -439,7 +439,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     jump = _jump_note(e)
     kosovo = (" The IMF World Economic Outlook includes Kosovo in this vintage. The DataMapper code is UVK and the World Bank mirror uses XKX."
               if e["iso3"] == "XKX" else "")
-    intro = (f'<section class="intro" id="intro"><h1 class="quote asof">{_html}</h1>'
+    intro = (f'<section class="intro" id="intro"><p class="quote asof">{_html}</p><h1>{E(name)} National Debt Clock</h1>'
              f'{cp.lead_html(profile, us_profile, peers, outside)}'
              f'{crumb}'
              f'<p class="answer"><b>What this page counts.</b> {E(name)}\'s general government gross debt, from the IMF World Economic Outlook, October 2026: '
