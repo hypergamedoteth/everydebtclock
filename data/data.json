@@ -1,8 +1,8 @@
 {
  "meta": {
-  "generated_epoch": 1796332250.8876674,
-  "generated_iso": "2026-12-03T16:10:50.887667-05:00",
-  "debt_fetched_epoch": 1796332250.8876674,
+  "generated_epoch": 1796379404.362646,
+  "generated_iso": "2026-12-04T05:16:44.362646-05:00",
+  "debt_fetched_epoch": 1796379404.362646,
   "fy": 2027,
   "fy_start_epoch": 1790827200.0,
   "fy_end_epoch": 1822363200.0,
@@ -25,6 +25,15 @@
   "dts_latest": "2026-12-02",
   "mts_latest": "2026-10-31",
   "recent_closes": [
+   {
+    "date": "2026-12-02",
+    "total": 40850688793544.69,
+    "public": 33085512384663.94,
+    "intragov": 7765176408880.75,
+    "d_total": 1097622834.3203125,
+    "d_public": 120625177.36328125,
+    "d_intragov": 976997656.9599609
+   },
    {
     "date": "2026-12-01",
     "total": 40849591170710.37,
@@ -105,18 +114,13 @@
     "d_total": -24176677723.390625,
     "d_public": -201055234.91796875,
     "d_intragov": -23975622488.469727
-   },
-   {
-    "date": "2026-11-17",
-    "total": 40714946316573.34,
-    "public": 32887006494499.79,
-    "intragov": 7827939822073.55,
-    "d_total": 52528920955.91406,
-    "d_public": 34125207906.98828,
-    "d_intragov": 18403713048.91992
    }
   ],
   "debt_closes": [
+   [
+    "2026-12-02",
+    40850688793544.69
+   ],
    [
     "2026-12-01",
     40849591170710.37
@@ -292,10 +296,6 @@
    [
     "2026-09-28",
     40102185696865.37
-   ],
-   [
-    "2026-09-25",
-    40097178119750.91
    ]
   ],
   "debt_closes_stale": false,
@@ -1516,8 +1516,8 @@
   "history_pages": {
    "stale": false,
    "series_end": {
-    "date": "2026-12-01",
-    "amount": 40849591170710.37
+    "date": "2026-12-02",
+    "amount": 40850688793544.69
    },
    "crossings": [
     5,
@@ -1623,7 +1623,7 @@
    "kind": "count",
    "base": 134790000,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "2025",
    "source": "https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls",
    "source_name": "Census CPS ASEC 2025, Table HH-1",
@@ -1646,7 +1646,7 @@
    "kind": "count",
    "base": 162754810,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2025",
    "source": "https://www.irs.gov/statistics/soi-tax-stats-numbers-of-returns-filed-by-type-of-return-irs-data-book-table-1-2",
    "source_name": "IRS Data Book FY2025, Table 1-2",
@@ -1667,46 +1667,46 @@
    "label": "US national debt",
    "group": "debt",
    "kind": "usd",
-   "base": 40849591170710.37,
-   "t0": 1796187599.0,
-   "rate": 112080.77439966095,
-   "as_of": "2026-12-01",
+   "base": 40850688793544.69,
+   "t0": 1796273999.0,
+   "rate": 114181.72040975824,
+   "as_of": "2026-12-02",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-01 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day. Backtested against the next Treasury close over the last 20 business days: average error 0.063%.",
+   "method": "Starts at Treasury's official figure for 2026-12-02 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day. Backtested against the next Treasury close over the last 20 business days: average error 0.059%.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-03 to 2026-12-01)",
+    "window": "trailing 90 days (2026-09-04 to 2026-12-02)",
     "n": 60,
-    "slope": 112080.7743996609,
+    "slope": 114181.72040975814,
     "first": [
-     "2026-09-03",
-     40102964278586.1
+     "2026-09-04",
+     40094590636301.7
     ],
     "last": [
-     "2026-12-01",
-     40849591170710.37
+     "2026-12-02",
+     40850688793544.69
     ],
     "context_1y": {
      "from": [
-      "2025-12-01",
-      38425673178874.63
+      "2025-12-02",
+      38423764679404.02
      ],
      "to": [
-      "2026-12-01",
-      40849591170710.37
+      "2026-12-02",
+      40850688793544.69
      ],
-     "rate": 76861.93530681552
+     "rate": 76957.2588197826
     }
    },
    "status": "ok",
    "slug": "debt_total",
    "validation": {
-    "last_error_pct": 0.1614,
-    "mean_abs_error_pct": 0.0629,
+    "last_error_pct": 0.021,
+    "mean_abs_error_pct": 0.0586,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 0.25,
     "flag": false
    },
@@ -1716,46 +1716,46 @@
    "label": "Debt held by the public",
    "group": "debt",
    "kind": "usd",
-   "base": 33085391759486.58,
-   "t0": 1796187599.0,
-   "rate": 93757.91611801325,
-   "as_of": "2026-12-01",
+   "base": 33085512384663.94,
+   "t0": 1796273999.0,
+   "rate": 97626.02833971122,
+   "as_of": "2026-12-02",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-01 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
+   "method": "Starts at Treasury's official figure for 2026-12-02 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-03 to 2026-12-01)",
+    "window": "trailing 90 days (2026-09-04 to 2026-12-02)",
     "n": 60,
-    "slope": 93757.91611801325,
+    "slope": 97626.02833971122,
     "first": [
-     "2026-09-03",
-     32423635247198.78
+     "2026-09-04",
+     32410785543623.23
     ],
     "last": [
-     "2026-12-01",
-     33085391759486.58
+     "2026-12-02",
+     33085512384663.94
     ],
     "context_1y": {
      "from": [
-      "2025-12-01",
-      30853068463300.35
+      "2025-12-02",
+      30843863156002.45
      ],
      "to": [
-      "2026-12-01",
-      33085391759486.58
+      "2026-12-02",
+      33085512384663.94
      ],
-     "rate": 70786.50736257694
+     "rate": 71082.23074142226
     }
    },
    "status": "ok",
    "slug": "debt_public",
    "validation": {
-    "last_error_pct": 0.0169,
-    "mean_abs_error_pct": 0.0583,
+    "last_error_pct": 0.0241,
+    "mean_abs_error_pct": 0.0542,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 0.25,
     "flag": false
    },
@@ -1765,50 +1765,48 @@
    "label": "Intragovernmental debt",
    "group": "debt",
    "kind": "usd",
-   "base": 7764199411223.79,
-   "t0": 1796187599.0,
-   "rate": 18322.8582816477,
-   "as_of": "2026-12-01",
+   "base": 7765176408880.75,
+   "t0": 1796273999.0,
+   "rate": 16555.692070047015,
+   "as_of": "2026-12-02",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-01 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
+   "method": "Starts at Treasury's official figure for 2026-12-02 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-03 to 2026-12-01)",
+    "window": "trailing 90 days (2026-09-04 to 2026-12-02)",
     "n": 60,
-    "slope": 18322.8582816477,
+    "slope": 16555.692070047015,
     "first": [
-     "2026-09-03",
-     7679329031387.32
+     "2026-09-04",
+     7683805092678.47
     ],
     "last": [
-     "2026-12-01",
-     7764199411223.79
+     "2026-12-02",
+     7765176408880.75
     ],
     "context_1y": {
      "from": [
-      "2025-12-01",
-      7572604715574.28
+      "2025-12-02",
+      7579901523401.57
      ],
      "to": [
-      "2026-12-01",
-      7764199411223.79
+      "2026-12-02",
+      7765176408880.75
      ],
-     "rate": 6075.4279442386405
+     "rate": 5875.028078360594
     }
    },
    "status": "ok",
    "slug": "debt_intragov",
    "validation": {
-    "last_error_pct": 0.7772,
-    "mean_abs_error_pct": 0.14,
+    "last_error_pct": 0.0078,
+    "mean_abs_error_pct": 0.1346,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 1.0,
-    "flag": false,
-    "exempt": "payment_timing",
-    "note": "This step spans the trust funds' monthly benefit payments, which a trend cannot predict, so it is not scored against the threshold."
+    "flag": false
    },
    "freeze_t": 1800327186.0518258
   },
@@ -1818,7 +1816,7 @@
    "kind": "usd",
    "base": 33056203000000.0,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "fixed": true,
    "as_of": "2026-Q3",
    "badge": "FIXED \u00b7 BEA second estimate, 2026-Q3",
@@ -1891,13 +1889,7 @@
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "revenue",
-   "validation": {
-    "last_error_pct": -0.3057,
-    "threshold_pct": 3.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "revenue"
   },
   "spending": {
    "label": "Federal spending",
@@ -1952,13 +1944,7 @@
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "spending",
-   "validation": {
-    "last_error_pct": 1.7927,
-    "threshold_pct": 3.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "spending"
   },
   "rev_individual": {
    "label": "Individual income taxes",
@@ -2091,13 +2077,7 @@
     ]
    },
    "status": "ok",
-   "slug": "rev_customs",
-   "validation": {
-    "last_error_pct": 0.9984,
-    "threshold_pct": 5.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, customs deposits (gross, before refunds)"
-   }
+   "slug": "rev_customs"
   },
   "rev_excise": {
    "label": "Excise taxes",
@@ -2809,7 +2789,7 @@
    "kind": "pct",
    "base": 19.821233216359975,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "fixed": true,
    "as_of": "2026-10",
    "badge": "FIXED \u00b7 official, 12 months to 2026-10",
@@ -2853,13 +2833,7 @@
     ]
    },
    "status": "ok",
-   "slug": "deficit",
-   "validation": {
-    "last_error_pct": 4.0155,
-    "threshold_pct": 10.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
-   }
+   "slug": "deficit"
   },
   "interest_cash": {
    "label": "Interest paid to bondholders (cash)",
@@ -2966,13 +2940,7 @@
     "flow_90d": 190246000000.0
    },
    "status": "ok",
-   "slug": "interest_cash",
-   "validation": {
-    "last_error_pct": 0.0019,
-    "threshold_pct": 10.0,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement (Interest on Treasury Securities)"
-   }
+   "slug": "interest_cash"
   },
   "interest_gross": {
    "label": "Gross interest expense on Treasury debt",
@@ -3053,7 +3021,7 @@
    "kind": "pct",
    "base": 3.57,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "2026-10-31",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3077,7 +3045,7 @@
    "kind": "pct",
    "base": 3.58,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "2026-10-31",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3123,13 +3091,7 @@
    "stale": false,
    "status": "ok",
    "slug": "debt_subject_limit",
-   "freeze_t": 1800327186.0518258,
-   "validation": {
-    "last_error_pct": 0.0186,
-    "threshold_pct": 0.25,
-    "flag": false,
-    "against": "Treasury Daily Treasury Statement, Table III-C"
-   }
+   "freeze_t": 1800327186.0518258
   },
   "debt_limit": {
    "label": "Statutory debt limit",
@@ -3160,20 +3122,16 @@
     "type": "ols",
     "window": "last 13 weekly reports",
     "n": 13,
-    "slope": 5816.222227429275,
+    "slope": 6124.237061700621,
     "first": [
-     "2026-09-02",
-     4552346607635.8
+     "2026-09-09",
+     4552337004615.74
     ],
     "last": [
-     "2026-11-25",
-     4592998464373.18
+     "2026-12-02",
+     4596870300538.12
     ],
     "points": [
-     [
-      "2026-09-02",
-      4552346607635.8
-     ],
      [
       "2026-09-09",
       4552337004615.74
@@ -3221,22 +3179,32 @@
      [
       "2026-11-25",
       4592998464373.18
+     ],
+     [
+      "2026-12-02",
+      4596870300538.12
      ]
     ]
    },
    "label": "Fed holdings of Treasuries",
    "group": "money",
    "kind": "usd",
-   "base": 4592998464373.18,
-   "t0": 1795669199.0,
-   "rate": 5816.222227429275,
-   "as_of": "2026-11-25",
+   "base": 4596870300538.12,
+   "t0": 1796273999.0,
+   "rate": 6124.237061700621,
+   "as_of": "2026-12-02",
    "source": "https://www.newyorkfed.org/markets/soma-holdings",
    "source_name": "Federal Reserve Bank of New York, SOMA holdings (H.4.1 basis)",
    "method": "Bills + notes/bonds + FRNs + TIPS incl. inflation compensation, par value, weekly (Wednesday). Ticks at the 13-week trend.",
    "stale": false,
    "status": "ok",
-   "slug": "fed_treasuries"
+   "slug": "fed_treasuries",
+   "validation": {
+    "last_error_pct": -0.0077,
+    "threshold_pct": 5.0,
+    "flag": false,
+    "against": "Federal Reserve Bank of New York, SOMA holdings (H.4.1 basis)"
+   }
   },
   "m2": {
    "calc": {
@@ -3797,7 +3765,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3821,7 +3789,7 @@
    "kind": "pct",
    "base": -0.1,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3845,7 +3813,7 @@
    "kind": "pct",
    "base": 32.6,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3869,7 +3837,7 @@
    "kind": "pct",
    "base": 2.6,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3893,7 +3861,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3917,7 +3885,7 @@
    "kind": "pct",
    "base": 3.7,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3941,7 +3909,7 @@
    "kind": "pct",
    "base": 55.6,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -3965,7 +3933,7 @@
    "kind": "pct",
    "base": -2.3,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -3989,7 +3957,7 @@
    "kind": "pct",
    "base": 90.9,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -4013,7 +3981,7 @@
    "kind": "pct",
    "base": 8.7,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -4037,7 +4005,7 @@
    "kind": "pct",
    "base": 126.1,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4061,7 +4029,7 @@
    "kind": "pct",
    "base": 14.5,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4085,7 +4053,7 @@
    "kind": "pct",
    "base": 123.3,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
@@ -4109,7 +4077,7 @@
    "kind": "pct",
    "base": 5.9,
    "rate": 0,
-   "t0": 1796332250.8876674,
+   "t0": 1796379404.362646,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
