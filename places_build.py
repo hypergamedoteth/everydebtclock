@@ -421,6 +421,12 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     except ValueError:
         _h1_plain, h1_html = quotable.asof_pair(_claim, as_of, [(pub.split(" (")[0], _src_url)])
     h1 = _h1_plain
+    if is_state and p["slug"] == "district-of-columbia":
+        keyword = "Washington, DC Debt Clock"
+    elif is_state:
+        keyword = f"{name} Debt Clock: State & Local Government Debt"
+    else:
+        keyword = f"{name} National Debt Clock"
     _dn = p.get("seo_desc_noun")  # optional: full noun phrase for the description's opening
     src_short = pub.split(" (")[0]
     if len(src_short) > 60:
@@ -553,7 +559,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
              + f'<span class="badge">source: {E(pub)}</span></div>'
              + sampling_note(p)
              + '</div>')
-    intro = (f'<section class="intro" id="intro"><h1 class="quote asof">{h1_html}</h1>{crumb}'
+    intro = (f'<section class="intro" id="intro"><p class="quote asof">{h1_html}</p><h1>{E(keyword)}</h1>{crumb}'
              f'<p>{E(T["subject"])} owed <b>{_usd0(c["total"])}</b> ({_b(c["total"])}) '
              + (f'on <b>{as_of}</b>' if T["periodic"] else f'in Census survey year {fy} (dated <b>{as_of}</b>)' if p.get("year_label") else f'at the end of fiscal year {fy} (<b>{as_of}</b>)') + ', according to '
              + " and ".join(("" if n_.startswith("Eurostat") else "the ") + f'<a href="{E(u_)}" rel="noopener">{E(n_)}</a>' for u_, n_ in dict.fromkeys((x["source_url"], x["source_name"].split(" (")[0]) for x in cs))
@@ -832,13 +838,14 @@ ts.sort((a,b)=>m==='name'?a.e.dataset.name.localeCompare(b.e.dataset.name):m==='
     else:
         WTXT = ""
     explore_html = ex.explore("../", places, calc, kind_hint=("states" if kind == "state" else "countries"), gdp=GDP_BY_SLUG)
+    sum_html = ""
     if kind == "state":
         import quotable
         dates = {calc(p)["as_of"] for p in live}
         if len(dates) == 1:
-            h1 = quotable.states_sum(sum(calc(p)["total"] for p in live), dates.pop())
-    h1_html = f'<h1 class="quote">{E(h1)}</h1>' if kind == "state" else f'<h1>{E(h1)}</h1>'
-    intro_html = (f'<section class="intro">{h1_html}<div class="crumb"><a href="../">← US national debt clock</a></div><p>Every place with a debt clock, built from figures its own government publishes. A clock ticks only where the official trend is reliable; otherwise the official figure is shown as published. Each clock shows who publishes the numbers and how often, '
+            sum_html = f'<p class="quote asof">{E(quotable.states_sum(sum(calc(p)["total"] for p in live), dates.pop()))}</p>'
+    h1_html = f'<h1>{E(h1)}</h1>'
+    intro_html = (f'<section class="intro">{h1_html}{sum_html}<div class="crumb"><a href="../">← US national debt clock</a></div><p>Every place with a debt clock, built from figures its own government publishes. A clock ticks only where the official trend is reliable; otherwise the official figure is shown as published. Each clock shows who publishes the numbers and how often, '
             f'with every number linked to its source. Most of these governments report their debt once a year or once a month, so the ticking numbers are labelled projections from the latest official figures. Each tile says what it counts: state clocks count state and local government debt (cities, counties, school and special districts included), and countries are shown in their own currency.{WTXT}</p>{per_person}</section>')
     rest = (f'<main id="app">{sort}{secs}' + ('<!--WEOCOUNTRIES-->' if WEO and kind == "country" else '') + '</main>'
             + explore_html +

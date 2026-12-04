@@ -535,7 +535,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
               f'The figure above is that sum of stocks. The projection under it was {_usd0(W["now_total"])} when this page was built. It is not one official world total.</p>')
     _imf = "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO"
     _whtml = lead_html(W, today, _imf)
-    intro = (f'<section class="intro" id="intro"><h1 class="quote asof">{_whtml}</h1>{crumb}'
+    intro = (f'<section class="intro" id="intro"><p class="quote asof">{_whtml}</p><h1>World Debt Clock</h1>{crumb}'
              f'{answer}'
              f'<p><b>What this page counts.</b> General government gross debt for each of {n} economies, in US dollars. '
              f'The sum of those stocks is <b>{_usd0(W["total"])}</b> ({_tn(W["total"])}). '

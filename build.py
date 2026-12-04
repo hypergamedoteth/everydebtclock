@@ -228,7 +228,7 @@ PP_OFF = OFF_V / POP_OFF if OFF_V and POP_OFF else None
 held = bool((T.get("debt_total") or {}).get("held_at_limit"))
 desc = (f"Every Debt Clock's US debt clock and national debt clock: {tril(OFF_V)} at Treasury's {fdate(OFF_D)} close, "
         f"{usd2(PP_OFF)} per person. Official Treasury figures, checked daily.")
-HOME_TITLE = "Every Debt Clock: US debt clock and national debt clock"
+HOME_TITLE = "US Debt Clock: Live National Debt, Checked Daily Against Treasury | Every Debt Clock"
 temporal = f"{CLOSES[-1][0]}/{CLOSES[0][0]}" if CLOSES else None
 home_ld = dataset_ld("US national debt, daily official closes and live projection",
     f"Total public debt outstanding from Treasury's Debt to the Penny (latest close {fdate(OFF_D)}: {usd2(OFF_V)}), debt held by the public, "
@@ -313,7 +313,8 @@ else:
 import quotable
 LEAD, LEAD_HTML = quotable.asof_pair(f"US federal debt is {tril(OFF_V)}", fdate(OFF_D), [("U.S. Treasury, Debt to the Penny", DTP_URL)])
 answer_s = f"The official total is <b>{usd2(OFF_V)}</b> as of <b>{fdate(OFF_D)}</b>."
-intro = (f"""<!--INTRO--><h1 class="quote asof" id="official">{LEAD_HTML}</h1>
+intro = (f"""<!--INTRO--><p class="quote asof" id="official">{LEAD_HTML}</p>
+<h1>US Debt Clock: Live National Debt</h1>
 <p class="answer">{answer_s} The figure is from <a href="{DTP_URL}" rel="noopener">U.S. Treasury, Debt to the Penny</a>.</p>
 <p>Every Debt Clock publishes this US debt clock and national debt clock from that Treasury close. The live total is the number above.</p>
 <p>That is <b>{usd2(PP_OFF)} per person</b>: the debt divided by the Census Bureau's estimate of
@@ -647,7 +648,8 @@ th{color:#8a97ab;font-weight:600;font-size:12px;text-transform:uppercase;letter-
 h2{font-size:17px;margin:22px 0 6px}.k{color:#8a97ab;font-size:13px;margin:0}details summary{cursor:pointer;color:#5aa9ff;margin:8px 0}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}code{overflow-wrap:anywhere}.note{border:1px solid #5a3a12;background:#20170a;color:#ffb547;border-radius:10px;padding:10px 12px;font-size:13.5px}
 .faq h3{font-size:15.5px;margin:16px 0 4px}.faq p{margin:0 0 8px}
-h1.quote,h1.asof,p.asof{font-size:15px;font-weight:650;line-height:1.45;margin:8px 0 10px;overflow-wrap:anywhere}
+h1{font-size:clamp(22px,5vw,28px);line-height:1.25;margin:10px 0 8px}
+h1.quote,h1.asof,p.asof,p.quote.asof{font-size:15px;font-weight:650;line-height:1.45;margin:8px 0 10px;overflow-wrap:anywhere;color:#c2ccda}
 .hero.lead{border:1px solid #1c2533;background:#101828;border-radius:18px;padding:14px 12px;margin:8px 0 4px;max-width:100%}
 .hero.lead .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a97ab}
 .hero.lead .big{font:700 clamp(22px,6.2vw,46px)/1.1 ui-monospace,Menlo,monospace;color:#fff;margin:6px 0 0;overflow-wrap:anywhere}
@@ -662,14 +664,15 @@ SRC_IRS = ("IRS Data Book FY2025, Table 1-2", T["tax_returns"].get("source") or 
 held_note = (f'<p class="note">At the debt limit: debt subject to the limit was {usd0(DLS.get("subject_to_limit"))} on {fdate(DLS.get("as_of"))}, '
              f'{bil(DLS.get("headroom") or 0)} under the {usd0(DLS.get("limit"))} limit. Treasury is using extraordinary measures, so the debt is not growing '
              'and our live clock holds at the official figure.</p>') if DLS.get("at_limit") else ""
-def answer_page(slug, title, desc, h1, body, ld="", og_img="og/debt_total.png", faqs=None, hero="", h1_html=None):
+def answer_page(slug, title, desc, h1, body, ld="", og_img="og/debt_total.png", faqs=None, hero="", asof_html=None):
     url = f"{SITE}/{slug}/"
     body = body.replace("<table", '<div class="tw"><table').replace("</table>", "</table></div>")  # wide tables scroll inside the page on phones
     more = "".join(f'<a href="../{a}/">{html.escape(t_)}</a>' for a, t_ in ANSWERS if a != slug)
-    heading = h1_html or f'<h1 class="quote">{html.escape(h1)}</h1>'
+    heading = f'<h1>{html.escape(h1)}</h1>'
+    asof = f'<p class="quote asof">{asof_html}</p>' if asof_html else ""
     brand = '<a class="brand" href="../">EVERY <b>DEBT</b> CLOCK</a><a class="navembed" href="../embed/" style="margin-left:12px;font-size:13px;font-weight:650">Embed</a>'
-    # A hero clock stays first. Pages without one keep the dated heading as the lead.
-    top = (brand + hero + heading) if hero else ((heading + brand) if slug == "national-debt-by-year" else (brand + heading))
+    # A hero clock stays first. The dated sentence is the paragraph directly under it.
+    top = (brand + hero + asof + heading) if hero else (brand + heading + asof)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}"><link rel="canonical" href="{url}">
@@ -736,7 +739,7 @@ if OFF_V:
                 f"How Much Is the National Debt? {tril(OFF_V)} (Treasury, {fdate(OFF_D)})",
                 f"The US national debt was {usd2(OFF_V)} ({tril(OFF_V)}) at Treasury's {fdate(OFF_D)} close: {usd0(DP.get('base'))} held by the public and "
                 f"{usd0(DI.get('base'))} intragovernmental. Daily changes, the debt limit and recent official closes.",
-                _hm_plain, body, h1_html=f'<h1 class="quote asof">{_hm_html}</h1>',
+                "How Much Is the National Debt?", body, asof_html=_hm_html,
                 ld=dataset_ld("US national debt, latest official close", f"Total public debt outstanding, debt held by the public and intragovernmental holdings from Treasury's Debt to the Penny, latest close {fdate(OFF_D)}.",
                               f"{SITE}/how-much-is-the-national-debt/", temporal=f"{CLOSES[-1][0]}/{CLOSES[0][0]}" if CLOSES else None)
                     + faq_ld([
@@ -864,8 +867,8 @@ The next trillion is the <a href="../41-trillion/">$41 trillion countdown</a>.</
         answer_page("national-debt-by-year",
                     f"US National Debt by Year: Totals and Debt-to-GDP, FY{min(BY)} to FY{ly}",
                     f"US national debt by fiscal year from Treasury: {tril(BY[ly][1])} as of {fdate(BY[ly][0])}, the end of FY{ly}. Debt-to-GDP and deficit-to-GDP by year from OMB Historical Tables, FY1940 on.",
-                    _year_plain, body, faqs=year_faqs, hero=_year_hero,
-                    h1_html=f'<h1 class="quote asof">{_year_html}</h1>',
+                    "US National Debt by Year", body, faqs=year_faqs, hero=_year_hero,
+                    asof_html=_year_html,
                     ld=dataset_ld("US national debt by fiscal year", "Total public debt outstanding at each fiscal year end (Treasury Historical Debt Outstanding) with gross federal debt, debt held by the public and the deficit as a share of GDP (OMB Historical Tables 7.1 and 1.2).",
                                   f"{SITE}/national-debt-by-year/", based=[hdo_url, omb_url],
                                   temporal=f"{min(BY)}/{ly}",
@@ -1099,7 +1102,8 @@ function usd(x){{return (x<0?'−$':'$')+nf.format(Math.abs(x))}}function f(){{v
 main{{max-width:760px;margin:0 auto;padding:8px 14px 48px}}
 main .hero{{overflow:visible}}
 main .hero .big{{font-size:clamp(18px,5.6vw,42px);overflow-wrap:anywhere}}
-h1.asof{{font-size:15px;font-weight:650;line-height:1.45;margin:8px 2px 14px;color:var(--mut);overflow-wrap:anywhere}}
+h1{{font-size:clamp(22px,5vw,28px);line-height:1.25;margin:8px 2px 12px}}
+h1.asof,p.quote.asof{{font-size:15px;font-weight:650;line-height:1.45;margin:8px 2px 14px;color:var(--mut);overflow-wrap:anywhere}}
 .facts{{margin:8px 0 18px;padding-left:18px}}.facts li{{margin:8px 0;overflow-wrap:anywhere}}
 .faq h3{{font-size:15.5px;margin:14px 0 4px}}
 </style>
@@ -1112,7 +1116,8 @@ h1.asof{{font-size:15px;font-weight:650;line-height:1.45;margin:8px 2px 14px;col
 <div class="big num" id="hv">{usd0(OFF_V)}</div>
 <div class="sub"><span>Starts at the official {html.escape(fdate(OFF_D))} close. The line under the clock is that close, not the live tick.</span></div>
 </div>
-<h1 class="quote asof">{LEAD_HTML}</h1>
+<p class="quote asof">{LEAD_HTML}</p>
+<h1>US Debt Facts</h1>
 <p class="answer">Every figure below is the official published number, with its record date and source. The clock above is the only number that moves.</p>
 <ul class="facts">{''.join(rows)}</ul>
 <p>State clocks, country clocks and the world total name their own sources on those pages. The stable JSON feed is <a href="../api/daily.json">/api/daily.json</a>.</p>
@@ -1159,7 +1164,8 @@ def _lastmod(url):
     found = freshness.lookup(DATES, path)
     if not found:
         raise SystemExit(f"no data date for {url}")
-    return found
+    # The data as-of can predate the page. lastmod is not earlier than first publish.
+    return freshness.not_before_publish(path, found)
 # /t/ ticker pages are noindex. Drop them here even if a later list starts offering them.
 urls = [row for row in urls if "/t/" not in row[0]]
 _sitemap_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -1358,7 +1364,7 @@ def check_clock_first():
 
     samples = [
         ('<main><div id="cross41" class="banner" hidden></div><div class="ssr"><div class="hero lead"></div><p class="official"></p><h1>As of</h1></div></main>', True),
-        ('<main><a class="brand" href="/">x</a><a class="navembed" href="/e">Embed</a><div class="hero lead"></div><h1>Name</h1></main>', True),
+        ('<main><a class="brand" href="/">x</a><a class="navembed" href="/e">Embed</a><div class="hero lead"></div><p class="quote asof">As of</p><h1>Name</h1></main>', True),
         ('<main><a class="brand">x</a><section class="result" id="share-clock"><p class="big" id="share-num">$1</p></section><h1>Share</h1></main>', True),
         ('<main><h1>As of</h1><div class="hero lead"></div></main>', False),
         ('<main><section class="intro"><h1>As of</h1></section><div class="hero lead"></div></main>', False),
@@ -1451,7 +1457,7 @@ def check_quotable():
             if proj_pp in blob:
                 raise SystemExit(f"{label} quotes the live per-person projection {proj_pp}")
     world_page = open(f"{R}/world/index.html").read()
-    world_h1 = re.search(r"<h1\b[^>]*>(.*?)</h1>", world_page, re.S | re.I)
+    world_h1 = re.search(r'<p class="quote asof"[^>]*>(.*?)</p>', world_page, re.S | re.I)
     world_lead = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", world_h1.group(1) if world_h1 else "")).strip()
     if ("add up to" not in world_lead or "IMF figures for end-2025" not in world_lead
             or "The live clock projects each country forward from its figure." not in world_lead
@@ -1461,7 +1467,7 @@ def check_quotable():
     imf_sample = f"{R}/countries/burkina-faso/index.html"
     if os.path.exists(imf_sample):
         sample = open(imf_sample).read()
-        sample_h1 = re.search(r"<h1\b[^>]*>(.*?)</h1>", sample, re.S | re.I)
+        sample_h1 = re.search(r'<p class="quote asof"[^>]*>(.*?)</p>', sample, re.S | re.I)
         sample_lead = re.sub(r"<[^>]+>", " ", sample_h1.group(1) if sample_h1 else "")
         if "IMF estimate for 2026" not in sample_lead or "Dec 31, 2026" in sample_lead:
             raise SystemExit("IMF country answer line still uses a future record date: " + sample_lead[:240])
@@ -1514,6 +1520,11 @@ def check_crossing():
 check_quotable()
 check_crossing()
 check_clock_first()
+import importlib.util
+_h1_spec = importlib.util.spec_from_file_location("check_h1", f"{R}/pipeline/check_h1.py")
+_h1_mod = importlib.util.module_from_spec(_h1_spec)
+_h1_spec.loader.exec_module(_h1_mod)
+_h1_mod.check(R)
 _quote_pages = [
     ("index.html", "home"),
     ("national-debt-by-year/index.html", "national debt by year"),

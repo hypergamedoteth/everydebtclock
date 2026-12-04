@@ -35,6 +35,9 @@ jobs:
           DEBTCLOCK_SITE_URL: https://everydebtclock.com
         run: python3 build.py
 
+      - name: Check keyword H1s
+        run: python3 pipeline/check_h1.py
+
       - name: Check IMF world government debt totals and new clocks
         run: python3 pipeline/check_weo.py
 

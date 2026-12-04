@@ -144,7 +144,7 @@ def build(R, SITE, with_analytics, stamp):
 </head><body><main>
 <a class="brand" href="../../">EVERY <b>DEBT</b> CLOCK</a><a class="navembed" href="../../embed/" style="margin-left:12px;font-size:13px;font-weight:650">Embed</a>
 <p class="k"><a href="../../">US debt clock</a> · <a href="../">State debt clocks</a></p>
-<h1>Debt per person by state</h1>
+<h1>Debt Per Person by State</h1>
 <p><b>Answer.</b> {E(answer)}</p>
 <figure>{_bars(data[:10])}<figcaption>Ten highest, dollars of Census state and local debt per resident. Debt as of {_fdate(debt_as_of)}. Population as of {_fdate(pop_as_of)}.</figcaption></figure>
 <h2>All 50 states and the District of Columbia</h2>

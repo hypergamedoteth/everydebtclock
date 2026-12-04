@@ -22,8 +22,8 @@ TOPIC_CSS = """
 body{margin:0;background:#07090d;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,Inter,Segoe UI,Roboto,sans-serif;line-height:1.5}
 main{max-width:920px;margin:0 auto;padding:8px 16px 48px}a{color:#5aa9ff;text-decoration:none}
 .brand{font-weight:800;letter-spacing:.06em;font-size:14px;display:inline-block;margin:8px 0 4px}.brand b{color:#ff4d5e}
-h1{font-size:17px;line-height:1.35;font-weight:650;margin:0 0 6px}h2{font-size:17px;margin:22px 0 6px}
-p.official{margin:8px 2px 2px;color:#8a97ab;font-size:13.5px;line-height:1.45}
+h1{font-size:clamp(22px,5vw,28px);line-height:1.25;font-weight:750;margin:10px 0 8px}h2{font-size:17px;margin:22px 0 6px}
+p.official,p.quote.asof{margin:8px 2px 10px;color:#8a97ab;font-size:15px;font-weight:650;line-height:1.45}
 p{color:#c2ccda;font-size:15px;margin:0 0 10px}
 .hero{border:1px solid var(--line);background:linear-gradient(180deg,#101828,#0b0f16);border-radius:18px;padding:16px 16px 14px;margin:8px 0 0}
 .hero .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0}
@@ -379,7 +379,9 @@ def _milestone_pages(ctx, H):
                 lag_html = (f'<p class="note">{html.escape(day.strftime("%B %-d, %Y"))} is a {day.strftime("%A")}, '
                             f'so Treasury will not post an official Debt to the Penny close that day. '
                             f'Official confirmation will lag the live clock. The date is a projection, not a Treasury forecast.</p>')
-        intro = f"<h1>{html.escape(h1)}</h1><p class=\"answer\">{summary} Source: <a href=\"{ctx['DTP']}\" rel=\"noopener\">Treasury, Debt to the Penny</a>.</p>{lag_html}"
+        keyword = f"When Will the US Debt Hit ${n} Trillion?"
+        asof = "" if h1.lower().startswith("when will") else f'<p class="quote asof">{html.escape(h1)}</p>'
+        intro = f"{asof}<h1>{html.escape(keyword)}</h1><p class=\"answer\">{summary} Source: <a href=\"{ctx['DTP']}\" rel=\"noopener\">Treasury, Debt to the Penny</a>.</p>{lag_html}"
         rows = []
         for c in reversed(H["crossings"]):
             rows.append(f"<tr><td>${c['trillion']} trillion</td><td>{fdate(c['date'])}</td><td class=\"num\">{usd2(c['amount'])}</td>"
@@ -476,7 +478,8 @@ def _president_page(ctx, H):
         rows.append(f"<tr><td>{who}<span class=\"when\">{_ord(n)} term</span></td><td>{term}</td>{cell(a)}{cell(b, open_term)}"
                     f"<td class=\"num\">{ch_s}</td><td class=\"num\">{pct_s}</td></tr>")
     end = H["series_end"]
-    intro = (f"<h1>As of {fdate(ctx['OFF_D'])}, the US national debt is {usd2(ctx['OFF_V'])} (Treasury Debt to the Penny)</h1>"
+    intro = (f'<p class="quote asof">As of {fdate(ctx["OFF_D"])}, the US national debt is {usd2(ctx["OFF_V"])} (Treasury Debt to the Penny)</p>'
+             f"<h1>National Debt by President</h1>"
              f"<p class=\"answer\">Each row is total public debt outstanding at the start and end of one term. "
              f"From {fdate(H['series_start']['date'])} on, the figure is the last Debt to the Penny close on or before the date. "
              f"Earlier, it is the last <a href=\"{H['sources']['debt_outstanding']}\" rel=\"noopener\">Historical Debt Outstanding</a> record on or before the date, an annual total, not the debt on inauguration day. "
@@ -547,7 +550,8 @@ def _person_page(ctx, H):
     _pp_plain, _pp_html = quotable.asof_pair(
         f"US debt per person is {usd2(pp)}", fdate(ctx["OFF_D"]),
         [("U.S. Treasury, Debt to the Penny", ctx["DTP"]), ("U.S. Census Bureau", _census)])
-    intro = (f'<h1 class="asof">{_pp_html}</h1>'
+    intro = (f'<p class="quote asof">{_pp_html}</p>'
+             f"<h1>National Debt Per Person</h1>"
              f"<p class=\"answer\">That is Treasury's total of {usd2(ctx['OFF_V'])} divided by the Census Bureau's {ctx['POP_OFF']:,.0f} residents on {fdate(ctx['POP_OFF_DATE'])} (Vintage 2025), with no projection. "
              f"The figure above is that same official number. It does not use a projected population. "
              f"Per household is {usd2(ctx['OFF_V'] / hh)} ({hh:,.0f} households). "
@@ -659,7 +663,8 @@ def _interest_page(ctx, H):
     as_of_s = fdate(official_as_of) if official_as_of else "the latest close"
     pace_s = bil(pace) + " a day" if pace else "unavailable"
     full = next((r for r in H["net_interest_by_fy"][::-1]), None)
-    intro = (f"<h1>As of {as_of_s}, cash interest paid on Treasury securities is {off_s} (Daily Treasury Statement)</h1>"
+    intro = (f'<p class="quote asof">As of {as_of_s}, cash interest paid on Treasury securities is {off_s} (Daily Treasury Statement)</p>'
+             f"<h1>Interest on the National Debt</h1>"
              f"<p class=\"answer\">That is the Daily Treasury Statement close, not a projection. "
              f"The figure above is a live estimate from that close and has moved since then. Payments land in lumps, so the digits jump on coupon dates. "
              f"On an accrual basis, Treasury's interest-expense dataset is running at about {pace_s}, the last 12 reported months spread over the year."

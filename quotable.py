@@ -1,7 +1,7 @@
-"""Short dated lines for the H1 under each live clock.
+"""Short dated lines for the paragraph under each live clock.
 
 One sentence, for example "Official: $40.71 trillion on Nov 17, 2026 (U.S. Treasury)."
-The next sentence on the page may be dated too. Do not pad the H1.
+The page heading is a keyword phrase. The dated sentence is the paragraph under the clock.
 """
 import datetime as dt
 import html
@@ -180,22 +180,40 @@ _BAD_BEFORE = (
 )
 
 
+def asof_inner(page):
+    m = re.search(r'<p class="quote asof"[^>]*>(.*?)</p>', page, re.S | re.I)
+    if not m:
+        return ""
+    text = re.sub(r"<[^>]+>", " ", m.group(1))
+    text = html.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def check_page(page, label):
-    """The H1 is one short dated sentence. A second sentence may follow it on the page."""
-    text = h1_inner(page)
+    """The H1 is a keyword phrase. The dated sentence, when present, is the paragraph under the clock."""
+    heading = h1_inner(page)
+    if re.match(r"(?i)(as of|official:)", heading):
+        raise SystemExit(f"{label}: H1 is still a dated sentence: {heading[:180]}")
+    if len(heading) > 90:
+        raise SystemExit(f"{label}: H1 is {len(heading)} characters: {heading[:180]}")
+    if len(heading) < 8:
+        raise SystemExit(f"{label}: H1 is too short: {heading}")
+    text = asof_inner(page)
+    if not text:
+        raise SystemExit(f"{label}: missing the dated sentence under the clock")
     if not text.endswith("."):
-        raise SystemExit(f"{label}: H1 does not end the sentence: {text[:180]}")
+        raise SystemExit(f"{label}: dated sentence does not end: {text[:180]}")
     if len(text) > 320:
-        raise SystemExit(f"{label}: H1 is {len(text)} characters: {text[:180]}")
+        raise SystemExit(f"{label}: dated sentence is {len(text)} characters: {text[:180]}")
     if len(text) < 24:
-        raise SystemExit(f"{label}: H1 is too short: {text}")
+        raise SystemExit(f"{label}: dated sentence is too short: {text}")
     if not re.search(r"\d{4}", text):
-        raise SystemExit(f"{label}: H1 has no year: {text}")
+        raise SystemExit(f"{label}: dated sentence has no year: {text}")
     if _SECOND.search(text):
         parts = text.split(". ")
         clock = "The live clock projects each country forward from its figure."
         if not (len(parts) == 2 and parts[1] == clock):
-            raise SystemExit(f"{label}: H1 is more than one sentence: {text[:240]}")
+            raise SystemExit(f"{label}: dated sentence is more than one sentence: {text[:240]}")
     if "as published by that source" in text:
-        raise SystemExit(f"{label}: H1 is still padded: {text[:180]}")
+        raise SystemExit(f"{label}: dated sentence is still padded: {text[:180]}")
     return text
