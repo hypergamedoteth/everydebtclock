@@ -194,7 +194,7 @@ def add_footer(page):
         prefix = mm.group(1)
         link = f'<a href="{prefix}embed/">Embed a clock</a> · '
         return page.replace(foot, foot[:mm.start()] + link + foot[mm.start():], 1)
-    return page.replace(foot, foot.replace("</footer>", ' · <a href="embed/">Embed a clock</a></footer>', 1), 1)
+    return page.replace(foot, foot.replace("</footer>", ' · <a href="/embed/">Embed a clock</a></footer>', 1), 1)
 
 def _analytics(R):
     raw = os.environ.get("ANALYTICS_HTML")

@@ -806,7 +806,7 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
                  f'<span class="h2n">{len(items)}</span></div><div class="grid hub">{tiles}</div></section>')
     state_ld = ""
     state_faq = ""
-    per_person = '<p>The same Census totals, divided by Census population, are ranked on <a href="debt-per-person/">debt per person by state</a>.</p>' if kind == "state" else ""
+    per_person = '<p>The same Census totals, divided by Census population, are ranked on <a href="/states/debt-per-person/">debt per person by state</a>.</p>' if kind == "state" else ""
     if kind == "state":
         import state_facts
         blurb, state_faq, state_ld = state_facts.index_parts(R)

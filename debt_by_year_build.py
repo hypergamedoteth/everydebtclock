@@ -67,10 +67,16 @@ def short(sym, n):
 
 
 def parent_link(slug, name):
-    """Paragraph for the clock page summary. Empty when that place has no debt-by-year page."""
-    if slug not in load().get("places", {}):
+    """Paragraph for the clock page summary. Empty when that place has no debt-by-year page.
+
+    Root-absolute so the same sentence cannot nest another debt-by-year segment
+    when the page is requested under a deeper path.
+    """
+    rec = (load().get("places") or {}).get(slug)
+    if not rec:
         return ""
-    return f'<p><a href="debt-by-year/">{E(name)} debt by year</a>, from the same official source as this clock.</p>'
+    sec = "states" if rec.get("kind") == "state" else "countries"
+    return f'<p><a href="/{sec}/{slug}/debt-by-year/">{E(name)} debt by year</a>, from the same official source as this clock.</p>'
 
 
 def _place(R, slug):

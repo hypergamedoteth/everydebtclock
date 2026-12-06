@@ -79,6 +79,7 @@ def main():
         json.dump(new, open(PATH, "w"), indent=1, ensure_ascii=False); open(PATH, "a").write("\n")
         c = new["components"][0]; print(f"singapore: {c['as_of']} S${c['value']:,} (prior {c['prior_as_of']} S${c['prior_value']:,})")
     else: print("singapore: unchanged")
+    __import__("place_util").note_checked("singapore")
     return 0
 
 if __name__ == "__main__": sys.exit(main())

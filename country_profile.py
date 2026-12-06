@@ -917,8 +917,13 @@ def _tokens(text):
 
 
 def visible_body(page):
-    """Article text. The shared clock-method boilerplate is not what makes two countries the same page."""
+    """Article text. The shared clock-method boilerplate is not what makes two countries the same page.
+
+    The freshness line and section date labels are the same kind of shared chrome.
+    """
     page = re.sub(r'<section[^>]*\bid="method"[\s\S]*?</section>', " ", page)
+    page = re.sub(r'<p class="updated"[^>]*>.*?</p>', " ", page)
+    page = re.sub(r'<span class="h2n">.*?</span>', " ", page)
     return visible_main(page)
 
 

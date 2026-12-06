@@ -14,6 +14,23 @@ import re
 NOTICE_MARK_START = "<!--NOTICE-->"
 NOTICE_MARK_END = "<!--/NOTICE-->"
 
+# GitHub Pages serves /index.html and / from the same file, so it cannot 301
+# one of them. This runs only when the request path ends in index.html.
+INDEX_HTML_CANON = (
+    '<script>if(/\\/index\\.html$/i.test(location.pathname))'
+    'location.replace(location.pathname.replace(/index\\.html$/i,"")+'
+    'location.search+location.hash);</script>'
+)
+
+
+def ensure_index_strip(page: str) -> str:
+    """Send /path/index.html to /path/ in the browser. Redirect stubs already leave the URL."""
+    if "index\\.html" in page or 'http-equiv="refresh"' in page or "location.replace" in page:
+        return page
+    if "<head>" not in page:
+        return page
+    return page.replace("<head>", "<head>" + INDEX_HTML_CANON, 1)
+
 # Ordered footer links after any page-specific lead-in. Advertise is optional
 # so the sponsor pull request can add it without rewriting this list by hand.
 FOOTER_LINKS = (
@@ -599,6 +616,7 @@ def finalize(R: str, extra: tuple[tuple[str, str], ...] = ()) -> None:
             page = with_notice(page)
             if not _redirect(page):
                 page = with_a2hs(page)
+        page = ensure_index_strip(page)
         page = protect_emails(page)
         if page != raw:
             open(path, "w", encoding="utf-8").write(page)

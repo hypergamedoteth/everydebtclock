@@ -1,9 +1,15 @@
-"""Per-page data dates for the sitemap, the visible Updated line, and JSON-LD.
+"""Per-page data dates for the sitemap, the visible stamp, and JSON-LD.
 
-Every date is taken from the figure the page shows (a Treasury record date, a
-place's as-of, the day an IMF file was fetched, a fund's stated as-of, or a
-date written on a legal page). The build clock is not used. A date after today
-is dropped, so a projection end such as 2026-12-31 is not labeled as an update.
+The visible line separates two dates. "Data as of" is the period the source
+figure refers to (a Treasury record date, a place's as-of, an IMF publication
+date, a fund's stated as-of, or a date written on a legal page). "Checked" is
+the day this pipeline last fetched or saved a verification of that source.
+Neither date is the build clock. A date after today is dropped, so a projection
+end such as 2026-12-31 is not labeled as data or as a check.
+
+JSON-LD dateModified is the check date when that day is a full calendar date.
+Sitemap lastmod stays the data date, and never earlier than the page's first
+publish.
 """
 import datetime as dt
 import json
@@ -359,8 +365,192 @@ def write_urls(path, urls):
     open(path, "w", encoding="utf-8").write("\n".join(urls) + ("\n" if urls else ""))
 
 
-def line(lastmod):
-    return f'<p class="updated" data-updated="{lastmod}">Updated {display(lastmod)}</p>'
+def _load_json(path):
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _day_from(value, today):
+    """A calendar day from an ISO stamp or a Unix epoch. Future days are dropped."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 10 ** 9:
+        import clocktime
+        return parse(clocktime.chicago_today(value).isoformat(), today)
+    return parse(value, today)
+
+
+def _stamp_day(path, today, *keys):
+    doc = _load_json(path)
+    if not isinstance(doc, dict):
+        return None
+    for key in keys:
+        if doc.get(key) not in (None, ""):
+            day = _day_from(doc.get(key), today)
+            if day:
+                return day
+    return None
+
+
+def _min(dates):
+    best = None
+    for d in dates:
+        if not d:
+            continue
+        if best is None or _newer(best, d):
+            best = d
+    return best
+
+
+def _source_checks(R, today):
+    doc = _load_json(os.path.join(R, "cache", "source_checks.json")) or {}
+    places = doc.get("places") if isinstance(doc.get("places"), dict) else {}
+    out = {slug: parse(day, today) for slug, day in places.items()}
+    wealth = parse(doc.get("wealth"), today)
+    return out, wealth
+
+
+def debt_fetched_day(R, today=None):
+    """Day the Debt to the Penny cache was last fetched, else the daily file's last_updated."""
+    if today is None:
+        import clocktime
+        today = clocktime.chicago_today()
+    return (
+        _stamp_day(os.path.join(R, "cache", "debt_to_penny.json"), today, "fetched")
+        or _stamp_day(os.path.join(R, "data", "us-debt-daily.json"), today, "last_updated", "fetched")
+    )
+
+
+def collect_checked(R, dates, today=None):
+    """Map a site path to the day that source was last fetched or saved.
+
+    State debt uses the later of the place file's saved day and
+    data/debt_by_year.json fetched, because that job cross-checks Census
+    against places/<state>.json. Country clocks use cache/source_checks.json.
+    IMF-only rows use the WEO file's fetched day. A quarterly public-sector
+    stock that is the clock uses the QPSD file's fetched day. Treasury pages
+    and monthly reports use the Debt to the Penny fetch, not the month-end
+    the report covers.
+    """
+    if today is None:
+        import clocktime
+        today = clocktime.chicago_today()
+    treasury = debt_fetched_day(R, today)
+    data_doc = _load_json(os.path.join(R, "data", "data.json")) or {}
+    pipeline = _day_from((data_doc.get("meta") or {}).get("generated_iso"), today)
+    treasury = treasury or pipeline
+    weo = _stamp_day(os.path.join(R, "data", "world_weo_debt.json"), today, "fetched")
+    qpsd = _stamp_day(os.path.join(R, "data", "world_qpsd.json"), today, "fetched")
+    census = _stamp_day(os.path.join(R, "data", "debt_by_year.json"), today, "fetched")
+    place_checks, wealth = _source_checks(R, today)
+    places = places_build.load(R)
+    by_slug = {p["slug"]: p for p in places}
+
+    def place_check(slug, kind):
+        recorded = place_checks.get(slug)
+        if kind == "state":
+            return _max([recorded, census])
+        return recorded
+
+    out = {}
+    for slug, p in by_slug.items():
+        sec = "states" if p["kind"] == "state" else "countries"
+        _put(out, f"/{sec}/{slug}/", place_check(slug, p["kind"]))
+
+    weo_path = os.path.join(R, "data", "world_weo_debt.json")
+    economies = []
+    upgrades = {}
+    if os.path.exists(weo_path):
+        weo_doc = _load_json(weo_path) or {}
+        economies = weo_doc.get("economies") or []
+    if economies:
+        import weo_build
+        import world_build
+        import world_sources
+        fx = world_build._load(os.path.join(R, "data", "world_fx.json"))
+        applied = weo_build._apply_official(list(economies), places)
+        upgrades, _rejected = world_sources.qpsd_choice(R, places, fx, applied)
+    for e in economies:
+        slug = e.get("slug")
+        if not slug:
+            continue
+        path = f"/countries/{slug}/"
+        if path in out and out[path]:
+            continue
+        u = upgrades.get(e.get("iso3"))
+        _put(out, path, qpsd if u and u.get("as_of") else weo)
+
+    import debt_by_year_build
+    for m in debt_by_year_build.models(R):
+        if m.get("imf"):
+            _put(out, m["path"], weo)
+        elif m.get("sec") == "states":
+            _put(out, m["path"], place_check(m["slug"], "state"))
+        else:
+            _put(out, m["path"], place_check(m["slug"], "country") or weo)
+
+    state_days = [out.get(f"/states/{p['slug']}/") for p in places if p["kind"] == "state"]
+    country_days = [out.get(f"/countries/{p['slug']}/") for p in places if p["kind"] == "country"]
+    country_days += [out[k] for k in out if k.startswith("/countries/") and k.count("/") == 3 and k not in {f"/countries/{p['slug']}/" for p in places}]
+    _put(out, "/states/", _min(state_days))
+    _put(out, "/countries/", _min(country_days))
+    _put(out, "/states/debt-per-person/", _min(state_days))
+
+    for path in ("/world/", "/world-government-debt/", "/global-debt-clock/"):
+        _put(out, path, weo or qpsd)
+    for path in dates:
+        if path == "/wealth/" or path.startswith("/wealth/"):
+            _put(out, path, wealth)
+
+    treasury_paths = {
+        "/", "/how-much-is-the-national-debt/", "/national-debt-per-person/", "/your-share/",
+        "/41-trillion/", "/press/", "/methodology/", "/embed/", "/when-will-debt-hit-41-trillion/",
+        "/facts/", "/widget.html", "/national-debt-by-year/", "/national-debt-by-president/",
+        "/interest-on-the-national-debt/", "/debt-limit/",
+    }
+    for path in dates:
+        if path in treasury_paths or path.startswith("/reports/") or path.startswith("/national-debt-by-president/") or path.startswith("/t/"):
+            _put(out, path, treasury or pipeline)
+    for path, day in CONTENT.items():
+        _put(out, path, parse(day, today))
+
+    download = {
+        "us-debt-daily.csv": treasury,
+        "us-debt-daily.json": treasury,
+        "us-debt-annual.csv": _stamp_day(os.path.join(R, "data", "us-debt-annual.json"), today, "last_updated", "fetched") or treasury,
+        "us-debt-annual.json": _stamp_day(os.path.join(R, "data", "us-debt-annual.json"), today, "last_updated", "fetched") or treasury,
+        "us-debt-by-year.csv": treasury,
+        "us-debt-by-president.csv": treasury,
+        "us-debt-per-person.csv": treasury,
+        "us-interest.csv": treasury,
+        "us-state-debt.csv": census,
+        "country-debt.csv": weo,
+    }
+    for name, day in download.items():
+        _put(out, f"/data/{name}", day)
+    chart_for = {
+        "us-debt-by-year": "us-debt-by-year.csv",
+        "us-debt-by-president": "us-debt-by-president.csv",
+        "us-interest-by-year": "us-interest.csv",
+        "countries-debt-to-gdp": "country-debt.csv",
+    }
+    for slug, csv_name in chart_for.items():
+        for ext in ("png", "svg"):
+            _put(out, f"/data/charts/{slug}.{ext}", download.get(csv_name))
+    _put(out, "/data/", _min(download.values()))
+    return {k: v for k, v in out.items() if v}
+
+
+def line(lastmod, checked=None):
+    attrs = f' data-updated="{lastmod}"'
+    if checked:
+        attrs += f' data-checked="{checked}"'
+    text = f"Data as of {display(lastmod)}."
+    if checked:
+        text += f" Checked {display(checked)}."
+    return f'<p class="updated"{attrs}>{text}</p>'
 
 
 def _file_path(rel):
@@ -381,8 +571,8 @@ def _skip_file(rel):
     return False
 
 
-def stamp_html(page, lastmod, url):
-    block = line(lastmod)
+def stamp_html(page, lastmod, url, checked=None):
+    block = line(lastmod, checked)
     if UPDATED_RE.search(page):
         page = UPDATED_RE.sub(block, page, count=1)
     elif "</h1>" in page:
@@ -401,18 +591,21 @@ def stamp_html(page, lastmod, url):
         page = page.replace("<footer", block + "<footer", 1)
     else:
         page = page.replace("</body>", block + "</body>", 1)
-    page = DM_RE.sub(f'"dateModified": "{lastmod}"', page)
+    # dateModified is when we last checked the page. The data period stays in data-updated.
+    modified = checked if checked and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(checked)) else lastmod
+    page = DM_RE.sub(f'"dateModified": "{modified}"', page)
     if '"dateModified"' not in page and "</head>" in page:
         ld = ('<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage",'
-              f'"dateModified":"{lastmod}","url":"{url}"}}</script>')
+              f'"dateModified":"{modified}","url":"{url}"}}</script>')
         page = page.replace("</head>", ld + "</head>", 1)
     if 'rel="manifest"' not in page and "</head>" in page:
         page = page.replace("</head>", '<link rel="manifest" href="/manifest.json"></head>', 1)
     return page
 
 
-def stamp_tree(R, site, dates):
+def stamp_tree(R, site, dates, checked=None):
     site = site.rstrip("/")
+    checked = checked or {}
     n = 0
     for dirpath, dirnames, filenames in os.walk(R):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
@@ -428,7 +621,7 @@ def stamp_tree(R, site, dates):
             if not lastmod:
                 continue
             raw = open(path, encoding="utf-8").read()
-            page = stamp_html(raw, lastmod, site + url_path)
+            page = stamp_html(raw, lastmod, site + url_path, lookup(checked, url_path))
             if page != raw:
                 open(path, "w", encoding="utf-8").write(page)
                 n += 1
@@ -482,7 +675,7 @@ def visible_lead(html, n=200):
     return text[:n]
 
 
-def check(R, site, dates, urls, off_d):
+def check(R, site, dates, urls, off_d, checked=None):
     site = site.rstrip("/")
     missing = []
     for url, _p, _c in urls:
@@ -504,10 +697,27 @@ def check(R, site, dates, urls, off_d):
     if tx == off_d:
         raise SystemExit("Texas lastmod was set to the Treasury date")
     page = open(os.path.join(R, "index.html"), encoding="utf-8").read()
-    if 'class="updated"' not in page or f'data-updated="{off_d}"' not in page:
-        raise SystemExit("homepage is missing Updated <Treasury date>")
-    if f'"dateModified": "{off_d}"' not in page:
-        raise SystemExit("homepage JSON-LD dateModified is not the Treasury date")
+    home_checked = (checked or {}).get("/")
+    if 'class="updated"' not in page or f'data-updated="{off_d}"' not in page or "Data as of" not in page:
+        raise SystemExit("homepage is missing Data as of <Treasury date>")
+    if not home_checked or f'data-checked="{home_checked}"' not in page or "Checked" not in page:
+        raise SystemExit("homepage is missing Checked <fetch date>")
+    if f'"dateModified": "{home_checked}"' not in page:
+        raise SystemExit("homepage JSON-LD dateModified is not the check date")
+    tx_page = open(os.path.join(R, "states", "texas", "index.html"), encoding="utf-8").read()
+    tx_stamp = UPDATED_RE.search(tx_page)
+    if not tx_stamp or "Data as of" not in tx_stamp.group(0) or "Jun 30, 2024" not in tx_stamp.group(0):
+        raise SystemExit("Texas stamp is not Data as of Jun 30, 2024")
+    tx_checked = re.search(r'data-checked="(\d{4}-\d{2}-\d{2})"', tx_stamp.group(0))
+    if not tx_checked or tx_checked.group(1) < "2026-10-26" or tx_checked.group(1) == "2024-06-30":
+        raise SystemExit("Texas Checked date is not a real verification after the site existed")
+    march = os.path.join(R, "reports", "2026-03", "index.html")
+    if os.path.exists(march):
+        march_page = open(march, encoding="utf-8").read()
+        if 'data-updated="2026-03-31"' not in march_page:
+            raise SystemExit("March report data date is not the month-end close")
+        if 'data-checked="2026-03-31"' in march_page or "Checked Mar 31, 2026" in march_page:
+            raise SystemExit("March report still presents the month-end as the check date")
     lead = visible_lead(page)
     if not lead.startswith("As of ") or "U.S. Treasury, Debt to the Penny" not in lead or off_d[0:4] not in lead:
         raise SystemExit("homepage lead is not the dated official total: " + lead)

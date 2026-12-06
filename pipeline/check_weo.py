@@ -136,18 +136,21 @@ def main():
             fail(f"sitemap missing {e['slug']}")
         else:
             import freshness
-            dm = re.search(r'"dateModified": "(\d{4}-\d{2}-\d{2})"', doc)
-            data_day = dm.group(1) if dm else ""
+            upd = re.search(r'data-updated="([^"]+)"', doc)
+            data_day = upd.group(1) if upd else ""
             expected = freshness.not_before_publish(f"/countries/{e['slug']}/", data_day) if data_day else ""
             m = re.search(rf"<loc>{re.escape(loc)}</loc><lastmod>(\d{{4}}-\d{{2}}-\d{{2}})</lastmod>", sm)
             if not m or m.group(1) != expected:
                 got = m.group(1) if m else "missing"
                 fail(f"sitemap lastmod for {e['slug']} is {got}, expected {expected}")
+            chk = re.search(r'data-checked="(\d{4}-\d{2}-\d{2})"', doc)
+            if not chk or f'"dateModified": "{chk.group(1)}"' not in doc:
+                fail(f"{e['slug']} dateModified is not the check date")
             if "source tier: harmonized" in doc:
                 if data_day and data_day not in doc:
                     fail(f"sitemap data date for {e['slug']} is not the quarterly stock date")
-            elif '"dateModified": "2026-10-13"' not in doc:
-                fail(f"{e['slug']} Dataset/FAQPage dateModified is not the IMF publication date")
+            elif data_day != "2026-10-13":
+                fail(f"{e['slug']} data-as-of is not the IMF publication date")
     print("noindex:", ", ".join(noindex) if noindex else "none")
     import country_profile
     country_profile.assert_country_pages_differ(ROOT)

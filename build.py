@@ -273,8 +273,12 @@ if not held:
     ))
 if not 3 <= len(HOME_FAQS) <= 6:
     raise SystemExit(f"homepage FAQ has {len(HOME_FAQS)} questions")
-# /index.html is this same file. Send that path to / so the canonical URL is the one crawlers store.
-_INDEX_CANON = '<script>if(/\\/index\\.html$/i.test(location.pathname))location.replace(location.pathname.replace(/index\\.html$/i,"")+location.search+location.hash);</script>'
+# /index.html is this same file as /. GitHub Pages cannot send a 301 for one
+# without the other, and a meta refresh to / would reload / forever. The
+# canonical URL is https://everydebtclock.com/. This script runs only when the
+# path actually ends in /index.html, which is the strongest redirect Pages can
+# serve for that duplicate. Other content pages get the same script in site_chrome.
+_INDEX_CANON = site_chrome.INDEX_HTML_CANON
 meta = f"""<!--META-->{_INDEX_CANON}
 <title>{HOME_TITLE}</title>
 <meta name="description" content="{html.escape(desc)}">
@@ -1176,8 +1180,14 @@ for _banned in ("/t/", "/texas/", "/uk/", "/world-government-debt/", "/global-de
 open(f"{R}/sitemap.xml", "w").write(_sitemap_xml)
 AI_BOTS = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User",
            "PerplexityBot", "Google-Extended", "Applebot", "Applebot-Extended", "Bingbot")
-robots = "".join(f"User-agent: {b}\nAllow: /\n\n" for b in AI_BOTS)
-robots += f"User-agent: *\nAllow: /\nDisallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n\nSitemap: {SITE}/sitemap.xml\n"
+# Live robots.txt is the origin file: Cloudflare does not prepend its managed
+# block while every crawler policy is Allow. The directive is repeated in each
+# group because a bot that matches its own group ignores the * group. ai-train
+# is omitted: Allow on training crawlers is a fetch permission, not a training
+# signal, and the policy leaves an omitted signal unset.
+_SIGNAL = "Content-Signal: search=yes, ai-input=yes\n"
+robots = "".join(f"User-agent: {b}\nAllow: /\n{_SIGNAL}\n" for b in AI_BOTS)
+robots += f"User-agent: *\nAllow: /\nDisallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n{_SIGNAL}\nSitemap: {SITE}/sitemap.xml\n"
 open(f"{R}/robots.txt", "w").write(robots)
 open(f"{R}/llms.txt", "w").write("\n".join([
     "# Every Debt Clock",
@@ -1199,6 +1209,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "",
     "## Key pages",
     f"- / : US national debt clock. Official total {usd2(OFF_V)} as of {fdate(OFF_D)} (Treasury, Debt to the Penny). The live projection is re-based every business day.",
+    "- /index.html : Same file as /. GitHub Pages cannot send an HTTP 301 for one of those URLs without the other. The canonical URL is /. A script replaces /index.html in the path only when the request actually ends in that filename.",
     f"- /facts/ : Headline figures with the official record date and source for each number. Machine-readable feed: {SITE}/api/daily.json",
     "- /how-much-is-the-national-debt/ : Plain answer and a breakdown of the official total, public vs intragovernmental debt, and the statutory limit.",
     "- /debt-limit/ : Debt ceiling and X-date. Statutory limit, debt subject to the limit, and headroom are the daily.json figures, with the Daily Treasury Statement date. Extraordinary measures follow that feed's label and are not stated when the feed has none.",
@@ -1287,9 +1298,10 @@ for f in _pages:
 print("asset versions:", AV)
 
 site_chrome.finalize(R)
-freshness.stamp_tree(R, SITE, DATES)
+CHECKED = freshness.collect_checked(R, DATES)
+freshness.stamp_tree(R, SITE, DATES, CHECKED)
 freshness.write_urls(os.path.join(R, "pipeline", "indexnow-urls.txt"), freshness.changed_urls(SITE, DATES, OLD_LASTMOD, urls))
-freshness.check(R, SITE, DATES, urls, OFF_D)
+freshness.check(R, SITE, DATES, urls, OFF_D, CHECKED)
 import country_profile
 country_profile.assert_country_pages_differ(R)
 import state_facts
