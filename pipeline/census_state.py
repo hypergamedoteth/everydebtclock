@@ -140,5 +140,6 @@ def main(slugs):
             p["notes"][-1] = "Not included: pension and retiree-health liabilities, and the District's share of the federal debt."
         state_trend.apply(p)  # one rule for hold/tick, notes and legend (pipeline/state_trend.py)
         with open(os.path.join(ROOT, "places", f"{slug}.json"), "w") as f: json.dump(p, f, indent=1, ensure_ascii=False); f.write("\n")
+        __import__("place_util").note_checked(slug)
         print(slug, last, sl[last][0], prev, sl[prev][0], "pop", p["population"]["value"], "per resident", round(sl[last][0] / p["population"]["value"], 2))
 if __name__ == "__main__": main(sys.argv[1:])

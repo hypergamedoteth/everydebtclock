@@ -59,6 +59,24 @@ def rebase(p, series, tol_days=45, keep_months=14, max_jump=0.25, hist_monthly=F
 
 def path(slug): return os.path.join(ROOT, "places", slug + ".json")
 
+def note_checked(slug):
+    """Record that a fetch verified this place, including when the figures did not change."""
+    import clocktime
+    dest = os.path.join(ROOT, "cache", "source_checks.json")
+    doc = {"_doc": "Day the pipeline last verified each place file. wealth is the day wealth_src/funds.json last changed. Not a data-as-of date.", "places": {}, "wealth": None}
+    if os.path.exists(dest):
+        try:
+            loaded = json.load(open(dest, encoding="utf-8"))
+            if isinstance(loaded, dict):
+                doc.update({k: loaded[k] for k in loaded if k in ("_doc", "places", "wealth")})
+        except Exception:
+            pass
+    if not isinstance(doc.get("places"), dict):
+        doc["places"] = {}
+    doc["places"][slug] = clocktime.chicago_today().isoformat()
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    open(dest, "w", encoding="utf-8").write(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+
 def _clean(o):
     """Remove float noise (e.g. 1060099999999 for 1,060.1bn): a figure within 1.5 units of a round thousand is that thousand."""
     if isinstance(o, dict):
@@ -86,6 +104,7 @@ def run(slug, build, label=None):
         c = new["components"][0]; s = new["currency"]["symbol"]
         print(f"{slug}: {c['as_of']} {s}{c['value']:,} (prior {c['prior_as_of']} {s}{c['prior_value']:,})")
     else: print(f"{slug}: unchanged")
+    note_checked(slug)
     return 0
 
 def pdf_text(data):

@@ -241,12 +241,12 @@ def page_html(site, root, asset, title, desc, canonical, og_image, og_alt, robot
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}">
 <meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{E(og_image)}">
 <meta name="theme-color" content="#07090d"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="{root}style.css?v={v_css}"><link rel="stylesheet" href="share.css?v={v_share}">
+<link rel="stylesheet" href="/style.css?v={v_css}"><link rel="stylesheet" href="/your-share/share.css?v={v_share}">
 <!--ANALYTICS--><!--/ANALYTICS-->
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icon.svg">
 </head><body class="share">
 <main>
-<a class="brand" href="{root}">EVERY <b>DEBT</b> CLOCK</a>
+<a class="brand" href="/">EVERY <b>DEBT</b> CLOCK</a>
 <section class="result" id="share-clock" data-b="{c['b']}" data-r="{c['r']}" data-t0="{c['t0']}" data-pop="{c['pop']}" data-pr="{c['pr']}" data-pt="{c['pt']}">
 <p class="k">Debt per person · official</p>
 <p class="big" id="share-num">{usd2(share)}</p>
@@ -254,11 +254,11 @@ def page_html(site, root, asset, title, desc, canonical, og_image, og_alt, robot
 <p class="quote asof">{E(lead)}</p>
 <h1>Your Share of the National Debt</h1>
 <p>One equal share is the Treasury Debt to the Penny total divided by the Census resident population. The figure above is <b>{usd2(share)}</b> on <b>{fdate(src['debtDate'])}</b>: {money_exact(src['debt'])} ÷ {src['population']:,.0f} residents on {fdate(src['populationDate'])}. That population is the official Census estimate. It is not projected forward.</p>
-<p>Birth-year addresses, from 1930 on, are listed at <a href="born/">/your-share/born/</a>. Each one opens this page.</p>
-<p class="rel"><a href="{root}national-debt-per-person/">National debt per person</a> · <a href="{root}">Live debt clock</a></p>
-{site_chrome.site_footer(root, lead=f"Treasury close {fdate(data['debtDate'])}. Page built {E(stamp)}.")}
+<p>Birth-year addresses, from 1930 on, are listed at <a href="/your-share/born/">/your-share/born/</a>. Each one opens this page.</p>
+<p class="rel"><a href="/national-debt-per-person/">National debt per person</a> · <a href="/">Live debt clock</a></p>
+{site_chrome.site_footer("/", absolute=True, lead=f"Treasury close {fdate(data['debtDate'])}. Page built {E(stamp)}.")}
 </main>
-<script src="share.js?v={v_js}"></script>
+<script src="/your-share/share.js?v={v_js}"></script>
 </body></html>"""
 
 
@@ -336,12 +336,26 @@ def build(root, site, with_analytics, stamp, off_d, off_v, pop, pop_date, househ
 <script>location.replace("/your-share/")</script>
 </head><body><p><a href="/your-share/">Your share of the national debt</a></p></body></html>
 """
+    # Crawlers that saved the old relative href="born/" still request /your-share/born/<year>/born/.
+    # GitHub Pages cannot 301 a missing path. This stub is the same noindex refresh as the year page.
+    loop = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{site}/your-share/born/">
+<meta http-equiv="refresh" content="0; url=/your-share/born/">
+<title>Your share by birth year</title>
+<script>location.replace("/your-share/born/")</script>
+</head><body><p><a href="/your-share/born/">Your share by birth year</a></p></body></html>
+"""
     for y in range(OG_MIN, OG_MAX + 1):
         ydir = os.path.join(born_dir, str(y))
         os.makedirs(ydir, exist_ok=True)
         open(os.path.join(ydir, "index.html"), "w", encoding="utf-8").write(redir.format(site=site.rstrip("/")))
+        loop_dir = os.path.join(ydir, "born")
+        os.makedirs(loop_dir, exist_ok=True)
+        open(os.path.join(loop_dir, "index.html"), "w", encoding="utf-8").write(loop.format(site=site.rstrip("/")))
         made += 1
-    years = "".join(f'<li><a href="{y}/">{y}</a></li>' for y in range(OG_MIN, OG_MAX + 1))
+    years = "".join(f'<li><a href="/your-share/born/{y}/">{y}</a></li>' for y in range(OG_MIN, OG_MAX + 1))
     born_index = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your share by birth year | Every Debt Clock</title>
@@ -352,9 +366,9 @@ def build(root, site, with_analytics, stamp, off_d, off_v, pop, pop_date, househ
 <style>body{{margin:0;background:#07090d;color:#e8edf5;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;line-height:1.5}}
 main{{max-width:760px;margin:0 auto;padding:22px 16px 60px}}a{{color:#5aa9ff}}ul{{columns:4;padding-left:18px}}li{{margin:2px 0}}</style>
 </head><body><main>
-<a href="../" style="font-weight:800;letter-spacing:.06em;color:#e8edf5;text-decoration:none">EVERY <b style="color:#ff4d5e">DEBT</b> CLOCK</a>
+<a href="/your-share/" style="font-weight:800;letter-spacing:.06em;color:#e8edf5;text-decoration:none">EVERY <b style="color:#ff4d5e">DEBT</b> CLOCK</a>
 <h1>Your share by birth year</h1>
-<p>Each year opens <a href="../">your share of the national debt</a>, the Treasury total divided by the Census population. The year pages do not calculate a different share.</p>
+<p>Each year opens <a href="/your-share/">your share of the national debt</a>, the Treasury total divided by the Census population. The year pages do not calculate a different share.</p>
 <ul>{years}</ul>
 </main></body></html>
 """
@@ -393,6 +407,11 @@ def _check(root, data, share_txt):
     if cal["debt"] <= 0 or cal["pop"] <= 0:
         raise SystemExit("your-share: California official total is missing")
     page = open(os.path.join(root, "your-share", "index.html"), encoding="utf-8").read()
+    if 'href="born/"' in page or 'href="/your-share/born/"' not in page:
+        raise SystemExit("your-share: birth-year link must be /your-share/born/")
+    nested = open(os.path.join(root, "your-share", "born", "1990", "born", "index.html"), encoding="utf-8").read()
+    if 'href="born/"' in nested or 'url=/your-share/born/' not in nested:
+        raise SystemExit("your-share: doubled born path does not redirect to /your-share/born/")
     if "<form" in page or 'id="born"' in page or 'name="hh"' in page or 'name="income"' in page:
         raise SystemExit("your-share: the calculator form is still on the page")
     if 'id="share-num"' not in page or 'class="quote asof"' not in page or "Official:" not in page.split('class="quote asof"', 1)[-1][:240]:

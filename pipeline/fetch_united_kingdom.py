@@ -65,6 +65,7 @@ def main():
         json.dump(new, open(PATH, "w"), indent=1, ensure_ascii=False); open(PATH, "a").write("\n")
         c = new["components"][0]; print(f"united-kingdom: {c['as_of']} £{c['value']:,} (prior {c['prior_as_of']} £{c['prior_value']:,})")
     else: print("united-kingdom: unchanged")
+    __import__("place_util").note_checked("united-kingdom")
     return 0
 
 if __name__ == "__main__": sys.exit(main())

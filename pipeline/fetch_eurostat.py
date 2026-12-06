@@ -153,6 +153,7 @@ def main():
             json.dump(new, open(path, "w"), indent=1, ensure_ascii=False); open(path, "a").write("\n")
             c = new["components"][0]; sy = new["currency"]["symbol"]; print(f"{slug}: {c['as_of']} {sy}{c['value']:,} (prior {c['prior_as_of']} {sy}{c['prior_value']:,})")
         else: print(f"{slug}: unchanged")
+        __import__("place_util").note_checked(slug)
     return 0
 
 if __name__ == "__main__": sys.exit(main())

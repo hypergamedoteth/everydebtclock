@@ -28,6 +28,16 @@ def _date(iso):
     return dt.date.fromisoformat(iso[:10]).strftime("%b %-d, %Y")
 
 
+def _federal_stamp(R, as_of):
+    """Data as of is the Treasury record. Checked is the Debt to the Penny fetch."""
+    import freshness
+    text = f"Data as of {_date(as_of)}"
+    checked = freshness.debt_fetched_day(R)
+    if checked:
+        text += f". Checked {_date(checked)}"
+    return text
+
+
 def _long(iso):
     return dt.date.fromisoformat(iso[:10]).strftime("%B %-d, %Y")
 
@@ -290,7 +300,7 @@ def section(R, place, now, tile_html, page_url, img):
         opm_note = " Some Maryland, Virginia, and West Virginia duty stations are counted in the District of Columbia."
     parts = [
         f'<section id="federal"><div class="sh"><span class="bar" style="background:var(--red)"></span>'
-        f'<h2>Federal debt in {E(name)}</h2><span class="h2n">Updated {_date(debt["as_of"])}</span></div>'
+        f'<h2>Federal debt in {E(name)}</h2><span class="h2n">{_federal_stamp(R, debt["as_of"])}</span></div>'
         f'<p>{E(name)}\'s share is its Census population times U.S. debt per resident. '
         f'Per resident, states match the official Census basis and that figure does not tick. '
         f'The dollar share of the federal debt ticks. The rest do not. Not {E(plain)} government debt. {E(rank)}</p>'
