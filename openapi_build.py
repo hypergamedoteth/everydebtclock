@@ -86,6 +86,18 @@ def _schema():
                 "source_url": {"type": "string"},
                 "source_api": {"type": "string"},
                 "site_url": {"type": "string"},
+                "currency": {"type": "string", "enum": ["USD"], "description": "US dollar. The federal figures in this file are USD."},
+                "as_of_utc": {"type": "string", "description": "Same instant as as_of, ISO-8601 UTC with a Z suffix. as_of stays America/Chicago with its numeric offset."},
+                "attribution": {"type": "string", "description": "Credit line. This file does not name a data license."},
+                "next_expected_update": {
+                    "type": "object", "nullable": True,
+                    "description": "Expectation only. The next business day a Debt to the Penny post is expected, not a Treasury schedule and not a clock time.",
+                    "properties": {
+                        "date": {"type": "string", "format": "date"},
+                        "timezone": {"type": "string"},
+                        "expectation": {"type": "string"},
+                    },
+                },
                 "debt_subject_to_limit": money,
                 "statutory_limit": {"type": "number", "nullable": True, "description": "Null unless debt_limit_reported_status is in_force."},
                 "dts_record_date": day,
@@ -216,7 +228,7 @@ def document(site):
         },
         "servers": [{"url": site}],
         "paths": {
-            "/api/daily.json": op("Latest official US total, changes, and debt-limit fields.", "Daily"),
+            "/api/daily.json": op("Latest official US total, changes, and debt-limit fields. currency, as_of_utc, attribution, and next_expected_update are additive.", "Daily"),
             "/api/daily.txt": op("The same US total as one plain-English line.", "DailyText", text=True),
             "/api/places.json": op("State and country clocks.", "Places"),
             "/api/search.json": op("Names for the on-site search box.", "Search"),

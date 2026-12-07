@@ -551,6 +551,38 @@ for folder, rel, canon in (
 
 # ---------------------------------------------------------------- /api/daily.json + /api/daily.txt
 # Small, stable feed for the daily X post. Only real fetched Treasury rows; anything we can't compute is null.
+# Attribution, not a license. The owner has not chosen a data license.
+DAILY_ATTRIBUTION = "Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny"
+_NEXT_EXPECTATION = (
+    "Expectation, not a Treasury schedule. Debt to the Penny is posted each business day, "
+    "usually the next business afternoon, for the previous business day's close. "
+    "This date is the next such business day after the latest record in this file, "
+    "skipping weekends and the federal holidays in this site's business-day calendar. "
+    "Treasury does not publish a clock time for the post."
+)
+
+def _next_expected_update(record_date, build_day):
+    """Next business day a new Debt to the Penny post is expected.
+
+    The methodology states a close is published the next business day. The record already
+    in this file was that post. The following post is one further business day. The calendar
+    is pipeline/seasonal.py, the same one the Daily Treasury Statement projection uses.
+    """
+    if not record_date:
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_seasonal_cal", os.path.join(R, "pipeline", "seasonal.py"))
+    sea = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sea)
+    expected = sea.next_bday(sea.next_bday(dt.date.fromisoformat(record_date)))
+    if expected < build_day:
+        expected = build_day if sea.is_bday(build_day) else sea.next_bday(build_day)
+    return {
+        "date": expected.isoformat(),
+        "timezone": "America/Chicago",
+        "expectation": _NEXT_EXPECTATION,
+    }
+
 def build_api():
     td = T.get("debt_total") or {}
     closes = M.get("debt_closes")
@@ -620,6 +652,10 @@ def build_api():
         "source_url": td.get("source") or "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
         "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny",
         "site_url": SITE,
+        "currency": "USD",
+        "as_of_utc": build_ct.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "attribution": DAILY_ATTRIBUTION,
+        "next_expected_update": _next_expected_update(rec_date if official is not None else None, build_ct.date()),
     }
     # Additive debt-limit fields. Existing keys stay. See pipeline/debt_limit.py.
     import debt_limit_page
@@ -1002,7 +1038,7 @@ PLACE_URLS += wealth_build.build(R, SITE, with_analytics, og, PLACES_LIVE, WEALT
 def write_api_index():
     """Directory index for /api/. GitHub Pages 404s a folder that has no index.html."""
     feeds = [
-        ("daily.json", "Latest official US total and the one-day, 7-day and 30-day changes."),
+        ("daily.json", "Latest official US total and the one-day, 7-day and 30-day changes. Also currency (USD), as_of_utc, attribution, and next_expected_update. Existing fields are unchanged."),
         ("daily.txt", "The same US total as one plain-English line."),
         ("places.json", "State and country clocks."),
         ("search.json", "Place names for the on-site search box."),
@@ -1186,8 +1222,11 @@ AI_BOTS = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-Searc
 # is omitted: Allow on training crawlers is a fetch permission, not a training
 # signal, and the policy leaves an omitted signal unset.
 _SIGNAL = "Content-Signal: search=yes, ai-input=yes\n"
-robots = "".join(f"User-agent: {b}\nAllow: /\n{_SIGNAL}\n" for b in AI_BOTS)
-robots += f"User-agent: *\nAllow: /\nDisallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n{_SIGNAL}\nSitemap: {SITE}/sitemap.xml\n"
+# A crawler that matches its own group never reads the * group, so the
+# Disallow lines have to be repeated. ai-train stays omitted.
+_DISALLOW = "Disallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n"
+robots = "".join(f"User-agent: {b}\nAllow: /\n{_DISALLOW}{_SIGNAL}\n" for b in AI_BOTS)
+robots += f"User-agent: *\nAllow: /\n{_DISALLOW}{_SIGNAL}\nSitemap: {SITE}/sitemap.xml\n"
 open(f"{R}/robots.txt", "w").write(robots)
 open(f"{R}/llms.txt", "w").write("\n".join([
     "# Every Debt Clock",
@@ -1196,6 +1235,11 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     f"Live US, state, country and wealth-fund clocks built from official figures. The US national debt was {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)} (Treasury, Debt to the Penny).",
     "",
     "US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file and /facts/ are regenerated on each refresh.",
+    "",
+    "Direct data, written by the same build as this file:",
+    f"- {SITE}/api/daily.json — latest official US total, daily changes, and debt-limit fields",
+    f"- {SITE}/api/places.json — state and country clocks ({len(PLACES_LIVE)} places)",
+    f"- {SITE}/data/us-state-debt.csv — Census state-government debt and state + local debt for every state and the District of Columbia",
     "",
     "## Answers",
     "These sentences are computed at build time from the same official figures as the pages. Projected figures say so.",
@@ -1206,6 +1250,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     (f"- World government debt: {world_build.lead_claim(WORLD, clocktime.chicago_today())} "
      f"An IMF row's published figure is the end-2025 stock; the end-2026 estimate is the year-end target the clock runs toward, not a December 31 closing balance. See /world/." if WORLD else
      "- World government debt: the world page was not built on this run."),
+    "- What are the two state-debt figures? State-government-only debt is the state-government line of U.S. Census Bureau table GS00LOCALFIN, total debt outstanding (item LF0231). State + local debt is that line plus local-government debt in the same table. The state clocks, and total_debt_usd in /data/us-state-debt.csv, are state + local debt. state_government_debt_usd in that file is the state-government line, and local_government_debt_usd is the local line. The District of Columbia has no separate state-government total in that table; Census classifies the District as local, and its clock is that local total. Neither figure is the federal debt.",
     "",
     "## Key pages",
     f"- / : US national debt clock. Official total {usd2(OFF_V)} as of {fdate(OFF_D)} (Treasury, Debt to the Penny). The live projection is re-based every business day.",
@@ -1408,14 +1453,24 @@ def check_clock_first():
 
 def check_quotable():
     """The pages answer engines quote must be static HTML, with a dated answer and 3-6 FAQs."""
-    bots = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Google-Extended", "ClaudeBot", "Applebot", "Bingbot")
     robots_txt = open(f"{R}/robots.txt").read()
-    for b in bots:
-        if f"User-agent: {b}\nAllow: /" not in robots_txt:
-            raise SystemExit(f"robots.txt does not allow {b}")
+    for b in AI_BOTS:
+        start = robots_txt.find(f"User-agent: {b}\n")
+        if start < 0:
+            raise SystemExit(f"robots.txt does not name {b}")
+        nxt = robots_txt.find("\nUser-agent:", start + 1)
+        block = robots_txt[start: nxt if nxt > 0 else None]
+        for line in ("Allow: /", "Disallow: /cache/", "Disallow: /pipeline/", "Disallow: /widget.html",
+                     "Content-Signal: search=yes, ai-input=yes"):
+            if line not in block:
+                raise SystemExit(f"robots.txt {b} group is missing {line}")
+        if "ai-train" in block:
+            raise SystemExit(f"robots.txt {b} group sets ai-train; that signal stays unset")
     llms = open(f"{R}/llms.txt").read()
     for bit in ("## Answers", "/world/", "/national-debt-by-year/", "/41-trillion/", "/national-debt-by-president/",
-                "/national-debt-per-person/", "/interest-on-the-national-debt/", "/data/", "Debt to the Penny"):
+                "/national-debt-per-person/", "/interest-on-the-national-debt/", "/data/", "Debt to the Penny",
+                "/api/daily.json", "/api/places.json", "/data/us-state-debt.csv",
+                "State-government-only debt", "State + local debt", "GS00LOCALFIN"):
         if bit not in llms:
             raise SystemExit(f"llms.txt missing {bit}")
     pages = {
@@ -1496,13 +1551,34 @@ def check_quotable():
               "households_source", "per_person_basis", "stale", "source_url", "source_api", "site_url"}
     added = {"debt_subject_to_limit", "statutory_limit", "dts_record_date", "debt_limit_headroom",
              "debt_limit_reported_status", "days_to_limit_estimate", "extraordinary_measures",
-             "per_person_basis_code", "displayed_per_person", "displayed_per_person_note"}
+             "per_person_basis_code", "displayed_per_person", "displayed_per_person_note",
+             "currency", "as_of_utc", "attribution", "next_expected_update"}
     extra = set(api) - expect - added
     missing = expect - set(api)
     if missing or extra or api.get("schema_version") != 2:
         raise SystemExit("api/daily.json format changed: missing " + " ".join(sorted(missing)) + " extra " + " ".join(sorted(extra)))
     if "debt_subject_to_limit" not in api or "statutory_limit" not in api or "dts_record_date" not in api:
         raise SystemExit("api/daily.json is missing the debt-limit fields")
+    if api.get("currency") != "USD" or api.get("attribution") != DAILY_ATTRIBUTION:
+        raise SystemExit("api/daily.json currency or attribution changed")
+    if "license" in api:
+        raise SystemExit("api/daily.json must not invent a license; use attribution until the owner chooses one")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", api.get("as_of_utc") or ""):
+        raise SystemExit("api/daily.json as_of_utc must be ISO-8601 UTC with Z")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}", api.get("as_of") or ""):
+        raise SystemExit("api/daily.json as_of offset format changed")
+    _as_of = dt.datetime.fromisoformat(api["as_of"])
+    _as_utc = dt.datetime.fromisoformat(api["as_of_utc"].replace("Z", "+00:00"))
+    if _as_of.astimezone(dt.timezone.utc) != _as_utc:
+        raise SystemExit("api/daily.json as_of_utc is not the same instant as as_of")
+    nxt = api.get("next_expected_update")
+    if api.get("treasury_record_date") and not nxt:
+        raise SystemExit("api/daily.json is missing next_expected_update")
+    if nxt is not None:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", nxt.get("date") or ""):
+            raise SystemExit("api/daily.json next_expected_update.date")
+        if nxt.get("timezone") != "America/Chicago" or "Expectation, not a Treasury schedule." not in (nxt.get("expectation") or ""):
+            raise SystemExit("api/daily.json next_expected_update is not labelled as an expectation")
     if api.get("debt_limit_reported_status") == "in_force" and (api.get("statutory_limit") is None or api.get("debt_limit_headroom") is None):
         raise SystemExit("in-force debt limit is missing a ceiling or headroom")
     print("quotable pages ok")
