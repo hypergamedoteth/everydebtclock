@@ -1,8 +1,8 @@
 {
  "meta": {
-  "generated_epoch": 1796585233.1462176,
-  "generated_iso": "2026-12-06T14:27:13.146218-05:00",
-  "debt_fetched_epoch": 1796585233.1462176,
+  "generated_epoch": 1796690408.9736848,
+  "generated_iso": "2026-12-07T19:40:08.973685-05:00",
+  "debt_fetched_epoch": 1796690408.9736848,
   "fy": 2027,
   "fy_start_epoch": 1790827200.0,
   "fy_end_epoch": 1822363200.0,
@@ -22,9 +22,18 @@
     "backtest_err_pct": 1.033
    }
   },
-  "dts_latest": "2026-12-03",
+  "dts_latest": "2026-12-04",
   "mts_latest": "2026-10-31",
   "recent_closes": [
+   {
+    "date": "2026-12-04",
+    "total": 40807695225550.5,
+    "public": 33053363393257.58,
+    "intragov": 7754331832292.92,
+    "d_total": -1600645334.9765625,
+    "d_public": -12913929756.632812,
+    "d_intragov": 11313284421.65039
+   },
    {
     "date": "2026-12-03",
     "total": 40809295870885.48,
@@ -105,18 +114,13 @@
     "d_total": 636458363.125,
     "d_public": -261273288.29296875,
     "d_intragov": 897731651.4199219
-   },
-   {
-    "date": "2026-11-19",
-    "total": 40709780700317.02,
-    "public": 32901459975089.26,
-    "intragov": 7808320725227.76,
-    "d_total": 19011061467.070312,
-    "d_public": 14654535824.390625,
-    "d_intragov": 4356525642.6796875
    }
   ],
   "debt_closes": [
+   [
+    "2026-12-04",
+    40807695225550.5
+   ],
    [
     "2026-12-03",
     40809295870885.48
@@ -292,29 +296,25 @@
    [
     "2026-09-30",
     40171825101340.31
-   ],
-   [
-    "2026-09-29",
-    40096954633566.68
    ]
   ],
   "debt_closes_stale": false,
   "debt_limit_status": {
    "at_limit": false,
    "limit": 41103996000000.0,
-   "subject_to_limit": 40604669000000.0,
-   "headroom": 499327000000.0,
-   "as_of": "2026-12-03",
-   "last5_range": 99829000000.0,
+   "subject_to_limit": 40603930000000.0,
+   "headroom": 500066000000.0,
+   "as_of": "2026-12-04",
+   "last5_range": 100568000000.0,
    "margin": 25000000000.0,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit",
-   "freeze_t": 1800756913.6869073,
+   "freeze_t": 1800876586.6891682,
    "reported_status": "in_force",
    "limit_reported": 41103996000000.0,
    "components": {
-    "public": 33066277000000.0,
-    "intragov": 7743019000000.0,
-    "not_subject": 204627000000.0,
+    "public": 33053363000000.0,
+    "intragov": 7754332000000.0,
+    "not_subject": 203765000000.0,
     "other": 0.0
    },
    "extraordinary_measures": "not in use"
@@ -1516,8 +1516,8 @@
   "history_pages": {
    "stale": false,
    "series_end": {
-    "date": "2026-12-03",
-    "amount": 40809295870885.48
+    "date": "2026-12-04",
+    "amount": 40807695225550.5
    },
    "crossings": [
     5,
@@ -1592,11 +1592,11 @@
    "kind": "count",
    "base": 341784857.0,
    "t0": 1751342400.0,
-   "rate": 0.017094907407407406,
+   "rate": 0.017083333333333332,
    "as_of": "2025-07-01",
    "source": "https://www.census.gov/data/tables/time-series/demo/popest/2020s-national-total.html",
    "source_name": "U.S. Census Bureau, Vintage 2025 population estimates (NST-EST2025)",
-   "method": "Official resident population on July 1, 2025 (Vintage 2025): 341,784,857. Projected forward at Census population clock's stated rate (0.017095/s \u2248 539,474/yr). For reference, V2025's own Jul 2024\u2192Jul 2025 change was 1,781,060 (net international migration 1,262,202); Census's current clock assumes slower growth, mainly lower net migration. The live clock level is used only as a cross-check.",
+   "method": "Official resident population on July 1, 2025 (Vintage 2025): 341,784,857. Projected forward at Census population clock's stated rate (0.017083/s \u2248 539,109/yr). For reference, V2025's own Jul 2024\u2192Jul 2025 change was 1,781,060 (net international migration 1,262,202); Census's current clock assumes slower growth, mainly lower net migration. The live clock level is used only as a cross-check.",
    "stale": false,
    "calc": {
     "type": "anchor_rate",
@@ -1605,13 +1605,13 @@
      341784857,
      "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/state/totals/NST-EST2025-ALLDATA.csv"
     ],
-    "rate_src": "Census population clock's stated rate (0.017095/s \u2248 539,474/yr)",
+    "rate_src": "Census population clock's stated rate (0.017083/s \u2248 539,109/yr)",
     "alt_rate_v2025_annual": 1781060
    },
    "status": "ok",
    "slug": "population",
    "validation": {
-    "last_error_pct": -0.1453,
+    "last_error_pct": -0.1454,
     "threshold_pct": 0.5,
     "flag": false,
     "against": "Census population clock (cross-check)"
@@ -1623,7 +1623,7 @@
    "kind": "count",
    "base": 134790000,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "2025",
    "source": "https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls",
    "source_name": "Census CPS ASEC 2025, Table HH-1",
@@ -1646,7 +1646,7 @@
    "kind": "count",
    "base": 162754810,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2025",
    "source": "https://www.irs.gov/statistics/soi-tax-stats-numbers-of-returns-filed-by-type-of-return-irs-data-book-table-1-2",
    "source_name": "IRS Data Book FY2025, Table 1-2",
@@ -1667,148 +1667,148 @@
    "label": "US national debt",
    "group": "debt",
    "kind": "usd",
-   "base": 40809295870885.48,
-   "t0": 1796360399.0,
-   "rate": 115453.98883906503,
-   "as_of": "2026-12-03",
+   "base": 40807695225550.5,
+   "t0": 1796446799.0,
+   "rate": 114770.6071758492,
+   "as_of": "2026-12-04",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-03 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day. Backtested against the next Treasury close over the last 20 business days: average error 0.060%.",
+   "method": "Starts at Treasury's official figure for 2026-12-04 (close of business). Rate: 90-day least-squares trend (61 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day. Backtested against the next Treasury close over the last 20 business days: average error 0.061%.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-08 to 2026-12-03)",
-    "n": 60,
-    "slope": 115453.98883906494,
+    "window": "trailing 90 days (2026-09-08 to 2026-12-04)",
+    "n": 61,
+    "slope": 114770.60717584915,
     "first": [
      "2026-09-08",
      40084090785446.35
     ],
     "last": [
-     "2026-12-03",
-     40809295870885.48
+     "2026-12-04",
+     40807695225550.5
     ],
     "context_1y": {
      "from": [
-      "2025-12-03",
-      38403532042006.28
+      "2025-12-04",
+      38389369875885.1
      ],
      "to": [
-      "2026-12-03",
-      40809295870885.48
+      "2026-12-04",
+      40807695225550.5
      ],
-     "rate": 76286.27057582431
+     "rate": 76684.59378695455
     }
    },
    "status": "ok",
    "slug": "debt_total",
    "validation": {
-    "last_error_pct": 0.1256,
-    "mean_abs_error_pct": 0.0601,
+    "last_error_pct": 0.0284,
+    "mean_abs_error_pct": 0.061,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 0.25,
     "flag": false
    },
-   "freeze_t": 1800756913.6869073
+   "freeze_t": 1800876586.6891682
   },
   "debt_public": {
    "label": "Debt held by the public",
    "group": "debt",
    "kind": "usd",
-   "base": 33066277323014.21,
-   "t0": 1796360399.0,
-   "rate": 100907.87420921818,
-   "as_of": "2026-12-03",
+   "base": 33053363393257.58,
+   "t0": 1796446799.0,
+   "rate": 101371.23963255978,
+   "as_of": "2026-12-04",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-03 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
+   "method": "Starts at Treasury's official figure for 2026-12-04 (close of business). Rate: 90-day least-squares trend (61 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-08 to 2026-12-03)",
-    "n": 60,
-    "slope": 100907.87420921818,
+    "window": "trailing 90 days (2026-09-08 to 2026-12-04)",
+    "n": 61,
+    "slope": 101371.23963255978,
     "first": [
      "2026-09-08",
      32387921094746.81
     ],
     "last": [
-     "2026-12-03",
-     33066277323014.21
+     "2026-12-04",
+     33053363393257.58
     ],
     "context_1y": {
      "from": [
-      "2025-12-03",
-      30843637085897.3
+      "2025-12-04",
+      30824381406045.22
      ],
      "to": [
-      "2026-12-03",
-      33066277323014.21
+      "2026-12-04",
+      33053363393257.58
      ],
-     "rate": 70479.45957372242
+     "rate": 70680.55515006214
     }
    },
    "status": "ok",
    "slug": "debt_public",
    "validation": {
-    "last_error_pct": 0.0837,
-    "mean_abs_error_pct": 0.0523,
+    "last_error_pct": 0.0654,
+    "mean_abs_error_pct": 0.0547,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 0.25,
     "flag": false
    },
-   "freeze_t": 1800756913.6869073
+   "freeze_t": 1800876586.6891682
   },
   "debt_intragov": {
    "label": "Intragovernmental debt",
    "group": "debt",
    "kind": "usd",
-   "base": 7743018547871.27,
-   "t0": 1796360399.0,
-   "rate": 14546.114629846852,
-   "as_of": "2026-12-03",
+   "base": 7754331832292.92,
+   "t0": 1796446799.0,
+   "rate": 13399.367543289416,
+   "as_of": "2026-12-04",
    "source": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
    "source_name": "Treasury, Debt to the Penny",
-   "method": "Starts at Treasury's official figure for 2026-12-03 (close of business). Rate: 90-day least-squares trend (60 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
+   "method": "Starts at Treasury's official figure for 2026-12-04 (close of business). Rate: 90-day least-squares trend (61 daily records), the same window for total, public and intragovernmental debt so the parts add up to the total. Re-based every business day.",
    "stale": false,
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-08 to 2026-12-03)",
-    "n": 60,
-    "slope": 14546.114629846852,
+    "window": "trailing 90 days (2026-09-08 to 2026-12-04)",
+    "n": 61,
+    "slope": 13399.367543289416,
     "first": [
      "2026-09-08",
      7696169690699.54
     ],
     "last": [
-     "2026-12-03",
-     7743018547871.27
+     "2026-12-04",
+     7754331832292.92
     ],
     "context_1y": {
      "from": [
-      "2025-12-03",
-      7559894956108.98
+      "2025-12-04",
+      7564988469839.88
      ],
      "to": [
-      "2026-12-03",
-      7743018547871.27
+      "2026-12-04",
+      7754331832292.92
      ],
-     "rate": 5806.811002102012
+     "rate": 6004.038636892442
     }
    },
    "status": "ok",
    "slug": "debt_intragov",
    "validation": {
-    "last_error_pct": 0.3046,
-    "mean_abs_error_pct": 0.1487,
+    "last_error_pct": -0.1297,
+    "mean_abs_error_pct": 0.1543,
     "n": 20,
-    "against": "Debt to the Penny (next business day)",
+    "against": "Treasury, Debt to the Penny",
     "threshold_pct": 1.0,
     "flag": false
    },
-   "freeze_t": 1800756913.6869073
+   "freeze_t": 1800876586.6891682
   },
   "gdp": {
    "label": "GDP (annual rate)",
@@ -1816,7 +1816,7 @@
    "kind": "usd",
    "base": 33056203000000.0,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "fixed": true,
    "as_of": "2026-Q3",
    "badge": "FIXED \u00b7 BEA second estimate, 2026-Q3",
@@ -1841,16 +1841,16 @@
    "group": "fytd",
    "kind": "usd",
    "mode": "fytd",
-   "base": 768726329598.5581,
-   "t0": 1796360399.0,
-   "rate": 138153.9662396546,
-   "as_of": "2026-12-03",
+   "base": 782422411575.0598,
+   "t0": 1796446799.0,
+   "rate": 101852.7053164535,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 5403326758960.81,
    "ttm": 5367775957745.42,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash",
    "source_name": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement",
-   "method": "FY2027 to date, budget basis, re-based every business day: official MTS FYTD through 2026-10-31 + DTS cash since then \u00d7 0.8238. Ticks toward the projected close for 2026-12-04: expected cash $14.5B \u00d7 0.8238 (non-customs receipts from the same weekdays a year earlier, scaled by the trailing-year growth, plus customs duties from the same business day last month, since tariffs arrive in one monthly lump). Between Treasury statements the figure is our projection; the official number replaces it every business day. FY2026 final (MTS): $5,403.3B. Resets to $0 every Oct 1.",
+   "method": "FY2027 to date, budget basis, re-based every business day: official MTS FYTD through 2026-10-31 + DTS cash since then \u00d7 0.8238. Ticks toward the projected close for 2026-12-07: expected cash $32.0B \u00d7 0.8238 (non-customs receipts from the same weekdays a year earlier, scaled by the trailing-year growth, plus customs duties from the same business day last month, since tariffs arrive in one monthly lump). Between Treasury statements the figure is our projection; the official number replaces it every business day. FY2026 final (MTS): $5,403.3B. Resets to $0 every Oct 1.",
    "stale": false,
    "basis": "dts",
    "calc": {
@@ -1867,45 +1867,51 @@
      5985493000000.0
     ],
     "cash_to": [
-     "2026-12-03",
-     933561000000.0
+     "2026-12-04",
+     950187000000.0
     ],
-    "cash_flow_90d": 1507295000000.0,
-    "seconds": 7779600.0,
+    "cash_flow_90d": 1523921000000.0,
+    "seconds": 7866000.0,
     "base_parts": {
      "mts_month": "2026-10-31",
      "mts_fytd": 368940118602.77,
      "dts_cash_at_month_end": 448251000000.0,
-     "dts_cash_latest": 933561000000.0
+     "dts_cash_latest": 950187000000.0
     },
-    "next_bday": "2026-12-04",
-    "cash_flow_next": 14490004802.08978,
-    "seconds_next": 86400.0,
+    "next_bday": "2026-12-07",
+    "cash_flow_next": 32047857096.93867,
+    "seconds_next": 259200.0,
     "pace_parts": {
-     "non_customs_same_window_last_year": 14214004802.08978,
-     "growth": 1.0381,
-     "customs_same_bday_last_month": 276000000.0
+     "non_customs_same_window_last_year": 31724857096.93867,
+     "growth": 1.0413,
+     "customs_same_bday_last_month": 323000000.0
     }
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "revenue"
+   "slug": "revenue",
+   "validation": {
+    "last_error_pct": -0.2249,
+    "threshold_pct": 3.0,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
+   }
   },
   "spending": {
    "label": "Federal spending",
    "group": "fytd",
    "kind": "usd",
    "mode": "fytd",
-   "base": 1520490964905.4214,
-   "t0": 1796360399.0,
-   "rate": 224811.69536741066,
-   "as_of": "2026-12-03",
+   "base": 1539001382389.084,
+   "t0": 1796446799.0,
+   "rate": 78183.43401163923,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 7395799983313.23,
    "ttm": 7480017622395.67,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash",
    "source_name": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement",
-   "method": "FY2027 to date, budget basis, re-based every business day: official MTS FYTD through 2026-10-31 + DTS cash since then \u00d7 0.8972. Ticks toward the projected close for 2026-12-04: expected cash $21.6B \u00d7 0.8972 (non-interest outlays on the same weekdays a year earlier, scaled by the trailing-year growth, plus interest from the Treasury coupon calendar, which settles on the 15th and month-end rather than on a fixed weekday). Between Treasury statements the figure is our projection; the official number replaces it every business day. FY2026 final (MTS): $7,395.8B. Resets to $0 every Oct 1.",
+   "method": "FY2027 to date, budget basis, re-based every business day: official MTS FYTD through 2026-10-31 + DTS cash since then \u00d7 0.8972. Ticks toward the projected close for 2026-12-07: expected cash $22.6B \u00d7 0.8972 (non-interest outlays on the same weekdays a year earlier, scaled by the trailing-year growth, plus interest from the Treasury coupon calendar, which settles on the 15th and month-end rather than on a fixed weekday). Between Treasury statements the figure is our projection; the official number replaces it every business day. FY2026 final (MTS): $7,395.8B. Resets to $0 every Oct 1.",
    "stale": false,
    "basis": "dts",
    "calc": {
@@ -1922,34 +1928,40 @@
      7767981000000.0
     ],
     "cash_to": [
-     "2026-12-03",
-     1592850000000.0
+     "2026-12-04",
+     1613482000000.0
     ],
-    "cash_flow_90d": 2068343000000.0,
-    "seconds": 7779600.0,
+    "cash_flow_90d": 2088975000000.0,
+    "seconds": 7866000.0,
     "base_parts": {
      "mts_month": "2026-10-31",
      "mts_fytd": 773003666480.36,
      "dts_cash_at_month_end": 759689000000.0,
-     "dts_cash_latest": 1592850000000.0
+     "dts_cash_latest": 1613482000000.0
     },
-    "next_bday": "2026-12-04",
-    "cash_flow_next": 21649992908.684383,
-    "seconds_next": 86400.0,
+    "next_bday": "2026-12-07",
+    "cash_flow_next": 22587847876.360397,
+    "seconds_next": 259200.0,
     "pace_parts": {
-     "non_interest_same_window_last_year": 21644992908.684383,
+     "non_interest_same_window_last_year": 22582847876.360397,
      "interest_coupon_calendar": 5000000.0,
-     "growth": 1.0785
+     "growth": 1.0791
     }
    },
    "anchor": "2026-10-31",
    "status": "ok",
-   "slug": "spending"
+   "slug": "spending",
+   "validation": {
+    "last_error_pct": 0.0593,
+    "threshold_pct": 3.0,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
+   }
   },
   "rev_individual": {
    "label": "Individual income taxes",
-   "base": 385831057987.9886,
-   "rate": 69097.86462457,
+   "base": 393068658252.63043,
+   "rate": 49450.4447175504,
    "share": 0.5244164572166549,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -1967,8 +1979,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 2845526866159.55,
    "lines": [
@@ -1980,8 +1992,8 @@
   },
   "rev_payroll": {
    "label": "Payroll / social insurance taxes",
-   "base": 248838252417.4266,
-   "rate": 44564.04305194424,
+   "base": 253506077270.46228,
+   "rate": 31892.617222024877,
    "share": 0.3382176526514696,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2001,8 +2013,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1811794721160.9202,
    "lines": [
@@ -2016,8 +2028,8 @@
   },
   "rev_corporate": {
    "label": "Corporate income taxes",
-   "base": 52686256400.067604,
-   "rate": 9435.497057420891,
+   "base": 53674569951.736084,
+   "rate": 6752.589651731295,
    "share": 0.07161046098624829,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2035,8 +2047,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 381414689057.62,
    "lines": [
@@ -2048,10 +2060,10 @@
   },
   "rev_customs": {
    "label": "Customs duties (tariffs), gross deposits",
-   "base": 55071000000.0,
-   "rate": 10346.579218106996,
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "base": 55380000000.0,
+   "rate": 10386.316872427984,
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
@@ -2063,10 +2075,10 @@
    "stale": false,
    "share": null,
    "basis": "dts_gross",
-   "badge": "DTS GROSS \u00b7 through 2026-12-03",
+   "badge": "DTS GROSS \u00b7 through 2026-12-04",
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash",
    "source_name": "Treasury Daily Treasury Statement, customs deposits (gross, before refunds)",
-   "method": "FY2027 to date customs duties deposited, through 2026-12-03: $55.07B, summed from the Daily Treasury Statement lines 'DHS - Customs Duties, Taxes, and Fees' and 'DHS - Customs and Certain Excise Taxes'. This is gross cash deposited, before refunds; the Monthly Treasury Statement reports customs net of refunds, so it is lower: net customs in the latest MTS months: 2026-07 \u2212$8.5B, 2026-08 $12.8B, 2026-09 $5.9B, 2026-10 $19.2B. Ticks at the average daily deposit pace of the last 90 days. FY2026 final (MTS, net): $173.2B.",
+   "method": "FY2027 to date customs duties deposited, through 2026-12-04: $55.38B, summed from the Daily Treasury Statement lines 'DHS - Customs Duties, Taxes, and Fees' and 'DHS - Customs and Certain Excise Taxes'. This is gross cash deposited, before refunds; the Monthly Treasury Statement reports customs net of refunds, so it is lower: net customs in the latest MTS months: 2026-07 \u2212$8.5B, 2026-08 $12.8B, 2026-09 $5.9B, 2026-10 $19.2B. Ticks at the average daily deposit pace of the last 90 days. FY2026 final (MTS, net): $173.2B.",
    "calc": {
     "type": "share",
     "parent": "revenue",
@@ -2077,12 +2089,18 @@
     ]
    },
    "status": "ok",
-   "slug": "rev_customs"
+   "slug": "rev_customs",
+   "validation": {
+    "last_error_pct": 1.0562,
+    "threshold_pct": 5.0,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement, customs deposits (gross, before refunds)"
+   }
   },
   "rev_excise": {
    "label": "Excise taxes",
-   "base": 14520852131.943535,
-   "rate": 2600.5160913657414,
+   "base": 14793241098.71316,
+   "rate": 1861.080337458867,
    "share": 0.01973654964561666,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2100,8 +2118,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 105995126578.38,
    "lines": [
@@ -2113,8 +2131,8 @@
   },
   "rev_estate": {
    "label": "Estate and gift taxes",
-   "base": 5313356508.093441,
-   "rate": 951.5604850808774,
+   "base": 5413026945.900216,
+   "rate": 680.9919440862924,
    "share": 0.007221843701318008,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2132,8 +2150,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 38720146356.13,
    "lines": [
@@ -2145,8 +2163,8 @@
   },
   "rev_misc": {
    "label": "Miscellaneous receipts (incl. Fed earnings)",
-   "base": 6465554153.038191,
-   "rate": 1157.9057111658628,
+   "base": 6586838055.617496,
+   "rate": 828.6645711737825,
    "share": 0.008787895460153112,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2164,8 +2182,8 @@
    "group": "revenue",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 46656595004.81,
    "lines": [
@@ -2177,8 +2195,8 @@
   },
   "out_socsec": {
    "label": "Social Security",
-   "base": 340615423415.2473,
-   "rate": 50361.58226105165,
+   "base": 344762066726.0695,
+   "rate": 17514.397714023264,
    "share": 0.224016736223378,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2196,8 +2214,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1667097265194.46,
    "lines": [
@@ -2209,8 +2227,8 @@
   },
   "out_medicare": {
    "label": "Medicare",
-   "base": 221998197744.31784,
-   "rate": 32823.47107305184,
+   "base": 224700798033.11575,
+   "rate": 11415.1164621523,
    "share": 0.14600428602883986,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2228,8 +2246,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1072626018868.53,
    "lines": [
@@ -2241,8 +2259,8 @@
   },
   "out_health": {
    "label": "Health (incl. Medicaid)",
-   "base": 209576789567.4067,
-   "rate": 30986.907821079007,
+   "base": 212128171955.93652,
+   "rate": 10776.409380725101,
    "share": 0.137834945688377,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2260,8 +2278,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1025587234576.31,
    "lines": [
@@ -2273,8 +2291,8 @@
   },
   "out_defense": {
    "label": "National defense",
-   "base": 202078567402.39774,
-   "rate": 29878.260630096178,
+   "base": 204538666629.19684,
+   "rate": 10390.851839527179,
    "share": 0.1329034976639717,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2292,8 +2310,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 965160356821.48,
    "lines": [
@@ -2305,8 +2323,8 @@
   },
   "out_interest": {
    "label": "Net interest",
-   "base": 216274977264.11322,
-   "rate": 31977.2661768614,
+   "base": 218907903215.55246,
+   "rate": 11120.829260796932,
    "share": 0.14224022520092128,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2324,8 +2342,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1051753969311.11,
    "lines": [
@@ -2337,8 +2355,8 @@
   },
   "out_income": {
    "label": "Income security",
-   "base": 140368897554.89984,
-   "rate": 20754.19753522463,
+   "base": 142077744865.0345,
+   "rate": 7217.749195867601,
    "share": 0.09231813986058848,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2356,8 +2374,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 694224470394.36,
    "lines": [
@@ -2369,8 +2387,8 @@
   },
   "out_veterans": {
    "label": "Veterans benefits",
-   "base": 85528900334.857,
-   "rate": 12645.847644603087,
+   "base": 86570126944.32603,
+   "rate": 4397.884163576274,
    "share": 0.05625084417399161,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2388,8 +2406,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 416204104589.87,
    "lines": [
@@ -2401,8 +2419,8 @@
   },
   "out_education": {
    "label": "Education, training, employment",
-   "base": 20347856923.587105,
-   "rate": 3008.5257444260214,
+   "base": 20595571204.85997,
+   "rate": 1046.283973915297,
    "share": 0.013382425409448452,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2420,8 +2438,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 107551403356.47,
    "lines": [
@@ -2433,8 +2451,8 @@
   },
   "out_transport": {
    "label": "Transportation",
-   "base": 29459125780.005833,
-   "rate": 4355.669427510777,
+   "base": 29817760411.50169,
+   "rate": 1514.784151713083,
    "share": 0.01937474569724804,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2452,8 +2470,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 142864249326.25,
    "lines": [
@@ -2465,8 +2483,8 @@
   },
   "out_agri": {
    "label": "Agriculture",
-   "base": 13284589906.197239,
-   "rate": 1964.1887048363765,
+   "base": 13446316158.400425,
+   "rate": 683.0917659332925,
    "share": 0.008737039688376955,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2484,8 +2502,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 52566167744.02,
    "lines": [
@@ -2497,8 +2515,8 @@
   },
   "out_intl": {
    "label": "International affairs",
-   "base": 10274124043.5057,
-   "rate": 1519.0772572458297,
+   "base": 10399200962.549448,
+   "rate": 528.2940298384405,
    "share": 0.006757109565688723,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2516,8 +2534,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 48014568338.42,
    "lines": [
@@ -2529,8 +2547,8 @@
   },
   "out_justice": {
    "label": "Administration of justice",
-   "base": 23132226111.411896,
-   "rate": 3420.2077419462153,
+   "base": 23413837230.801445,
+   "rate": 1189.4558504241995,
    "share": 0.015213655750233795,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2548,8 +2566,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 109915442478.9,
    "lines": [
@@ -2561,8 +2579,8 @@
   },
   "out_science": {
    "label": "Science, space and technology",
-   "base": 8127695816.072461,
-   "rate": 1201.7178122170014,
+   "base": 8226642173.668921,
+   "rate": 417.92498881576995,
    "share": 0.005345441705125835,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2580,8 +2598,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 39876759073.93,
    "lines": [
@@ -2593,8 +2611,8 @@
   },
   "out_nature": {
    "label": "Natural resources and environment",
-   "base": 11797490870.452261,
-   "rate": 1744.3141622567266,
+   "base": 11941113217.649406,
+   "rate": 606.6253402763853,
    "share": 0.007759000969260015,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2612,8 +2630,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 57098136028.25,
    "lines": [
@@ -2625,8 +2643,8 @@
   },
   "out_community": {
    "label": "Community and regional development",
-   "base": 12655990876.68554,
-   "rate": 1871.2474004862884,
+   "base": 12810064580.643028,
+   "rate": 650.769291234033,
    "share": 0.008323621230773164,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2644,8 +2662,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 62429584486.16,
    "lines": [
@@ -2657,8 +2675,8 @@
   },
   "out_govt": {
    "label": "General government",
-   "base": 7457451715.319544,
-   "rate": 1102.6190894504102,
+   "base": 7548238538.655523,
+   "rate": 383.46113034347337,
    "share": 0.004904634021145543,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2676,8 +2694,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 32343463387.61,
    "lines": [
@@ -2689,8 +2707,8 @@
   },
   "out_energy": {
    "label": "Energy",
-   "base": 4167147327.8186207,
-   "rate": 616.1322081061837,
+   "base": 4217878071.0681534,
+   "rate": 214.27413621070193,
    "share": 0.002740659052898633,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2708,8 +2726,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 20970860009.28,
    "lines": [
@@ -2721,8 +2739,8 @@
   },
   "out_commerce": {
    "label": "Commerce and housing credit (net)",
-   "base": -3252783749.6448164,
-   "rate": -480.9392796797716,
+   "base": -3292383054.4613,
+   "rate": -167.25768815094992,
    "share": -0.002139298308719084,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2740,8 +2758,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": -15465292145.92,
    "lines": [
@@ -2753,8 +2771,8 @@
   },
   "out_offsets": {
    "label": "Undistributed offsetting receipts",
-   "base": -33401703999.229637,
-   "rate": -4938.598043359187,
+   "base": -33808335475.484364,
+   "rate": -1717.5109755831506,
    "share": -0.021967709621548006,
    "modeled": true,
    "source": "https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/summary-of-receipts-and-outlays-of-the-u-s-government",
@@ -2772,8 +2790,8 @@
    "group": "spending",
    "kind": "usd",
    "mode": "fytd",
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": -155018778526.26,
    "lines": [
@@ -2789,7 +2807,7 @@
    "kind": "pct",
    "base": 19.821233216359975,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "fixed": true,
    "as_of": "2026-10",
    "badge": "FIXED \u00b7 official, 12 months to 2026-10",
@@ -2813,10 +2831,10 @@
    "group": "fytd",
    "kind": "usd",
    "mode": "fytd",
-   "base": 751764635306.8633,
-   "t0": 1796360399.0,
-   "rate": 86657.72912775606,
-   "as_of": "2026-12-03",
+   "base": 756578970814.0242,
+   "t0": 1796446799.0,
+   "rate": -23669.271304814276,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 1992473224352.421,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash",
@@ -2833,22 +2851,28 @@
     ]
    },
    "status": "ok",
-   "slug": "deficit"
+   "slug": "deficit",
+   "validation": {
+    "last_error_pct": 0.3533,
+    "threshold_pct": 10.0,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement, calibrated to the Monthly Treasury Statement"
+   }
   },
   "interest_cash": {
    "label": "Interest paid to bondholders (cash)",
    "group": "fytd",
    "kind": "usd",
    "mode": "fytd",
-   "base": 159366000000.0,
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "base": 159418000000.0,
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fy": 2027,
    "prev_fy_total": 709302000000.0,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash",
    "source_name": "Treasury Daily Treasury Statement (Interest on Treasury Securities)",
    "stale": false,
-   "rate": 57.870370370370374,
+   "rate": 19.290123456790123,
    "steps": [
     [
      1797343200.0,
@@ -2887,12 +2911,12 @@
      "2027-03-01"
     ]
    ],
-   "method": "Cash interest paid on Treasury securities FY2027 to date, official through 2026-12-03 and re-based every business day. Treasury pays coupons in lumps on the 15th and at month-end (next business day if that is a holiday or weekend), so the projection follows that calendar: each upcoming payment is estimated from the payment for the same coupon date six months earlier (notes and bonds pay every six months), adjusted for half of its six-month growth; other business days add the median ordinary day ($5.0M). Next projected payment: $6.6B on 2026-12-15. Projected amounts are estimates until Treasury's statement for that day is published.",
+   "method": "Cash interest paid on Treasury securities FY2027 to date, official through 2026-12-04 and re-based every business day. Treasury pays coupons in lumps on the 15th and at month-end (next business day if that is a holiday or weekend), so the projection follows that calendar: each upcoming payment is estimated from the payment for the same coupon date six months earlier (notes and bonds pay every six months), adjusted for half of its six-month growth; other business days add the median ordinary day ($5.0M). Next projected payment: $6.6B on 2026-12-15. Projected amounts are estimates until Treasury's statement for that day is published.",
    "calc": {
     "type": "coupon_calendar",
     "drip_per_bday": 5000000.0,
-    "next_bday": "2026-12-04",
-    "seconds_next": 86400.0,
+    "next_bday": "2026-12-07",
+    "seconds_next": 259200.0,
     "coupons": [
      [
       "2026-12-15",
@@ -2937,10 +2961,16 @@
       25685433477.566795
      ]
     ],
-    "flow_90d": 190194000000.0
+    "flow_90d": 190246000000.0
    },
    "status": "ok",
-   "slug": "interest_cash"
+   "slug": "interest_cash",
+   "validation": {
+    "last_error_pct": -0.0295,
+    "threshold_pct": 10.0,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement (Interest on Treasury Securities)"
+   }
   },
   "interest_gross": {
    "label": "Gross interest expense on Treasury debt",
@@ -3021,7 +3051,7 @@
    "kind": "pct",
    "base": 3.625,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "2026-11-30",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3045,7 +3075,7 @@
    "kind": "pct",
    "base": 3.627,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "2026-11-30",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities",
@@ -3066,32 +3096,38 @@
   "debt_subject_limit": {
    "calc": {
     "type": "ols",
-    "window": "trailing 90 days (2026-09-08 to 2026-12-03)",
-    "n": 60,
-    "slope": 113573.37244590429,
+    "window": "trailing 90 days (2026-09-08 to 2026-12-04)",
+    "n": 61,
+    "slope": 112887.12576965401,
     "first": [
      "2026-09-08",
      39895133000000.0
     ],
     "last": [
-     "2026-12-03",
-     40604669000000.0
+     "2026-12-04",
+     40603930000000.0
     ]
    },
    "label": "Debt subject to the limit",
    "group": "debt",
    "kind": "usd",
-   "base": 40604669000000.0,
-   "t0": 1796360399.0,
-   "rate": 113573.37244590429,
-   "as_of": "2026-12-03",
+   "base": 40603930000000.0,
+   "t0": 1796446799.0,
+   "rate": 112887.12576965401,
+   "as_of": "2026-12-04",
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit",
    "source_name": "Treasury Daily Treasury Statement, Table III-C",
-   "method": "Total debt minus debt not subject to limit (unamortized discount, FFB, other). Official close 2026-12-03; ticks at the 90-day trend (60 records).",
+   "method": "Total debt minus debt not subject to limit (unamortized discount, FFB, other). Official close 2026-12-04; ticks at the 90-day trend (61 records).",
    "stale": false,
    "status": "ok",
    "slug": "debt_subject_limit",
-   "freeze_t": 1800756913.6869073
+   "freeze_t": 1800876586.6891682,
+   "validation": {
+    "last_error_pct": 0.026,
+    "threshold_pct": 0.25,
+    "flag": false,
+    "against": "Treasury Daily Treasury Statement, Table III-C"
+   }
   },
   "debt_limit": {
    "label": "Statutory debt limit",
@@ -3099,8 +3135,8 @@
    "kind": "usd",
    "base": 41103996000000.0,
    "rate": 0,
-   "t0": 1796360399.0,
-   "as_of": "2026-12-03",
+   "t0": 1796446799.0,
+   "as_of": "2026-12-04",
    "fixed": true,
    "source": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit",
    "source_name": "Treasury Daily Treasury Statement, Table III-C",
@@ -3111,7 +3147,7 @@
    "calc": {
     "type": "fixed",
     "base_src": [
-     "2026-12-03",
+     "2026-12-04",
      41103996000000.0,
      "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit"
     ]
@@ -3759,7 +3795,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3783,7 +3819,7 @@
    "kind": "pct",
    "base": -0.1,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1960",
    "fixed": true,
    "historical": true,
@@ -3807,7 +3843,7 @@
    "kind": "pct",
    "base": 32.6,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3831,7 +3867,7 @@
    "kind": "pct",
    "base": 2.6,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1980",
    "fixed": true,
    "historical": true,
@@ -3855,7 +3891,7 @@
    "kind": "pct",
    "base": 54.4,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3879,7 +3915,7 @@
    "kind": "pct",
    "base": 3.7,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY1990",
    "fixed": true,
    "historical": true,
@@ -3903,7 +3939,7 @@
    "kind": "pct",
    "base": 55.6,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -3927,7 +3963,7 @@
    "kind": "pct",
    "base": -2.3,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2000",
    "fixed": true,
    "historical": true,
@@ -3951,7 +3987,7 @@
    "kind": "pct",
    "base": 90.9,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -3975,7 +4011,7 @@
    "kind": "pct",
    "base": 8.7,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2010",
    "fixed": true,
    "historical": true,
@@ -3999,7 +4035,7 @@
    "kind": "pct",
    "base": 126.1,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4023,7 +4059,7 @@
    "kind": "pct",
    "base": 14.5,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2020",
    "fixed": true,
    "historical": true,
@@ -4047,7 +4083,7 @@
    "kind": "pct",
    "base": 123.3,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
@@ -4071,7 +4107,7 @@
    "kind": "pct",
    "base": 5.9,
    "rate": 0,
-   "t0": 1796585233.1462176,
+   "t0": 1796690408.9736848,
    "as_of": "FY2025",
    "fixed": true,
    "historical": true,
