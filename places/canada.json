@@ -166,12 +166,12 @@
  ],
  "hero_extra": [
   {
-   "label": "Official figure in US$ (BoC rate 2026-12-01: 1.4265)",
-   "value": "US$1.175 trillion"
+   "label": "Official figure in US$ (BoC rate 2026-12-02: 1.4235)",
+   "value": "US$1.177 trillion"
   }
  ],
  "fx_note": {
-  "date": "2026-12-01",
-  "usdcad": 1.4265
+  "date": "2026-12-02",
+  "usdcad": 1.4235
  }
 }
