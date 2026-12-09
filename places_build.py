@@ -294,7 +294,6 @@ def nav_html(places, depth, current=None, cls="pl"):
     items = [(up or "./", "United States", current == "us")]
     items += [(f"{up}{d}/", lab, current == k) for k, d, lab, _ in SECTIONS if k in kinds]
     if WORLD and "country" in kinds: items.append((f"{up}world/", "World", current == "world"))
-    if WEALTH: items.append((f"{up}wealth/", "Wealth", current == "wealth"))
     items.append((f"{up}embed/", "Embed", current == "embed"))
     return f'<nav class="{cls}">' + "".join(f'<a href="{h}"{" class=on" if on else ""}>{lab}</a>' for h, lab, on in items) + "</nav>"
 
@@ -339,8 +338,11 @@ def build(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, og, stamp, now):
     if shown:
         print("funds attached on the owner country clock: " + ", ".join(shown))
     if omitted:
-        print("funds left off (no official or fund-published total, or no owner page): "
-              + ", ".join(f"{f['slug']} ({(f.get('assets') or {}).get('basis')}, {f.get('country')})" for f in omitted))
+        bits = []
+        for f in omitted:
+            why = "no exact as-of date" if f["slug"] in fund_data.NO_EXACT_DATE else (f.get("assets") or {}).get("basis")
+            bits.append(f"{f['slug']} ({why}, {f.get('country')})")
+        print("funds left off: " + ", ".join(bits))
     urls = []
     os.makedirs(f"{R}/api", exist_ok=True)
     with open(f"{R}/api/places.json", "w") as f: json.dump(index(places, now), f, indent=1)
@@ -494,7 +496,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
                 "o": official, "share": url, "img": f"{SITE}/{img}"}
 
     # ---- header (same as the US homepage), jump nav adapted to the place's sections
-    jump = [("changed", "What changed"), ("debt", "Debt")] + [(x["key"], x["short"]) for x in cs] + [("people", f"Per {dem}"), ("history", "History"), ("details", "Details"), ("method", "Method")]
+    jump = [("changed", "What changed"), ("debt", "Debt")] + [(x["key"], x["short"]) for x in cs] + [("people", f"Per {dem}"), ("details", "Details"), ("method", "Method")]
     if is_state:
         jump = [("federal", "Federal"), ("facts", "Figures"), ("faq", "Questions")] + jump
     header = (f'<header class="top"><div class="topin"><a class="brand" href="../../">EVERY <b>DEBT</b> CLOCK</a>{nav_html(places, 2, p["kind"], "plnav")}'
@@ -597,7 +599,8 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
         H = {d_: [dict(map(tuple, x["history"]))[d_] for x in cs] for d_ in ds}
         def dl(v): return f'<span class="{"up" if v > 0 else "dn" if v < 0 else ""}">{"+" if v >= 0 else "−"}{_short(abs(v))}</span>'
         cards = ""
-        for i, d_ in enumerate(ds):
+        # Latest official total and its one-year change only. Older years stay off the page.
+        for i, d_ in enumerate(ds[:1]):
             tot = sum(H[d_]); prev = ds[i + 1] if i + 1 < len(ds) else None
             cards += (f'<div class="wcc"><div class="d">{_when(p, d_)} · {_fd(d_)}</div><div class="v num">{_short(tot)}</div>'
                       + (f'<div class="x">{"change" if T["periodic"] else "year"} {dl(tot - sum(H[prev]))}{_gap(T, prev, d_)}</div>' + ("".join(f'<div class="x">{E(x["short"].split()[0].lower())} {dl(H[d_][k] - H[prev][k])}</div>' for k, x in enumerate(cs)) if len(cs) > 1 else "") if prev else f'<div class="x">earliest {T["unit"]} shown</div>')
@@ -606,7 +609,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
                     f'<div class="x">vs last official <span class="num" id="wcd">{_sg(proj - c["total"])}{_short(abs(proj - c["total"]))}</span></div>'
                     f'<div class="x">per {E(dem)} <span class="num" data-pp="{pop["value"]}">{_usd0(proj / pop["value"])}</span></div></div>') if rate else ""
         wc = (f'<section id="changed"><div class="sh"><span class="bar" style="background:var(--red)"></span><h2>What changed</h2>'
-              f'<span class="h2n">Official {T["freq"]} totals, newest first · {E(pub)} · published {T["once"]}{T["after"]}</span></div>'
+              f'<span class="h2n">Latest official total and the one-year change · {E(pub)} · published {T["once"]}{T["after"]}</span></div>'
               f'<div class="wc">{now_card}{cards}</div>'
               f'<div class="legend">{E(prose_for_clock(p.get("legend") or f"{name} debt is reported once a year, at fiscal year-end. Real borrowing happens in lumps when bonds are sold and is repaid on schedules, so the live number is a straight-line projection between official reports, shown here next to the official totals.", bool(rate)))}</div></section>')
 
@@ -670,27 +673,8 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     people = (f'<section id="people"><div class="sh"><span class="bar" style="background:var(--teal)"></span><h2>Per {E(dem)}</h2>'
               f'<span class="h2n">{E(pop["source_name"])} · {_fd(pop["as_of"])}</span></div><div class="grid dense">{"".join(pt)}</div></section>')
 
-    # ---- History tiles (mirrors the US History grid)
-    hist = ""; det_hist = ""
-    if all(x.get("history") for x in cs):
-        ds = sorted(set.intersection(*[{h[0] for h in x["history"]} for x in cs]))
-        HV = {d_: [dict(map(tuple, x["history"]))[d_] for x in cs] for d_ in ds}
-        hist = (f'<section id="history"><div class="sh"><span class="bar" style="background:var(--violet)"></span><h2>History</h2>'
-                f'<span class="h2n">Fixed official figures · {E(pub)} · these do not tick</span></div><div class="histgrid">'
-                + "".join(f'<div class="htile"><div class="y">{_when(p, d_)} · OFFICIAL</div><div class="t">{E(T["Head"])}</div><div class="num">{_short(sum(HV[d_]))}</div>'
-                          + ("".join(f'<div class="t">{E(x["short"])}</div><div class="num" style="font-size:15px">{_short(HV[d_][k])}</div>' for k, x in enumerate(cs)) if len(cs) > 1 else "") + "</div>" for d_ in ds[-12:])
-                + "</div></section>")
-        rows = ""
-        for k, d_ in enumerate(reversed(ds)):
-            prev = ds[len(ds) - 2 - k] if len(ds) - 2 - k >= 0 else None
-            ch = sum(HV[d_]) - sum(HV[prev]) if prev else None
-            gap = _gap(T, prev, d_) if prev else ""   # "over 2 months" when a month is missing between two rows
-            rows += (f"<tr><td>{_fd(d_)}</td>" + "".join(f'<td class="num">{_usd0(v)}</td>' for v in HV[d_]) + (f'<td class="num">{_usd0(sum(HV[d_]))}</td>' if len(cs) > 1 else "") +
-                     f'<td class="num">{"—" if ch is None else ("+" if ch >= 0 else "−") + _short(abs(ch)) + gap}</td></tr>')
-        # a weekly dataset whose stored history is month-end rows is labelled for what the rows are
-        month_rows = T["unit"] == "week" and len(ds) > 2 and (_d(ds[-1]) - _d(ds[0])).days / (len(ds) - 1) > 20
-        det_hist = (f'<h3>{"By month-end (and the latest weekly figure)" if month_rows else "By " + T["unit"]} (official)</h3><table class="v"><tr><th>{"Date" if month_rows else T["end"].capitalize()}</th>' + "".join(f"<th>{E(x['short'])}</th>" for x in cs)
-                    + ("<th>Combined</th>" if len(cs) > 1 else "") + f"<th>Change</th></tr>{rows}</table>")
+    # Year-by-year history tiles and tables are not published. The growth chart stays in the facts section.
+    hist = ""
 
     # ---- Details: the long tables, below the fold (like the US detail sections)
     def comp_table(x):

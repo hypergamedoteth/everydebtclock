@@ -87,12 +87,6 @@ def search_index(places):
             a = " ".join(x for x in (p.get("country", "").lower(), (p.get("iso3") or "").lower(), a) if x)
         if p["kind"] == "state": a = (POSTAL.get(p["slug"], "").lower() + " " + a).strip()
         out.append({"n": p["name"], "u": f'{SEC[p["kind"]]}/{p["slug"]}/', "k": p["kind"], "a": _unapos(p["name"], a)})
-    if WEALTH:
-        out.append({"n": "Sovereign wealth funds", "u": "wealth/", "k": "wealth", "a": "wealth fund funds sovereign swf ranking assets per citizen"})
-        for w in WEALTH:
-            out.append({"n": w["name"], "u": f'wealth/{w["slug"]}/', "k": "wealth", "a": _unapos(w["name"], f'{w["name_long"]} {w["short"]} {w["country"]} wealth fund sovereign'.lower())})
-        for w in WEALTH_COMPARE:
-            out.append({"n": w["name"], "u": f'wealth/{w["slug"]}/', "k": "wealth", "a": _unapos(w["name"], w.get("a") or "comparison not a sovereign wealth fund")})
     return {"_doc": "Client-side search index for the clock pages: n name, u url relative to the site root, k kind, a extra search words.", "places": out}
 
 SEARCH_JS = """<script>(function(){var f=document.getElementById('qf'),q=document.getElementById('q'),ul=document.getElementById('qr'),up=f.dataset.up,ix=null,cur=-1,shown=[];
@@ -102,7 +96,7 @@ function score(p,t){var n=norm(p.n),a=norm(p.a||'');if(n===t)return 0;if(n.index
 function render(){var t=norm(q.value);ul.innerHTML='';shown=[];cur=-1;if(!t){ul.hidden=true;q.setAttribute('aria-expanded','false');return}
 shown=ix.map(function(p){return[score(p,t),p]}).filter(function(x){return x[0]<9}).sort(function(a,b){return a[0]-b[0]||a[1].n.localeCompare(b[1].n)}).slice(0,8).map(function(x){return x[1]});
 if(!shown.length){ul.innerHTML='<li class="none">No clock for that yet</li>'}else shown.forEach(function(p,i){var li=document.createElement('li'),a=document.createElement('a');a.href=up+p.u;a.setAttribute('role','option');a.id='qr'+i;
-a.innerHTML='<span></span><em></em>';a.firstChild.textContent=p.n;a.lastChild.textContent=p.k==='state'?'US state':p.k==='world'?'Best-source world total':p.k==='worldgov'?'IMF world total':p.k==='wealth'?'Wealth fund':'Country';li.appendChild(a);ul.appendChild(li)});
+a.innerHTML='<span></span><em></em>';a.firstChild.textContent=p.n;a.lastChild.textContent=p.k==='state'?'US state':p.k==='world'?'Best-source world total':p.k==='worldgov'?'IMF world total':'Country';li.appendChild(a);ul.appendChild(li)});
 ul.hidden=false;q.setAttribute('aria-expanded','true')}
 function mark(d){var as=ul.querySelectorAll('a');if(!as.length)return;cur=(cur+d+as.length)%as.length;as.forEach(function(a,i){a.classList.toggle('on',i===cur)});q.setAttribute('aria-activedescendant',as[cur].id)}
 q.addEventListener('focus',function(){load(function(){if(q.value)render()})});q.addEventListener('input',function(){load(render)});
@@ -113,7 +107,7 @@ document.addEventListener('click',function(e){if(!f.contains(e.target))ul.hidden
 def search_box(up):
     """The search form. up = path from this page to the site root ('' , '../', '../../')."""
     return (f'<div class="srchrow"><form class="srch" id="qf" data-up="{up}" role="search" action="{up or "./"}states/" autocomplete="off">'
-            f'<label for="q">Find a clock</label><input id="q" type="search" placeholder="Type a country, state or wealth fund, e.g. Texas, Singapore or Norway" aria-expanded="false" aria-controls="qr" aria-autocomplete="list" enterkeyhint="go">'
+            f'<label for="q">Find a clock</label><input id="q" type="search" placeholder="Type a country or state, e.g. Texas, Singapore or Norway" aria-expanded="false" aria-controls="qr" aria-autocomplete="list" enterkeyhint="go">'
             f'<button type="submit" aria-label="Go">Go</button><ul id="qr" role="listbox" hidden></ul></form></div>' + SEARCH_JS)
 
 

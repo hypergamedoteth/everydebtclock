@@ -62,8 +62,8 @@ def svg(debt_by_fy, start_year=1940):
     pts = points_from(debt_by_fy, start_year)
     if len(pts) < 5:
         return ""
-    W, H = 720, 320
-    left, right, top, bottom = 44, 10, 14, 42
+    W, H = 720, 380
+    left, right, top, bottom = 52, 12, 16, 28
     x0, x1 = pts[0][0].toordinal(), pts[-1][0].toordinal()
     span = max(1, x1 - x0)
     ymax = max(p[1] for p in pts) * 1.06 or 1
@@ -92,15 +92,10 @@ def svg(debt_by_fy, start_year=1940):
             title = f"{name}, term {n}, from {a.isoformat()} (still in office at the last year on this chart)"
         else:
             title = f"{name}, term {n}, {a.isoformat()} to {b.isoformat()}"
-        label = _short(name) if w >= 34 else ""
-        text = ""
-        if label:
-            text = (f'<text x="{x + w / 2:.1f}" y="{H - 16}" text-anchor="middle" fill="#c2ccda" '
-                    f'font-size="10" font-family="sans-serif">{E(label)}</text>')
         band_svg.append(
             f'<g><title>{E(title)}</title>'
-            f'<rect x="{x:.1f}" y="{top}" width="{w:.1f}" height="{H - top - bottom - 14:.1f}" fill="{fills[i % 2]}"/>'
-            f'{text}</g>'
+            f'<rect x="{x:.1f}" y="{top}" width="{w:.1f}" height="{H - top - bottom:.1f}" fill="{fills[i % 2]}"/>'
+            f'</g>'
         )
     line = " ".join(f"{x_of(d):.1f},{y_of(v):.1f}" for d, v, _y in pts)
     y_label = _money(ymax / 1.06)
@@ -112,12 +107,42 @@ def svg(debt_by_fy, start_year=1940):
         f'<title id="us-growth-title">{E(title)}</title>'
         f'{"".join(band_svg)}'
         f'<polyline points="{line}" fill="none" stroke="#ff4d5e" stroke-width="2.4" stroke-linejoin="round"/>'
-        f'<text x="{left}" y="{top + 11}" fill="#8a97ab" font-size="11" font-family="sans-serif">{E(y_label)}</text>'
-        f'<text x="{left}" y="{H - bottom - 2}" fill="#8a97ab" font-size="11" font-family="sans-serif">{y0_label}</text>'
-        f'<text x="{left}" y="{H - 4}" fill="#8a97ab" font-size="11" font-family="sans-serif">FY{caption_year0}</text>'
-        f'<text x="{W - right}" y="{H - 4}" text-anchor="end" fill="#8a97ab" font-size="11" font-family="sans-serif">FY{caption_year1}</text>'
+        f'<text x="{left}" y="{top + 16}" fill="#c2ccda" font-size="16" font-family="sans-serif">{E(y_label)}</text>'
+        f'<text x="{left}" y="{H - bottom - 4}" fill="#c2ccda" font-size="16" font-family="sans-serif">{y0_label}</text>'
+        f'<text x="{left}" y="{H - 6}" fill="#c2ccda" font-size="16" font-family="sans-serif">FY{caption_year0}</text>'
+        f'<text x="{W - right}" y="{H - 6}" text-anchor="end" fill="#c2ccda" font-size="16" font-family="sans-serif">FY{caption_year1}</text>'
         f'</svg>'
     )
+
+
+def legend(debt_by_fy, start_year=1980):
+    """Readable term list for the caption. Includes the open term through the last year on the chart."""
+    series._chain_ok()
+    pts = points_from(debt_by_fy, start_year)
+    if len(pts) < 5:
+        return ""
+    open_terms = {(t[0], t[1]) for t in series.TERMS if t[3] is None}
+    bits = []
+    for name, n, start, end in series.TERMS:
+        a = _day(start)
+        b = _day(end) if end else pts[-1][0]
+        if b <= pts[0][0] or a >= pts[-1][0]:
+            continue
+        short = _short(name)
+        if (name, n) in open_terms:
+            label = f"{short} ({a.strftime('%b %-d, %Y')}–, current)"
+            y0, y1, current = a.year, None, True
+        else:
+            label = f"{short} ({a.year}–{_day(end).year})"
+            y0, y1, current = a.year, _day(end).year, False
+        if bits and bits[-1][0] == short and not bits[-1][3] and not current:
+            bits[-1] = (short, bits[-1][1], y1, False, None)
+        else:
+            bits.append((short, y0, y1, current, label if current else None))
+    out = []
+    for short, y0, y1, current, special in bits:
+        out.append(special if current else f"{short} ({y0}–{y1})")
+    return "; ".join(out)
 
 
 def _money(n):

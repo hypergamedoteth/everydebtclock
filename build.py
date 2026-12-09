@@ -355,9 +355,10 @@ if sl_.get("base") is not None and lim_.get("base"):
 _growth_html = ""
 if _chart:
     _hdo = M.get("debt_by_fy_source") or "https://fiscaldata.treasury.gov/datasets/historical-debt-outstanding/historical-debt-outstanding"
+    _legend = us_growth_chart.legend(M.get("debt_by_fy") or [], start_year=1980)
     _growth_html = (f'<section class="usfact" id="growth"><h2>How the debt has grown</h2><figure class="growth">{_chart}'
-                    f'<figcaption>Treasury total at each fiscal year end since FY1980. Shaded bands are presidential terms, left to right: Reagan, GHW Bush, Clinton, GW Bush, Obama, Trump, Biden. '
-                    f'A name is drawn on the band when it fits; every band has the full name and dates on hover or tap. Neutral shading.</figcaption></figure>'
+                    f'<figcaption>Treasury total at each fiscal year end since FY1980. Shaded bands are presidential terms, in order: {html.escape(_legend)}. '
+                    f'Neutral shading. The list names every band, including the current term, so the names stay readable on a phone.</figcaption></figure>'
                     f'<p>Source: <a href="{html.escape(_hdo)}" rel="noopener">U.S. Treasury, Historical Debt Outstanding</a>. '
                     f'Term dates are the constitutional dates already stored with this site.</p></section>')
 _home_more = _interest_html + _limit_html + _growth_html
@@ -414,7 +415,7 @@ else: idx = idx.replace('<main id="app"></main>', f'<main id="app">{ssr}</main>'
 if "<!--LINKS-->" in idx: idx = re.sub(r"<!--LINKS-->.*?<!--/LINKS-->", lambda m: links, idx, flags=re.S)
 else: idx = idx.replace('<dialog id="dlg"></dialog>', f'<dialog id="dlg"></dialog>\n<section class="answers" id="answers">{links}</section>', 1)
 PLNAV = ("<!--PLNAV-->" + ('<nav class="plnav"><a href="./" class="on">United States</a>' + "".join(f'<a href="{d}/">{lab}</a>' for k, d, lab, _ in places_build.SECTIONS
-         if any(p["kind"] == k for p in PLACES_LIVE)) + ('<a href="world/">World</a>' if WORLD else "") + ('<a href="wealth/">Wealth</a>' if WEALTH_FUNDS else "") + '<a href="embed/">Embed</a></nav>' if PLACES_LIVE else "") + "<!--/PLNAV-->")
+         if any(p["kind"] == k for p in PLACES_LIVE)) + ('<a href="world/">World</a>' if WORLD else "") + '<a href="embed/">Embed</a></nav>' if PLACES_LIVE else "") + "<!--/PLNAV-->")
 SEARCH = "<!--SEARCH-->" + (explore.search_box("") if PLACES_LIVE else "") + "<!--/SEARCH-->"
 if "<!--SEARCH-->" in idx: idx = re.sub(r"<!--SEARCH-->.*?<!--/SEARCH-->", lambda m: SEARCH, idx, flags=re.S)
 else: idx = idx.replace("</header>", "</header>" + SEARCH, 1)

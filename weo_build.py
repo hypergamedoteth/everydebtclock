@@ -284,14 +284,14 @@ def _fund_section(name, iso, profile):
     funds = fund_data.for_iso(iso)
     if not funds:
         return ""
-    pop = profile.get("population")
+    pop, year = cp._pop(profile)
     place = {
         "name": name,
         "demonym": "person",
         "population": {
             "value": pop,
-            "as_of": str(profile.get("population_year") or ""),
-            "source_name": "IMF World Economic Outlook population (LP)",
+            "as_of": "",
+            "source_name": f"IMF World Economic Outlook population (LP), {year}" if year else "IMF World Economic Outlook population (LP)",
         } if pop else {},
     }
     return fund_data.block(place, funds)

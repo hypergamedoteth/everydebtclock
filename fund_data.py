@@ -94,10 +94,12 @@ def _place_indexes(places):
 # Third-party estimates stay off the country page until a fund or official source
 # publishes a dated total. Dubai vehicles are shown on the UAE page.
 _ISO_PAGES = {
-    "ARE": ("mubadala", "investment-corporation-of-dubai", "dubai-holding"),
+    "ARE": ("mubadala", "investment-corporation-of-dubai"),
     "KAZ": ("samruk-kazyna",),
     "NZL": ("new-zealand-superannuation-fund",),
 }
+# Dubai Holding's impact report gives a rounded total and no balance-sheet date.
+NO_EXACT_DATE = {"dubai-holding"}
 
 
 def map_funds(places, funds=None):
@@ -168,6 +170,14 @@ def _usd0(n):
     return ("−" if n < 0 else "") + f"${abs(n):,.0f}"
 
 
+def _dated(s):
+    """A month or a day. A bare year, such as '2025', is not a disclosure date."""
+    parts = (s or "").split("-")
+    if len(parts) < 2 or not all(part.isdigit() for part in parts[:2]):
+        return False
+    return len(parts[0]) == 4 and 1 <= int(parts[1]) <= 12
+
+
 def block(place, funds):
     """HTML for the fund clocks on one state or country page. Empty when there are none."""
     if not funds:
@@ -179,6 +189,9 @@ def block(place, funds):
     cards = []
     for f in funds:
         a = f["assets"]
+        if not _dated(a.get("as_of")) or not pop:
+            print(f"fund tile omitted: {f['slug']} (as of {a.get('as_of') or 'none'}, population {'yes' if pop else 'no'})")
+            continue
         src = a.get("source") or {}
         when = _date(a.get("as_of") or "")
         basis = "Estimate" if a.get("basis") == "estimate" else "Official disclosure"
