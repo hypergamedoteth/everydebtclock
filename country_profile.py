@@ -470,7 +470,8 @@ def person_paragraph(p, us):
         rel = f"under half the same calculation for the United States ({per_person(us['debt_2026'], us_pop)} per person, population {us_pop:,} in {us_year})"
     else:
         rel = f"set against the same calculation for the United States ({per_person(us['debt_2026'], us_pop)} per person, population {us_pop:,} in {us_year})"
-    return (f"Dividing the {money0(p['debt_2026'])} stock by that population gives {per_person(p['debt_2026'], pop)} per person, {rel}. {src}")
+    return (f"The 2026 projection, not the figure under the clock: dividing the {money0(p['debt_2026'])} end-2026 estimate "
+            f"by the IMF population of {pop:,} people in {year_bit} gives {per_person(p['debt_2026'], pop)} per person, {rel}. {src}")
 
 
 def h1_text(p):
@@ -660,7 +661,7 @@ def faqs(p, us, peers, outside):
               f"That uses published years only, not the IMF projections.")
         out.append((q3, a3))
     if pop:
-        q4 = f"How much of {poss(name)} general government debt is that per person?"
+        q4 = f"How much is the 2026 {name} debt estimate per person?"
         a4 = person_paragraph(p, us)
         out.append((q4, a4))
     q5 = f"How does {name} compare with the United States and with its region?"
