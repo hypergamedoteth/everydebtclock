@@ -33,35 +33,20 @@ def usd_short(bn):
 COMPARISONS = []  # non-sovereign comparison entries. Not ranked and not counted. Set by load().
 
 def _prep_entry(f):
-    a = f["assets"]; f["usd"] = a["usd_bn"] * 1e9
-    pop = f.get("pop") or {}
-    f["pp"] = (f["usd"] / pop["value"]) if pop.get("value") else None
+    """Page-only fields. Dollar checks and ranks are in fund_data.load."""
     f["url"] = f"wealth/{f['slug']}/"
     f["qual"] = QUALITY[f["quality"]]
-    if a.get("local") and a.get("fx"):  # a converted figure must equal local amount x rate, so the USD shown can never drift from its own working
-        want = a["local"]["amount_bn"] * a["fx"]["rate"]
-        if abs(want - a["usd_bn"]) > 0.0006 * want: raise SystemExit(f"wealth: {f['slug']} usd_bn {a['usd_bn']} != {a['local']['amount_bn']} x {a['fx']['rate']} = {want:.3f}")
 
 def load():
+    """Ranked funds from fund_data, the module the state and country clocks use too."""
     global COMPARISONS
-    d = json.load(open(SRC))
-    funds = d["funds"]
+    import fund_data
+    d, funds = fund_data.load()
     for f in funds:
         _prep_entry(f)
-    funds.sort(key=lambda f: -f["assets"]["usd_bn"])  # the order the table shows is the order of the dollar figures it shows
-    for i, f in enumerate(funds, 1): f["rank"] = i
-    comps = d.get("comparisons") or []
-    slugs = {f["slug"] for f in funds}
-    for f in comps:
-        f["comparison"] = True
+    for f in d.get("comparisons") or []:
         _prep_entry(f)
-        if f["slug"] in slugs: raise SystemExit(f"wealth: comparison slug {f['slug']} collides with a ranked fund")
-        if f.get("swf_rank"): raise SystemExit(f"wealth: comparison {f['slug']} must not set swf_rank")
-        if f.get("pp") is not None: raise SystemExit(f"wealth: comparison {f['slug']} must not carry a per-citizen figure")
-        slugs.add(f["slug"])
-    if [f["rank"] for f in funds] != list(range(1, len(funds) + 1)): raise SystemExit("wealth: sovereign ranks are not 1..n")
-    d["comparisons"] = comps
-    COMPARISONS = comps
+    COMPARISONS = d.get("comparisons") or []
     return d, funds
 
 def prep(places):

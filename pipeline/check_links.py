@@ -35,8 +35,6 @@ PNG = b"\x89PNG\r\n\x1a\n"
 EMAIL_PAGES = (
     "about/index.html",
     "contact/index.html",
-    "advertise/index.html",
-    "press/index.html",
     "privacy/index.html",
 )
 
@@ -290,11 +288,8 @@ def check_legacy(root):
     for year in HIST_YEARS:
         for kind in ("hist_debt_gdp", "hist_def_gdp"):
             same(root, f"og/{kind}_{year}.png", "og/debt_total.png")
-    for year in SHARE_YEARS:
-        same(root, f"your-share/og/{year}.png", "your-share/og/default.png")
-        same(root, f"your-share/og/{year}-sq.png", "your-share/og/default-sq.png")
     api = open(os.path.join(root, "api", "index.html"), encoding="utf-8").read()
-    for name in ("daily.json", "daily.txt", "world.json", "/data/", "/openapi.json"):
+    for name in ("daily.json", "daily.txt", "world.json", "/openapi.json"):
         if name not in api:
             fail(f"/api/ index does not point at {name}")
     for rel in ("your-share.html", "your-share/born/index.html", "country-series/index.html",
@@ -311,7 +306,9 @@ def check_legacy(root):
         fail("index.html canonical still points at /index.html")
     if "index\\.html" not in home and "index.html" not in home.split("<title>", 1)[0]:
         fail("index.html does not redirect /index.html to /")
-    require_redirect(root, "your-share.html", "https://everydebtclock.com/your-share/", "/your-share/")
+    require_redirect(root, "your-share.html", "https://everydebtclock.com/", "/")
+    require_redirect(root, "your-share/index.html", "https://everydebtclock.com/", "/")
+    require_redirect(root, "your-share/born/index.html", "https://everydebtclock.com/", "/")
     spec = json.load(open(os.path.join(root, "openapi.json"), encoding="utf-8"))
     if not str(spec.get("openapi", "")).startswith("3."):
         fail("openapi.json is not OpenAPI 3")

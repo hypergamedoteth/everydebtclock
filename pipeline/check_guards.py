@@ -289,15 +289,11 @@ LD_RE = re.compile(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>
 SKIP_WALK = {".git", "cache", "pipeline", "__pycache__", "node_modules", ".venv", "venv", "wealth_src"}
 AGENT_PAGES = (
     "index.html",
-    "national-debt-by-year/index.html",
     "world/index.html",
     "countries/india/index.html",
-    "how-much-is-the-national-debt/index.html",
     "countries/japan/index.html",
     "countries/egypt/index.html",
     "countries/russia/index.html",
-    "national-debt-by-president/index.html",
-    "national-debt-per-person/index.html",
 )
 
 
@@ -400,19 +396,7 @@ def check_jsonld():
             fail(f"{rel}: no as-of date in server-rendered text")
         if not re.search(r"\b(source|treasury|imf|census)\b", visible, re.I):
             fail(f"{rel}: no source in server-rendered text")
-    for rel in (
-        "national-debt-by-year/index.html",
-        "national-debt-by-president/index.html",
-    ):
-        text = page(rel)
-        if text and "Dataset" not in text:
-            fail(f"{rel}: missing Dataset JSON-LD")
-    pres_dir = os.path.join(ROOT, "national-debt-by-president")
-    if os.path.isdir(pres_dir):
-        for name in os.listdir(pres_dir):
-            path = os.path.join(pres_dir, name, "index.html")
-            if os.path.isfile(path) and "Dataset" not in open(path, encoding="utf-8").read():
-                fail(f"national-debt-by-president/{name}/: missing Dataset JSON-LD")
+    return
 
 
 def main():

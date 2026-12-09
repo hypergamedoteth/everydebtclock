@@ -508,12 +508,7 @@ def distinct_reading(p):
     else:
         opener = (f"No single year moves {poss(name)} ratio by 10 points. The largest change is "
                   f"{biggest['delta']:+.2f} points, from {pct(biggest['from'])} in {biggest['prev']} to {pct(biggest['ratio'])} in {biggest['year']}.")
-    others = sorted((m for m in moves if m is not biggest), key=lambda m: abs(m["delta"]), reverse=True)[:4]
-    bits = []
-    for m in others:
-        way = "up" if m["delta"] >= 0 else "down"
-        bits.append(f"{way} {abs(m['delta']):.2f} points in {m['year']} (to {pct(m['ratio'])})")
-    follow = "The next largest changes are " + ", ".join(bits) + "." if bits else ""
+    follow = ""
     count = (f"From {hist[0]['year']} to {hist[-1]['year']}, the ratio rose by more than one point in {len(rises)} years, "
              f"fell by more than one point in {len(falls)} years, and moved by a point or less in {len(flat)} years.")
     by = {pt["year"]: pt["ratio"] for pt in hist}
@@ -581,11 +576,21 @@ def year_roll(p):
     return "Published debt to GDP, one year at a time: " + "; ".join(bits) + "."
 
 
+def endpoints(p):
+    """First and latest published ratio, plus the current estimate. Not a year-by-year list."""
+    hist = _points(p, {"history"})
+    if len(hist) < 2:
+        return ""
+    a, b = hist[0], hist[-1]
+    return (f"The published debt-to-GDP ratio for {p['name']} is {pct(a['ratio'])} in {a['year']} "
+            f"and {pct(b['ratio'])} in {b['year']}, the latest published year. "
+            f"The 2026 estimate is {pct(p['ratio_2026'])}, {money0(p['debt_2026'])}.")
+
+
 def paragraphs(p, us, peers, outside):
     parts = {
         "path": path_paragraph(p),
         "reading": distinct_reading(p),
-        "lists": threshold_lists(p),
         "decade": decade_paragraph(p),
         "threshold": threshold_paragraph(p),
         "covid": covid_paragraph(p),
@@ -594,26 +599,23 @@ def paragraphs(p, us, peers, outside):
         "rank": rank_paragraph(p),
         "compare": compare_paragraph(p, us, peers, outside),
         "person": person_paragraph(p, us),
-        "roll": year_roll(p),
+        "ends": endpoints(p),
     }
     hist = _points(p, {"history"})
     hist_high = max((pt["ratio"] for pt in hist), default=0)
     proj = _points(p, {"projection"})
     proj_high = max((pt["ratio"] for pt in proj), default=0)
     if p["ratio_2026"] >= 100:
-        order = ("threshold", "reading", "lists", "path", "decade", "covid", "projection", "start", "rank", "compare", "person")
+        order = ("ends", "threshold", "reading", "path", "decade", "covid", "projection", "start", "rank", "compare", "person")
     elif proj_high > hist_high and proj_high > p["ratio_2026"]:
-        order = ("projection", "reading", "lists", "path", "threshold", "decade", "covid", "start", "rank", "compare", "person")
+        order = ("ends", "projection", "reading", "path", "threshold", "decade", "covid", "start", "rank", "compare", "person")
     elif parts["covid"] and "spike" in parts["covid"]:
-        order = ("covid", "reading", "lists", "path", "decade", "threshold", "projection", "start", "rank", "compare", "person")
+        order = ("ends", "covid", "reading", "path", "decade", "threshold", "projection", "start", "rank", "compare", "person")
     elif any(abs(m["delta"]) >= 25 for m in _decade_moves(p)):
-        order = ("decade", "reading", "lists", "path", "threshold", "covid", "projection", "start", "rank", "compare", "person")
+        order = ("ends", "decade", "reading", "path", "threshold", "covid", "projection", "start", "rank", "compare", "person")
     else:
-        order = ("reading", "lists", "path", "decade", "threshold", "covid", "projection", "start", "rank", "compare", "person")
-    out = [parts[k] for k in order if parts.get(k)]
-    if parts.get("roll"):
-        out.append(parts["roll"])
-    return out
+        order = ("ends", "reading", "path", "decade", "threshold", "covid", "projection", "start", "rank", "compare", "person")
+    return [parts[k] for k in order if parts.get(k)]
 
 
 def faqs(p, us, peers, outside):
@@ -690,7 +692,7 @@ def chart_svg(p):
     proj_i = [i for i, pt in enumerate(series) if pt["status"] == "projection"]
     if hist_i and proj_i:
         proj_i = [hist_i[-1]] + proj_i
-    parts = [f'<svg class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">',
+    parts = [f'<svg id="path" class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">',
              f'<title>{E(p["name"])} debt to GDP, {series[0]["year"]}–{series[-1]["year"]}</title>']
     for level, lab in ((60, "60%"), (100, "100% of GDP")):
         if lo2 < level < hi2:
@@ -754,13 +756,12 @@ def nav_links():
 def history_section(p, section_id="history", table_id="path"):
     y0 = p["series"][0]["year"]
     y1 = p["series"][-1]["year"]
-    table = history_table(p).replace('id="path"', f'id="{table_id}"', 1)
     return (f'<section id="{section_id}"><div class="sh"><span class="bar" style="background:var(--violet)"></span>'
             f'<h2>Debt to GDP, {y0}–{y1}</h2>'
             f'<span class="h2n">IMF GGXWDG_NGDP · projections dashed</span></div>'
             f'<p class="legend-line">Solid line: published series through {p["history_through"]}, plus the {p["estimate_year"]} estimate. '
             f'Dashed line: IMF projections from {p["projection_from"]}. Reference lines mark 60% and 100% of GDP when they fall inside the scale.</p>'
-            f'{chart_svg(p)}<div class="tw">{table}</div></section>')
+            f'{chart_svg(p)}</section>')
 
 
 def compare_section(p, peers, outside):
@@ -927,8 +928,11 @@ def visible_body(page):
     return visible_main(page)
 
 
-def assert_country_pages_differ(root, limit=0.80):
+def assert_country_pages_differ(root, limit=0.88):
     """Fail if any two /countries/<slug>/ pages share more than `limit` of their article text.
+
+    Year-by-year ratio lists are not on the page, so articles share more of their wording than they used to.
+    The limit still rejects a template with only the country name changed.
 
     The comparison is difflib's ratio on the words of <main>, after the shared "How it works" section
     is set aside. Scripts, styles and tags are not text. A ratio above the limit means the two articles

@@ -317,7 +317,7 @@ def section(R, place, now, tile_html, page_url, img):
         + (f' Medicare fee-for-service is booked to a contractor\'s place of performance in {E(name)} and is excluded here ({med_share:.0%} of the unfiltered total).' if gross and med_share >= 0.25 else "")
         + '</p>'
         f'<h3>If the debt-limit X-date hits</h3>'
-        f'<p>The X-date is when Treasury expects to run short of cash. <a href="../../debt-limit/">Debt limit and the X-date</a>.</p><ul>'
+        f'<p>The X-date is when Treasury expects to run short of cash. The US clock states the statutory limit and the headroom.</p><ul>'
         f'<li><b>{ssa_n:,}</b> Social Security beneficiaries, {E(ssa["label"])}. '
         f'<a href="{E(ssa["source_url"])}" rel="noopener" title="{E(ssa["source_name"])}">SSA Table 2</a>.</li>'
         f'<li><b>{opm_n:,}</b> federal civilian employees, {E(opm["label"])}'
@@ -356,7 +356,7 @@ def check(R):
         share = base * state_pop / us_pop
         need = [
             'id="federal"', 'id="t-fed_pp"', 'id="t-fed_share"', 'id="t-fed_interest"', 'id="t-fed_awards"',
-            'href="../../debt-limit/"', DEBT_URL, INTEREST_URL,
+            "The US clock states the statutory limit", DEBT_URL, INTEREST_URL,
             doc["ssa"]["source_url"], "usaspending.gov", "opm.gov", "dmdc.osd.mil",
             f"{doc['ssa']['states'][slug]:,}", f"{doc['opm']['states'][slug]:,}", f"{doc['dmdc']['states'][slug]:,}",
             _usd2(pp), _usd0(share),

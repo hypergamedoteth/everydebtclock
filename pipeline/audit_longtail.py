@@ -68,6 +68,17 @@ def issues_or(issues, msg):
     issues.append(msg)
 
 
+def _read(path):
+    if not os.path.exists(path):
+        return ""
+    return open(path, encoding="utf-8").read()
+
+
+def _redirect(text):
+    """Retired pages are noindex refresh stubs, not the published figure."""
+    return 'http-equiv="refresh"' in text and "noindex" in text
+
+
 def _error_page(data):
     """Census sometimes answers HTTP 200 with an HTML rejection instead of the table."""
     head = data[:800].lstrip().lower()
@@ -85,17 +96,19 @@ def audit_states(doc, live, issues, notes=None):
         except Exception as e:
             issues_or(issues, f"{slug}: debt-by-year table does not match the state clock ({e})")
             continue
-        text_path = os.path.join(ROOT, "states", slug, "debt-by-year", "index.html")
-        text = open(text_path).read() if os.path.exists(text_path) else ""
-        if not text:
-            issues_or(issues, f"{slug}: debt-by-year page is missing")
+        clock_path = os.path.join(ROOT, "states", slug, "index.html")
+        text = _read(clock_path)
+        if not text or _redirect(text):
+            issues_or(issues, f"{slug}: state clock page is missing")
             continue
         last = rows[-1]
-        if f"${last['amount']:,.0f}" not in text and f"${last['amount']:,}" not in text:
-            # money() uses the same thousands separators
-            shown = f"${last['amount']:,.0f}"
-            if shown not in text:
-                issues_or(issues, f"{slug}: latest total {shown} is not on the page")
+        shown = f"${last['amount']:,.0f}"
+        if shown not in text:
+            issues_or(issues, f"{slug}: latest total {shown} is not on the page")
+        stub = os.path.join(ROOT, "states", slug, "debt-by-year", "index.html")
+        stub_text = _read(stub)
+        if stub_text and not _redirect(stub_text):
+            issues_or(issues, f"{slug}: debt-by-year is still a content page")
         if live:
             try:
                 cen = audit_places.census(fy.STATE_FIPS[slug])
@@ -186,11 +199,17 @@ def audit_imf(doc, live, issues):
                 issues_or(issues, f"DRIFT {slug} {y}: page does not match the stored WEO stock")
         if any(int(y) > 2026 for y in points):
             issues_or(issues, f"{slug}: IMF page includes a year after 2026")
-        text_path = os.path.join(ROOT, "countries", slug, "debt-by-year", "index.html")
-        if not os.path.exists(text_path):
+        shown = f"${points[max(points)]['amount']:,.0f}"
+        clock = _read(os.path.join(ROOT, "countries", slug, "index.html"))
+        stub = _read(os.path.join(ROOT, "countries", slug, "debt-by-year", "index.html"))
+        if clock and not _redirect(clock):
+            if shown not in clock:
+                issues_or(issues, f"{slug}: latest IMF total is not on the country clock")
+        elif stub and not _redirect(stub):
+            if shown not in stub:
+                issues_or(issues, f"{slug}: latest IMF total is not on the page")
+        elif not stub:
             issues_or(issues, f"{slug}: IMF debt-by-year page is missing")
-        elif f"${points[max(points)]['amount']:,.0f}" not in open(text_path).read():
-            issues_or(issues, f"{slug}: latest IMF total is not on the page")
         if hist is None:
             continue
         years = hist.get(e["iso3"]) or {}
@@ -235,7 +254,9 @@ def audit_presidents(live, issues):
             if not os.path.exists(path):
                 issues_or(issues, f"{p['slug']}: president page is missing")
                 continue
-            text = open(path).read()
+            text = open(path, encoding="utf-8").read()
+            if _redirect(text):
+                continue
             if presidents_build._usd0(p["last"]["amount"]) not in text:
                 issues_or(issues, f"DRIFT {p['slug']}: end amount is not the Treasury figure on the page")
         return
@@ -279,14 +300,20 @@ def audit_per_person(issues):
     if not os.path.exists(path):
         issues_or(issues, "states/debt-per-person/ is missing")
         return
-    text = open(path).read()
+    ranking = _read(path)
+    if ranking and not _redirect(ranking):
+        for r in data:
+            if sp._usd0(r["per"]) not in ranking:
+                issues_or(issues, f"DRIFT debt per person {r['slug']}: {sp._usd0(r['per'])} not on the ranking page")
     for r in data:
-        if sp._usd0(r["per"]) not in text:
-            issues_or(issues, f"DRIFT debt per person {r['slug']}: {_usd(r)} not on the page")
         # The figure is the clock total divided by the clock population. Recompute and compare.
         again = r["total"] / r["pop"]
         if abs(again - r["per"]) > 1e-6:
             issues_or(issues, f"DRIFT {r['slug']}: per person does not equal total divided by population")
+        shown = ("−$" if r["per"] < 0 else "$") + f"{abs(r['per']):,.2f}"
+        clock = _read(os.path.join(ROOT, "states", r["slug"], "index.html"))
+        if not clock or _redirect(clock) or shown not in clock:
+            issues_or(issues, f"DRIFT debt per person {r['slug']}: {shown} not on the state clock")
 
 
 def _usd(r):

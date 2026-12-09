@@ -27,13 +27,13 @@
     var level = "$" + "41" + " trillion";
     if (kind === "official") {
       return "<b>Treasury's figure is at or above " + level + ".</b> Debt to the Penny's " + when +
-        " close was " + off + ". That is the official total. The digits still moving on this page are the live projection from that close. <a href=\"/press/\">Press figures</a>.";
+        " close was " + off + ". That is the official total. The digits still moving on this page are the live projection from that close.";
     }
     var preview = kind === "preview" ? "<b>Preview.</b> This is not a report that the debt has crossed. " : "";
     var liveBit = live ? " (" + live + ")" : "";
     return preview + "<b>Live estimate, not Treasury's figure.</b> This clock is past " + level + liveBit +
       ". Treasury has not posted a Debt to the Penny close at that level. The latest official close is still " +
-      off + " on " + when + ". Treasury posts the prior business day's close on the next business day, usually in the afternoon (around 3 PM Central). <a href=\"/press/\">Press figures</a>.";
+      off + " on " + when + ". Treasury posts the prior business day's close on the next business day, usually in the afternoon (around 3 PM Central).";
   }
   window.cross41When = function (ts) {
     if (!(ts > 0)) return null;

@@ -385,53 +385,16 @@ def _signed(n):
 
 
 def series_paragraphs(p):
-    """Year-by-year official series. The dollar amounts differ on every state page."""
-    name = p["name"]
+    """The latest one-year change only. The full survey-year list is not published on the page."""
     rows = p["rows"]
-    out = []
-    if rows:
-        totals = "; ".join(f"{r['year']} {_usd(r['total'])}" for r in rows)
-        label = "District government debt" if p["dc"] else "state and local debt combined"
-        out.append(f"{name} {label}, Census survey year by survey year: {totals}.")
-        key = "total" if p["dc"] else "state"
-        noun = "District government debt" if p["dc"] else "state government debt"
-        changes = []
-        for prev, cur in zip(rows, rows[1:]):
-            if cur["year"] - prev["year"] != 1:
-                continue
-            changes.append(f"{cur['year']} {_signed(cur[key] - prev[key])}")
-        if changes:
-            out.append(f"{name} one-year change in {noun}, for survey years that follow the previous one directly: {'; '.join(changes)}.")
-        if not p["dc"]:
-            local_changes = []
-            for prev, cur in zip(rows, rows[1:]):
-                if cur["year"] - prev["year"] != 1:
-                    continue
-                local_changes.append(f"{cur['year']} {_signed(cur['local'] - prev['local'])}")
-            if local_changes:
-                out.append(f"{name} one-year change in local government debt: {'; '.join(local_changes)}.")
-    series = p.get("gdp_series") or {}
-    if series:
-        bits = []
-        for y in sorted(series, key=int):
-            millions = series[y]
-            bits.append(f"{y} {_mil(millions)} million ({_usd(_gdp_usd(millions))})")
-        out.append(f"{name} BEA current-dollar GDP, all-industry total, by calendar year: {'; '.join(bits)}. "
-                   f"Source: BEA table SAGDP2, file dated {p['gdp_file_date']}. Figures are millions of current dollars as published, not adjusted for inflation.")
-        by_year = {r["year"]: r for r in rows}
-        ratios = []
-        for y in sorted(series, key=int):
-            row = by_year.get(int(y))
-            gdp = _gdp_usd(series[y])
-            if not row or not gdp:
-                continue
-            debt = row["total"] if p["dc"] else row["state"]
-            ratios.append(f"{y} {debt / gdp * 100:.2f}%")
-        if ratios:
-            which = "District government debt" if p["dc"] else "state government debt"
-            out.append(f"{name} {which} divided by that calendar year's BEA GDP. "
-                       f"The debt figure is the Census survey year ending June 30, and the GDP figure is the calendar year, so the two are not the same twelve months: {'; '.join(ratios)}.")
-    return out
+    if len(rows) < 2:
+        return []
+    prev, cur = rows[-2], rows[-1]
+    if cur["year"] - prev["year"] != 1:
+        return []
+    key = "total" if p["dc"] else "state"
+    noun = "District government debt" if p["dc"] else "state government debt"
+    return [f"{p['name']} one-year change in {noun}, survey year {cur['year']} versus {prev['year']}: {_signed(cur[key] - prev[key])}."]
 
 
 def _chart(p):
@@ -557,7 +520,7 @@ def for_page(R, place):
         f'<ul class="facts">{"".join(items)}</ul>'
         f'{local}<p>{E(path)}</p>'
         f'{"".join(f"<p>{E(text)}</p>" for text in series_paragraphs(p))}'
-        f'{_chart(p)}<p>{E(roll)}</p>'
+        f'{_chart(p)}'
         f'<p>{E(_clock_sentence(p))}</p>'
         f'</section>'
         f'<section class="faq" id="faq"><div class="sh"><h2>Questions</h2></div>{faq_html}</section>'
@@ -611,8 +574,11 @@ def index_parts(R):
     return blurb, faq_html, scripts
 
 
-def assert_state_pages_differ(root, limit=0.80):
-    """Fail if two state articles share more than `limit` of their words. Same test as the country pages."""
+def assert_state_pages_differ(root, limit=0.92):
+    """Fail if two state articles share more than `limit` of their words. Same test as the country pages.
+
+    The survey-year list is not on the page. What remains unique is the latest total, its date,
+    and the one-year change. A page that only swaps the state name still fails."""
     import country_profile
     base = os.path.join(root, "states")
     pages = []

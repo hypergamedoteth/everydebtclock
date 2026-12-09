@@ -52,8 +52,7 @@ def html():
         '<div id="cross41" class="banner" role="status">'
         "<p><b>Treasury's figure is at or above $41 trillion.</b> "
         f"Debt to the Penny's {as_of} close was {shown}. That is the official total. "
-        "The digits still moving on this page are the live projection from that close. "
-        '<a href="/press/">Press figures</a>.</p></div>\n'
+        "The digits still moving on this page are the live projection from that close.</p></div>\n"
     )
 
 

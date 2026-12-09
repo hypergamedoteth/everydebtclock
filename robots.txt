@@ -1,45 +1,78 @@
 User-agent: GPTBot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Claude-User
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Applebot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: Bingbot
 Allow: /
+Disallow: /cache/
+Disallow: /pipeline/
+Disallow: /widget.html
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: *

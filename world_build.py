@@ -469,6 +469,23 @@ def write_us_redirect(R, SITE):
     open(f"{R}/countries/united-states/index.html", "w").write(page)
 
 
+def _imf_population(R, rows):
+    """Sum of IMF WEO LP population for 2025. None when any row in the sum lacks it."""
+    path = os.path.join(R, "data", "world_weo_history.json")
+    economies = json.load(open(path, encoding="utf-8")).get("economies") or {}
+    missing, total = [], 0
+    for x in rows:
+        pop = ((economies.get(x.get("iso3")) or {}).get("population") or {}).get("2025")
+        if not pop:
+            missing.append(f"{x.get('name')} ({x.get('iso3')})")
+        else:
+            total += int(pop)
+    if missing:
+        print("world per person skipped, no IMF 2025 population for: " + ", ".join(missing))
+        return None, missing
+    return total, []
+
+
 def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
     write_us_redirect(R, SITE)
     if not W: return []
@@ -544,9 +561,18 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
              f'The live number starts at each stock on that stock\'s date and adds only that country\'s growth since then. It is a projection.{E(held_fixed_sentence(rows))}</p>'
              f'<p>{gap_txt} The comparison is in the section below the table. '
              f'/world-government-debt/ and /global-debt-clock/ redirect here.</p></section>')
+    world_pop, _missing_pop = _imf_population(R, W["rows"])
+    if world_pop:
+        pp0 = big_now / world_pop
+        pp_html = (f'<div class="ppbig"><span class="l">Per person</span>'
+                   f'<span class="num" id="pp-person" data-pop="{world_pop}">{_usd0(pp0)}</span>'
+                   f'<span class="note">Live sum ÷ {world_pop:,} people, IMF World Economic Outlook population for 2025 (LP).</span></div>')
+    else:
+        pp_html = ""
     hero = (f'<div class="hero lead" id="total" data-b="{big_now:.2f}" data-r="{W["rate_s"]:.6f}" data-t="{now:.0f}" data-coarse="1" style="cursor:default">'
             f'<div class="k">As of published stocks</div>'
             f'<div class="big num" id="hv">{_usd0(W["total"])}</div>'
+            f'{pp_html}'
             f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_usd0(big_now)}</span> '
             f'<span class="note">{_sgn(W["rate_s"])}/sec · each country moves from its own stock; not one official daily total</span> '
             f'<span>Since you opened this page: <span class="num" id="hs">$0</span> more debt</span></div>'
@@ -659,6 +685,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
     script = """<script>(function(){const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const H=document.getElementById('total'),B=+H.dataset.b,R=+H.dataset.r,T0=+H.dataset.t,hv=document.getElementById('hv'),hs=document.getElementById('hs'),OPENED=Date.now()/1000;
 const tot=t=>B+R*(t-T0);(function f(){const t=Date.now()/1000,x=tot(t);const hp=document.getElementById('hp');if(hp)hp.textContent=(x<0?'−$':'$')+nf0.format(Math.abs(x));
+const pp=document.getElementById('pp-person');if(pp&&pp.dataset.pop){const n=+pp.dataset.pop;pp.textContent=(x/n<0?'−$':'$')+nf0.format(Math.abs(x/n));}
 hs.textContent=(R*(t-OPENED)<0?'−':'+')+'$'+nf0.format(Math.abs(R*(t-OPENED)));requestAnimationFrame(f)})();
 const table=document.getElementById('debt-table');if(!table)return;const tb=table.tBodies[0];
 table.querySelectorAll('th[data-k]').forEach(function(th){th.addEventListener('click',function(){const dir=th.dataset.dir==='asc'?'desc':'asc',k=th.dataset.k;
