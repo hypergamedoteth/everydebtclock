@@ -536,15 +536,6 @@ def _directory(R, site, clocks, analytics_fn):
     order = ("United States", "World", "States", "Countries")
     by_slug = {c["slug"]: c for c in clocks}
     featured = "".join(_card(site, by_slug[s], "Copy code") for s in EXAMPLES if s in by_slug)
-    cd = _countdown_41(R, site)
-    extras = [
-        dict(cd, name="$41 trillion countdown", headline="time left at the homepage pace", preview="41-trillion/"),
-        _entry(name="Your share", headline="official debt per person, in your browser",
-               source="Treasury Debt to the Penny and the Census population",
-               preview="your-share/", embed_path="embed/your-share/", page_url=site + "/your-share/",
-               iframe_title="Your share of the US debt", anchor="Your share of the US debt by EveryDebtClock.com"),
-    ]
-    extra_cards = "".join(_card(site, c, "Copy code") for c in extras)
     groups = []
     for name in order:
         items = [c for c in clocks if c["group"] == name]
@@ -568,9 +559,6 @@ def _directory(R, site, clocks, analytics_fn):
 <section class="intro pitch"><h1>Free debt clock widget</h1>
 <p>{E(PITCH)}</p>
 <p>Each card has a dark snippet and a light snippet. The light snippet adds <code>?theme=light</code> to the iframe address. The snippet is the iframe plus a plain link under it. The widget itself carries the credit “Live debt clock by EveryDebtClock.com”.</p>
-<h2>Countdown and your share</h2>
-<p>The $41 trillion countdown and the your-share clock follow the same rules: no cookies and no analytics. Light and dark code is on each card.</p>
-<div class="embgrid">{extra_cards}</div>
 <h2>Add this clock to your site</h2>
 <p>United States, Texas, and the world, live. Every other clock is listed below.</p>
 <div class="embgrid">{featured}</div>
@@ -705,50 +693,19 @@ def _check(R, site, clocks, now, require_pages, milestones):
     for path in milestones:
         host = open(path).read()
         rel = os.path.relpath(path, R).replace("\\", "/")
-        use_cd = rel.startswith("41-trillion/")
-        preview = f"{site}/embed/41-trillion/" if use_cd else us_preview
-        expect = snippet(site, "embed/41-trillion/", f"{site}/41-trillion/", "$41 trillion countdown", "$41 trillion countdown by EveryDebtClock.com") if use_cd else us_code
+        if 'http-equiv="refresh"' in host:
+            continue
+        preview = us_preview
+        expect = us_code
         if _offer_pos(host, rel, preview):
             phrased += 1
         code = html.unescape(re.search(r'class="embedbox"[\s\S]*?<textarea[^>]*>([\s\S]*?)</textarea>', host).group(1))
         if code != expect:
-            raise RuntimeError(f"{rel} should offer the {'$41 trillion countdown' if use_cd else 'US clock'}")
+            raise RuntimeError(f"{rel} should offer the US clock")
         if 'class="hero lead"' not in host:
             raise RuntimeError(f"{rel} is missing its ticker")
         if host.find("<h1") >= 0 and host.find("<h1") < host.find('class="hero lead"'):
             raise RuntimeError(f"{rel} ticker is not above the heading")
-    cd_path = os.path.join(R, "embed", "41-trillion", "index.html")
-    if not os.path.exists(cd_path):
-        raise RuntimeError("embed/41-trillion/ is missing")
-    cd_text = open(cd_path).read()
-    if len(cd_text.encode()) > LIMIT:
-        raise RuntimeError(f"embed/41-trillion/ is {len(cd_text.encode())} bytes (limit {LIMIT})")
-    for bad in ("goatcounter", "gc.zgo.at", "fetch(", "XMLHttpRequest", "localStorage", "document.cookie",
-                "nofollow", "stylesheet", "core.js", "app.js", "data.json", "X-Frame-Options", "frame-ancestors",
-                "googletagmanager", "google-analytics"):
-        if bad in cd_text:
-            raise RuntimeError(f"embed/41-trillion/ must not contain {bad}")
-    if 'content="noindex"' not in cd_text or BYLINE not in cd_text or 'get("theme")==="light"' not in cd_text:
-        raise RuntimeError("embed/41-trillion/ missing noindex, byline, or light theme")
-    if f'href="{site}/41-trillion/" target="_top">{BYLINE}</a>' not in cd_text:
-        raise RuntimeError("embed/41-trillion/ backlink is not the countdown page")
-    if f'href="{site}/embed/" target="_blank"' not in cd_text or GET not in cd_text:
-        raise RuntimeError("embed/41-trillion/ is missing the directory link")
-    share_path = os.path.join(R, "embed", "your-share", "index.html")
-    if not os.path.exists(share_path):
-        raise RuntimeError("embed/your-share/ is missing")
-    share_text = open(share_path).read()
-    if len(share_text.encode()) > LIMIT:
-        raise RuntimeError(f"embed/your-share/ is {len(share_text.encode())} bytes (limit {LIMIT})")
-    for bad in ("goatcounter", "gc.zgo.at", "fetch(", "XMLHttpRequest", "localStorage", "document.cookie",
-                "nofollow", "stylesheet", "core.js", "app.js", "data.json", "X-Frame-Options", "frame-ancestors",
-                "googletagmanager", "google-analytics"):
-        if bad in share_text:
-            raise RuntimeError(f"embed/your-share/ must not contain {bad}")
-    if 'content="noindex"' not in share_text or BYLINE not in share_text or 'get("theme")==="light"' not in share_text:
-        raise RuntimeError("embed/your-share/ missing noindex, byline, or light theme")
-    if f'href="{site}/your-share/" target="_top">{BYLINE}</a>' not in share_text:
-        raise RuntimeError("embed/your-share/ credit link is missing")
     directory = open(os.path.join(R, "embed", "index.html")).read()
     if 'content="noindex"' in directory or 'class="embedbox"' in directory:
         raise RuntimeError("/embed/ index must stay indexable and is not itself a clock panel")
@@ -760,11 +717,13 @@ def _check(R, site, clocks, now, require_pages, milestones):
     if "Free Debt Clock Widget" not in directory or "widget" not in re.search(r'<meta name="description" content="([^"]*)"', directory).group(1).lower():
         raise RuntimeError("/embed/ title or description does not mention the free widget")
     n_ex = sum(1 for s in EXAMPLES if any(c["slug"] == s for c in clocks))
-    if directory.count("<iframe ") != len(clocks) + n_ex + 2:
+    if directory.count("<iframe ") != len(clocks) + n_ex:
         raise RuntimeError("/embed/ index is missing a preview")
-    for bit in ("?theme=light", "embed/your-share/", "embed/41-trillion/", "Copy light code", "Copy dark code"):
+    for bit in ("?theme=light", "Copy light code", "Copy dark code"):
         if bit not in directory:
             raise RuntimeError(f"/embed/ gallery is missing {bit}")
+    if "embed/41-trillion/" in directory or "embed/your-share/" in directory:
+        raise RuntimeError("/embed/ still lists a removed embed")
     if require_pages and n_ex != 3:
         raise RuntimeError("embed landing page needs live US, Texas, and World examples")
     for slug in EXAMPLES:
@@ -780,7 +739,7 @@ def _check(R, site, clocks, now, require_pages, milestones):
     robots = open(os.path.join(R, "robots.txt")).read()
     if "Disallow: /embed" in robots:
         raise RuntimeError("robots.txt must allow /embed/ so the directory can be indexed and clocks can be framed")
-    for quiet in ("states/index.html", "countries/index.html", "methodology/index.html", "how-much-is-the-national-debt/index.html", "t/debt_total.html"):
+    for quiet in ("states/index.html", "countries/index.html", "methodology/index.html", "t/debt_total.html"):
         path = os.path.join(R, quiet)
         if not os.path.exists(path):
             continue
@@ -865,17 +824,6 @@ def apply(R, site, analytics_fn=None, require_pages=False, now=None, world=None)
     us = next(c for c in clocks if c["embed_path"] == "embed/us/")
     us_code = snippet(site, us["embed_path"], us["page_url"], us["iframe_title"], us["anchor"])
     us_panel = panel_html(us_code, f"{site}/embed/us/", us["iframe_title"])
-    cd = _countdown_41(R, site)
-    cd_html = _countdown_html(cd, now, embed_home)
-    if len(cd_html.encode()) > LIMIT:
-        raise RuntimeError(f"embed/41-trillion/ is {len(cd_html.encode())} bytes (limit {LIMIT})")
-    _write(os.path.join(R, "embed", "41-trillion", "index.html"), cd_html)
-    share_html = _share_html(R, site, now, embed_home)
-    if len(share_html.encode()) > LIMIT:
-        raise RuntimeError(f"embed/your-share/ is {len(share_html.encode())} bytes (limit {LIMIT})")
-    _write(os.path.join(R, "embed", "your-share", "index.html"), share_html)
-    cd_code = snippet(site, cd["embed_path"], cd["page_url"], cd["iframe_title"], cd["anchor"])
-    cd_panel = panel_html(cd_code, f"{site}/{cd['embed_path']}", cd["iframe_title"])
     milestones = []
     for name in sorted(os.listdir(R)):
         if not re.fullmatch(r"\d+-trillion", name):
@@ -886,7 +834,7 @@ def apply(R, site, analytics_fn=None, require_pages=False, now=None, world=None)
         raw = open(path).read()
         if 'class="hero lead"' not in raw or 'id="intro"' not in raw:
             continue
-        hosts[path] = finish(raw, cd_panel if name == "41-trillion" else us_panel)
+        hosts[path] = finish(raw, us_panel)
         milestones.append(path)
     if missing and require_pages:
         raise RuntimeError("embed: full pages missing after the page build: " + ", ".join(missing[:8]))

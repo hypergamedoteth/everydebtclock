@@ -67,7 +67,7 @@
     {id: 'trust', dense: 1, title: 'Social Security & Medicare trust funds', note: () => `Treasury securities held by each fund · Federal Investments Program, month-end ${fmtDate(T.tf_socsec?.as_of)}`, color: 'var(--violet)',
       tiles: ['tf_socsec', 'tf_medicare', 'tf_oasi', 'tf_di', 'tf_hi', 'tf_smi']},
     {id: 'money', dense: 1, title: 'The Fed & money supply', note: 'NY Fed SOMA (weekly) · Federal Reserve H.6 (monthly)', color: 'var(--teal)', tiles: ['fed_treasuries', 'fed_share_public', 'm2', 'm2_debt_ratio']},
-    {id: 'ratios', dense: 1, title: 'Ratios & economy', note: 'Computed live from the tickers above', color: 'var(--teal)', tiles: ['debt_per_household', 'deficit_gdp_now', 'gdp', 'rate_marketable', 'rate_all', 'population', 'tax_returns', 'households']},
+    {id: 'ratios', dense: 1, title: 'Ratios & economy', note: 'Computed live from the tickers above', color: 'var(--teal)', tiles: ['deficit_gdp_now', 'gdp', 'rate_marketable', 'rate_all', 'population', 'tax_returns', 'households']},
   ];
   const ACC = {debt: 'var(--red)', fy: 'var(--amber)', interest: 'var(--orange)', spend: 'var(--blue)', rev: 'var(--green)', trust: 'var(--violet)', money: 'var(--teal)', ratios: 'var(--teal)'};
 
@@ -80,7 +80,7 @@
   const live = []; // {el, fn}
   const pop = t => val('population', t), tax = () => T.tax_returns?.base;
   const popOff = () => T.population?.base || 1;
-  const PPB = `Official debt per person: Treasury's latest close divided by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${fmtDate(T.population?.as_of)}. That population is not projected, and this figure does not tick.`;
+  const PPB = `Debt per person divides the live total by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${fmtDate(T.population?.as_of)}. The population is not projected. The figure ticks only because the debt ticks.`;
   const isUSD = i => (i.kind === 'usd');
   const NOPP = new Set(['debt_per_household']);
 
@@ -160,21 +160,18 @@
     if (!hero.querySelector('#hv')) {
       hero.innerHTML = `<div class="k">Live estimate · US national debt${d.held_at_limit ? ' · held at the debt limit' : ''}</div>
       <div class="big num" id="hv">${usd(xNow)}</div>
+      <div class="ppbig"><span class="l" title="${esc(PPB)}">Per person</span><span class="num" id="pp-person">${officialPp}</span><span class="note">Live total ÷ Census ${esc(fmtDate(T.population?.as_of))}. Not per household.</span></div>
       <div class="sub"><span>${rateTxt(d.rate)}</span> <span class="note">rate: 90-day least-squares trend (${d.calc?.n || '—'} daily closes), backtested vs next Treasury close, avg error ${d.validation?.mean_abs_error_pct != null ? d.validation.mean_abs_error_pct.toFixed(3) + '%' : 'n/a'}</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
-      <div class="trio"><div><span class="l" title="${esc(PPB)}">Debt per person</span><span class="num" id="pp-person">${officialPp}</span><span class="note">Official · Census ${esc(fmtDate(T.population?.as_of))}</span></div><div><span class="l">Per tax return · projection</span><span class="num" id="pp-return">${usd(xNow / (T.tax_returns?.base || 1), 2)}</span></div><div><span class="l">Per household · projection</span><span class="num" id="pp-house">${usd(xNow / T.households.base, 2)}</span></div></div>
       <div class="meta" style="margin-top:10px">${badges(d)}<span class="badge">source: Treasury Debt to the Penny</span></div>`;
     }
     const hv = hero.querySelector('#hv'), hs = hero.querySelector('#hs'), hi = hero.querySelector('#hi');
-    const pr = hero.querySelector('#pp-return'), ph = hero.querySelector('#pp-house');
     const pp = hero.querySelector('#pp-person');
-    if (pp) pp.textContent = officialPp;
     live.push(t => {
       const x = val('debt_total', t);
       if (hv) hv.textContent = usd(x, 2);
+      if (pp) pp.textContent = usd(x / popOff(), 2);
       if (hs) hs.textContent = '+' + usd(x - val('debt_total', OPENED), 0);
       if (hi) hi.textContent = usd(DER.interest_since_open(t), 0);
-      if (pr && tax()) pr.textContent = usd(x / tax(), 2);
-      if (ph && T.households?.base) ph.textContent = usd(x / T.households.base, 2);
     });
     hero.onclick = () => openModal('debt_total');
   } else if (hero) hero.innerHTML = `<div class="big">source unavailable</div>`;
@@ -295,7 +292,7 @@
   <p><b>Every number</b> = latest official figure + (official trend per second × seconds since that figure). The pipeline re-bases every ticker each morning and after Treasury's afternoon release, then compares yesterday's projection with the new official figure. If the gap exceeds the threshold (0.25% for total and public debt, 0.5% for intragovernmental debt, 3% for the DTS-rebased fiscal-year totals, 5% for monthly figures), the ticker is flagged.</p>
   <p><b>Fiscal-year totals</b> use the Daily Treasury Statement every business day. Cash deposits and withdrawals, excluding debt issues and redemptions, are converted to the official budget basis with last year's ratio: revenue ×${(M.dts_ratio?.revenue?.ratio_prev_fy || 0).toFixed(4)}, spending ×${(M.dts_ratio?.spending?.ratio_prev_fy || 0).toFixed(4)}. Backtest: applying the year-before ratio to last year's cash missed the official total by ${(M.dts_ratio?.revenue?.backtest_err_pct ?? 0).toFixed(2)}% for revenue and ${(M.dts_ratio?.spending?.backtest_err_pct ?? 0).toFixed(2)}% for spending. Once a monthly statement for the current year exists, it becomes the anchor and DTS only fills in the days since.</p>
   <table class="v"><tr><th>Ticker</th><th>Last check</th><th>Avg |error| (20 days)</th><th>Checked against</th><th></th></tr>${vrows}</table>
-  <p><b>Per person</b> is the Treasury close divided by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${esc(fmtDate(T.population?.as_of))}. That population is not projected, and the per-person figure does not tick. The population tile farther down is a separate projection of headcount. <b>Per tax return filed</b> divides by ${nf0.format(T.tax_returns?.base || 0)} individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). That counts returns, not people: a joint return counts once, and returns with zero tax liability are included.</p>
+  <p><b>Per person</b> under the clock is the live debt divided by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${esc(fmtDate(T.population?.as_of))}. That population is not projected. The figure ticks because the debt ticks. It is not per household. The population tile farther down is a separate projection of headcount. <b>Per tax return filed</b> divides by ${nf0.format(T.tax_returns?.base || 0)} individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). That counts returns, not people: a joint return counts once, and returns with zero tax liability are included.</p>
   <p><b>Sources:</b> ${srcs.map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>
   ${Object.keys(M.errors || {}).length ? `<p style="color:var(--amber)">Source problems on last run: ${esc(Object.keys(M.errors).join(', '))}</p>` : ''}
   <p>Prototype · data generated ${esc(M.generated_iso)}</p></div>`;
@@ -375,7 +372,7 @@
   function openModal(slug) {
     const i = info(slug); if (!i) return;
     const base = location.href.split('#')[0].replace(/[^/]*$/, '');
-    const share = i.historical ? `${base}national-debt-by-year/#fy${String(i.as_of || '').replace('FY', '')}` : `${base}t/${slug}.html`;
+    const share = i.historical ? base : `${base}t/${slug}.html`;
     const embed = `<iframe src="${base}widget.html?t=${slug}" width="360" height="150" style="border:0" loading="lazy" title="${esc(i.label)} — live"></iframe><br><a href="${base}?ref=embed" rel="nofollow">Every Debt Clock</a>`;
     const v = i.validation;
     dlg.innerHTML = `<h3>${esc(i.label)}</h3><div class="big num" id="mv">—</div>

@@ -129,8 +129,6 @@ def _fill(items, skip, n=3):
         ("World debt clock", "world/", "Best source for every economy, in dollars"),
         ("Country debt clocks", "countries/", "National debt by country"),
         ("US state debt clocks", "states/", "Every state and DC"),
-        ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-        ("How much is the national debt?", "how-much-is-the-national-debt/", "The official Treasury total"),
     ):
         if len(items) >= n: break
         if url in skip or url in _used_urls(items): continue
@@ -170,40 +168,10 @@ def pick_related(places, calc, cur=None, gdp=None, usd=None, kind_hint=None, top
 
     if topic:
         by_topic = {
-            "how-much-is-the-national-debt": [
-                ("US national debt clock", "", "Live official total"),
-                ("National debt per person", "national-debt-per-person/", "The same total, per resident"),
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-            ],
-            "national-debt-per-person": [
-                ("US national debt clock", "", "Live official total"),
-                ("How much is the national debt?", "how-much-is-the-national-debt/", "The official Treasury total"),
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-            ],
-            "national-debt-by-year": [
-                ("US national debt clock", "", "Live official total"),
-                ("National debt by president", "national-debt-by-president/", "Debt at the start and end of each term"),
-                ("When will the US debt hit $41 trillion?", "41-trillion/", "Live countdown from the official trend"),
-            ],
-            "41-trillion": [
-                ("US national debt clock", "", "Live official total"),
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-                ("National debt by president", "national-debt-by-president/", "Debt at the start and end of each term"),
-            ],
-            "national-debt-by-president": [
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-                ("When will the US debt hit $41 trillion?", "41-trillion/", "Live countdown from the official trend"),
-                ("National debt per person", "national-debt-per-person/", "The same total, per resident"),
-            ],
-            "interest-on-the-national-debt": [
-                ("US national debt clock", "", "Live official total"),
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
-                ("How much is the national debt?", "how-much-is-the-national-debt/", "The official Treasury total"),
-            ],
             "methodology": [
                 ("US national debt clock", "", "Live official total"),
-                ("How much is the national debt?", "how-much-is-the-national-debt/", "The official Treasury total"),
-                ("US national debt by year", "national-debt-by-year/", "Official totals by fiscal year"),
+                ("World debt clock", "world/", "General-government total"),
+                ("US state debt clocks", "states/", "Every state and DC"),
             ],
         }
         items = list(by_topic.get(topic, []))
@@ -273,7 +241,7 @@ def pick_related(places, calc, cur=None, gdp=None, usd=None, kind_hint=None, top
     if kind_hint == "us":
         items = [
             ("World debt clock", "world/", "Best source for every economy, in dollars"),
-            ("US national debt by year", "national-debt-by-year/", "Official totals, FY1940 to now"),
+            ("US state debt clocks", "states/", "Every state and DC"),
             ("Country debt clocks", "countries/", "National debt by country"),
         ]
         return _fill(items, skip)

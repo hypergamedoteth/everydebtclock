@@ -38,6 +38,7 @@ def _d(s): return dt.date.fromisoformat(s)
 def _fd(s): return _d(s).strftime("%b %-d, %Y")
 GDP_BY_SLUG = {}  # slug -> IMF GDP (US$ bn), set by build.py; used to pick peer-country related clocks
 WEALTH = False  # set by wealth_build.prep() when the Wealth tab is built
+FUND_BY_PLACE = {}  # slug -> sovereign funds, set in build() from fund_data
 WORLD = False  # set by build.py when the World Debt Clock page is built, so every nav/link to /world/ is only emitted when it exists
 WEO = False  # set by build.py when data/world_weo_debt.json is present
 HEADLINE_BY_SLUG = {}  # set by build.py from the World Debt Clock rows
@@ -83,12 +84,8 @@ CUR = "$"  # currency symbol for the page being rendered ("$" for US places, "C$
 def _cur(p): global CUR; CUR = (p.get("currency") or {}).get("symbol", "$"); return CUR
 
 def _debt_year_link(slug, name):
-    """Link the clock to its debt-by-year page. Sits in the summary, under the ticker."""
-    try:
-        import debt_by_year_build as dy
-        return dy.parent_link(slug, name)
-    except Exception:
-        return ""
+    """By-year pages are retired. Clock pages do not link to them."""
+    return ""
 def _usd0(x): return ("−" if x < 0 else "") + CUR + f"{abs(x):,.0f}"
 def _usd2(x): return ("−" if x < 0 else "") + CUR + f"{abs(x):,.2f}"
 def _sg(x): return "+" if x >= 0 else "−"
@@ -298,8 +295,6 @@ def nav_html(places, depth, current=None, cls="pl"):
     items += [(f"{up}{d}/", lab, current == k) for k, d, lab, _ in SECTIONS if k in kinds]
     if WORLD and "country" in kinds: items.append((f"{up}world/", "World", current == "world"))
     if WEALTH: items.append((f"{up}wealth/", "Wealth", current == "wealth"))
-    items.append((f"{up}debt-limit/", "Debt limit", current == "debt-limit"))
-    items.append((f"{up}reports/", "Reports", current == "reports"))
     items.append((f"{up}embed/", "Embed", current == "embed"))
     return f'<nav class="{cls}">' + "".join(f'<a href="{h}"{" class=on" if on else ""}>{lab}</a>' for h, lab, on in items) + "</nav>"
 
@@ -332,7 +327,15 @@ def _site_footer(prefix, lead="Every Debt Clock"):
 
 
 def build(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, og, stamp, now):
+    global FUND_BY_PLACE
     places = load(R)
+    import fund_data
+    mapped, unmapped = fund_data.map_funds(places)
+    FUND_BY_PLACE = mapped
+    if unmapped:
+        print("funds with no state or country clock: " + ", ".join(f"{f['slug']} ({f.get('country')})" for f in unmapped))
+    else:
+        print(f"funds on clock pages: {sum(len(v) for v in mapped.values())}")
     urls = []
     os.makedirs(f"{R}/api", exist_ok=True)
     with open(f"{R}/api/places.json", "w") as f: json.dump(index(places, now), f, indent=1)
@@ -362,7 +365,14 @@ def meta_head(SITE, url, title, desc, img, depth, extra_css="", ld="", css_link=
 {ld}</head><body>"""
 
 # small additions on top of style.css (kept here so the US homepage is untouched)
-PL_CSS = """.brand a,.brand{color:inherit}.tile .pp{grid-template-columns:1fr 1fr}.wcc .x b{color:var(--txt);font-weight:600}
+PL_CSS = """.ppbig{margin:8px 0 2px}.ppbig .l{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.ppbig .num{display:block;font-weight:750;font-size:clamp(26px,7vw,40px);line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+.ppbig .note{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.funds{margin:8px 0 22px}.fundclock{border:1px solid var(--line);border-radius:14px;background:#121925;padding:12px 14px;margin:0 0 10px}
+.fundclock h3{margin:0 0 4px;font-size:16px}.fundv{font-size:clamp(22px,6vw,36px);font-weight:750;color:#fff;margin:2px 0 4px;line-height:1.1}
+.fundmeta,.fundpp{color:var(--mut);font-size:13px;margin:4px 0}.fundpp .l{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.fundpp b{color:#fff;font-size:clamp(18px,4.8vw,26px);font-weight:700}.fundpp .note{display:block;font-size:12px}
+.brand a,.brand{color:inherit}.tile .pp{grid-template-columns:1fr 1fr}.wcc .x b{color:var(--txt);font-weight:600}
 .trio>div,.grid>.tile{min-width:0}@media (min-width:641px){.tile.l1 .val{font-size:21px}.tile.l2 .val{font-size:18px}.tile.l3 .val{font-size:16px}}.meta .badge{white-space:normal}.trio .num{overflow-wrap:anywhere}
 .tw{overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 @media (max-width:640px){.grid.dense .tile .val{font-size:clamp(11px,3.1vw,16px);overflow-wrap:anywhere}#details,.det{overflow-x:auto}table.v td,table.v th{padding:6px 5px}table.v td.num{white-space:nowrap}}
@@ -535,8 +545,14 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
         kicker = f"As of {as_of}"
         live_attr = ""
     coarse_attr = ' data-coarse="1"' if coarse else ""
+    pp_live = bool(rate) and not coarse
+    pp_now = (proj if pp_live else c["total"]) / pop["value"]
+    pp_attr = f' data-pp="{pop["value"]}"' if pp_live else ""
+    pp_basis = "Live total" if pp_live else "Official total"
     hero = (f'<div class="hero lead" id="t-total" data-b="{c["total"]}" data-r="{rate or 0}" data-t="{t0}"{coarse_attr} data-d=\'{_json_attr(hero_d)}\'>'
-            f'<div class="k"{live_attr}>{E(kicker)}</div><div class="big num" id="hv">{_usd0(c["total"] if coarse or not rate else proj)}</div>')
+            f'<div class="k"{live_attr}>{E(kicker)}</div><div class="big num" id="hv">{_usd0(c["total"] if coarse or not rate else proj)}</div>'
+            f'<div class="ppbig"><span class="l">Per {E(dem)}</span><span class="num" id="pp-person"{pp_attr}>{_usd2(pp_now)}</span>'
+            f'<span class="note">{pp_basis} ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}). Not per household.</span></div>')
     if coarse and rate:
         hero += (f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_usd0(proj)}</span> '
                  f'<span class="note">This smaller figure is a straight line from the {E(as_of)} stock ({_rate_txt(rate)}). '
@@ -550,7 +566,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     trio_x = [(x["short"] + " · official " + _fd(x["as_of"]), _usd0(x["value"])) for x in cs[:2]] if len(cs) > 1 else \
              [(f"Official · {_fd(c['as_of'])}", _usd0(c["total"]))]
     trio_x += [(h["label"], h["value"]) for h in p.get("hero_extra", [])]
-    hero += ('<div class="trio">' + f'<div><span class="l">Per {E(dem)} ({E(T["pop_tag"])}, {_fd(pop["as_of"])})</span><span class="num" data-pp="{pop["value"]}">{_usd2(c["total"] / pop["value"])}</span></div>'
+    hero += ('<div class="trio">'
              + "".join(f'<div><span class="l">{E(l)}</span><span class="num">{E(v)}</span></div>' for l, v in trio_x[:2]) + "</div>"
              + (f'<div class="sec2"><span class="l">{E(sec2["label"])} · official {E(_fd(sec2["as_of"]))}</span> <b class="num">{_usd0(sec2["value"])}</b> '
                 f'<span class="note">{E(sec2["publisher"])}. {E(prose_for_clock(sec2["scope"], bool(rate)))}</span></div>' if sec2 else "")
@@ -567,7 +583,6 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
              + ("" if is_state else f'<p>Source tier: {"harmonized official dataset" if ("Eurostat" in pub or p.get("source_tier") == "harmonized") else "official national series"}. As of {as_of}. Coverage: {E(p.get("world_measure") or p.get("headline_long") or T["head"])}.</p>')
              + (f'<p>{E(prose_for_clock(p["intro_extra"], bool(rate)))}</p>' if p.get("intro_extra") else "")
              + (_world_line(p, name, pub, as_of) if not is_state else "")
-             + _debt_year_link(p["slug"], name)
              + '</section>')
 
     # ---- What changed: official annual figures, newest first, with a NOW card (mirrors the US recent-closes strip)
@@ -683,7 +698,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
                 f'{" (" + E(x.get("source_locator", "")) + ")" if x.get("source_locator") else ""}</p>'
                 f'<table class="v"><tr><th>Part</th><th>Amount</th></tr>{rows}<tr><td><b>Total</b></td><td class="num"><b>{_usd0(x["value"])}</b></td></tr></table><p class="dnote">{E(prose_for_clock(x.get("includes", ""), bool(rate)))}</p>')
     details = (f'<section id="details"><div class="sh"><span class="bar" style="background:var(--mut)"></span><h2>Details</h2><span class="h2n">Full official tables</span></div>'
-               f'<div class="sk foot">{"".join(comp_table(x) for x in cs)}{det_hist}{comp_table(sec2) if sec2 else ""}{"".join(comp_table(x) for x in sec_parts)}</div></section>')
+               f'<div class="sk foot">{"".join(comp_table(x) for x in cs)}{comp_table(sec2) if sec2 else ""}{"".join(comp_table(x) for x in sec_parts)}</div></section>')
 
     # ---- How it works (mirrors the US method panel)
     if rate:
@@ -741,7 +756,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     WL2 = '<li><a href="../../world/">World debt clock</a></li>' if WORLD else ""
     links = (f'<section class="answers" id="answers"><div class="sh"><h2>More clocks</h2></div><ul>'
              f'<li><a href="../../">US national debt clock (live, checked daily against Treasury)</a></li>'
-             f'<li><a href="../../states/">All {E(hub_label(places))}</a></li><li><a href="../../national-debt-per-person/">US national debt per person</a></li>{WL2}</ul>'
+             f'<li><a href="../../states/">All {E(hub_label(places))}</a></li>{WL2}</ul>'
              + ('<div class="sh"><h2>Other places</h2></div><ul>' + "".join(f'<li><a href="../../{dict((k, d) for k, d, _, _ in SECTIONS)[o["kind"]]}/{o["slug"]}/">{E(o["name"])} debt clock</a></li>' for o in sorted(others, key=lambda x: x["name"])) + '</ul>' if others else '')
              + '</section>')
 
@@ -770,8 +785,10 @@ if(mt)mt(t);requestAnimationFrame(f)}})()}})()</script>"""
     if not is_state:
         import country_profile as cp
         profile = cp.official_section(R, p)
+    import fund_data
+    funds_html = fund_data.block(p, FUND_BY_PLACE.get(p["slug"]) or [])
     page = (meta_head(SITE, url, title, desc, img, 2, PL_CSS, ld).replace("<body>", '<body class="srclead">', 1)
-            + '<main id="app">' + hero + intro + federal_html + facts_html + wc + debt_sec + comp_secs + people + hist + details + profile + method + country_faq
+            + '<main id="app">' + hero + intro + federal_html + facts_html + wc + debt_sec + comp_secs + people + hist + details + profile + method + country_faq + funds_html
             + '</main>' + header + ex.search_box("../../") + '<dialog id="dlg"></dialog>' + explore_html + links + _site_footer("../../", "Every Debt Clock · official data, " + ("projection labelled" if rate else "shown fixed")) + script + "</body></html>")
     os.makedirs(f"{R}/{sec_dir}/{p['slug']}", exist_ok=True)
     open(f"{R}/{sec_dir}/{p['slug']}/index.html", "w").write(with_analytics(page))
@@ -806,11 +823,11 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
                  f'<span class="h2n">{len(items)}</span></div><div class="grid hub">{tiles}</div></section>')
     state_ld = ""
     state_faq = ""
-    per_person = '<p>The same Census totals, divided by Census population, are ranked on <a href="/states/debt-per-person/">debt per person by state</a>.</p>' if kind == "state" else ""
+    per_person = ""
     if kind == "state":
         import state_facts
         blurb, state_faq, state_ld = state_facts.index_parts(R)
-        per_person += blurb
+        per_person = blurb
     ns, nc = sum(1 for x in ix if x["kind"] == "state"), sum(1 for x in ix if x["kind"] == "country")
     if kind == "state":
         title, h1, desc = "US State Debt Clocks: Debt of Every State, Official Data", "US State Debt Clocks", f"State and local debt of {ns - 1} US states and DC, from official Census figures, with sources. Each state ticks forward only where its trend is reliable; otherwise the official figure is shown as published. Also {nc} country national debt clocks."

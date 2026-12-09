@@ -621,6 +621,8 @@ def stamp_tree(R, site, dates, checked=None):
             if not lastmod:
                 continue
             raw = open(path, encoding="utf-8").read()
+            if 'http-equiv="refresh"' in raw:
+                continue
             page = stamp_html(raw, lastmod, site + url_path, lookup(checked, url_path))
             if page != raw:
                 open(path, "w", encoding="utf-8").write(page)
@@ -712,7 +714,7 @@ def check(R, site, dates, urls, off_d, checked=None):
     if not tx_checked or tx_checked.group(1) < "2026-10-26" or tx_checked.group(1) == "2024-06-30":
         raise SystemExit("Texas Checked date is not a real verification after the site existed")
     march = os.path.join(R, "reports", "2026-03", "index.html")
-    if os.path.exists(march):
+    if os.path.exists(march) and 'http-equiv="refresh"' not in open(march, encoding="utf-8").read():
         march_page = open(march, encoding="utf-8").read()
         if 'data-updated="2026-03-31"' not in march_page:
             raise SystemExit("March report data date is not the month-end close")

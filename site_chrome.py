@@ -35,12 +35,7 @@ def ensure_index_strip(page: str) -> str:
 # so the sponsor pull request can add it without rewriting this list by hand.
 FOOTER_LINKS = (
     ("embed/", "Embed a clock"),
-    ("facts/", "Facts"),
-    ("data/", "Data"),
-    ("reports/", "Reports"),
-    ("press/", "Press"),
     ("about/", "About"),
-    ("advertise/", "Advertise"),
     ("methodology/", "Methodology"),
     ("privacy/", "Privacy"),
     ("terms/", "Terms"),
@@ -372,7 +367,7 @@ def privacy_body() -> str:
 <p>If ads are shown, Google AdSense may use cookies to serve ads, which some of those laws treat as sharing. To opt out, use <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>, or send a request from the <a href="/contact/">contact page</a>. We will honor a request sent that way.</p>
 
 <h2>Data downloads</h2>
-<p>The site publishes free <a href="/data/">CSV files and charts</a> of official public figures (and projections labelled as such): US debt by year, by president, per person, interest, state debt, and country debt. These files do not include information about visitors. Anyone may download them. They are public data, not personal data.</p>
+<p>CSV copies of the public series sit next to the site code. They do not include information about visitors. They are public data, not personal data.</p>
 
 <h2>Links and sharing</h2>
 <p>The site links to official sources (such as the US Treasury, Census Bureau, IRS, Federal Reserve, BEA and the IMF) and offers a "share on X" link. Those sites have their own privacy policies; nothing is sent to them unless you click through. Other websites may embed our counter widget; when they do, your browser loads it from our site under this same policy. The embeddable clock widgets themselves set no cookies and load no analytics.</p>
@@ -403,7 +398,7 @@ def about_body() -> str:
 <li><b>Other countries.</b> Official national sources where we have them; otherwise IMF World Economic Outlook general government gross debt. Each country page names its source.</li>
 <li><b>US states and Washington, DC.</b> Official Census figures for state and local debt. Each state page names its source.</li>
 </ul>
-<p>The full method, including how the ticker is checked against the next Treasury close, is on the <a href="/methodology/">methodology</a> page. Downloadable copies of the series are on the <a href="/data/">data</a> page.</p>
+<p>The full method, including how the ticker is checked against the next Treasury close, is on the <a href="/methodology/">methodology</a> page.</p>
 
 <h2>How often it updates</h2>
 <p>US federal figures are rebuilt after Treasury publishes a new Debt to the Penny close, on business days. State, country and IMF pages are updated when those sources publish.</p>

@@ -297,15 +297,8 @@ idx = re.sub(r'<meta property="og:title" content="US Debt Clock — live &amp; v
 idx = idx.replace('<meta property="og:title" content="US Debt Clock — live & verified"><meta property="og:type" content="website">\n', "")
 idx = re.sub(r'<script type="application/ld\+json">\{"@context":"https://schema.org","@type":"Dataset","name":"Every Debt Clock: US live tickers".*?</script>\n?', "", idx, flags=re.S)
 
-ANSWERS = [("how-much-is-the-national-debt", "How much is the national debt?"), ("debt-limit", "Debt limit and the X-date"),
-           ("national-debt-per-person", "National debt per person"),
-           ("facts", "Headline figures"),
-           ("your-share", "Your share of the national debt"),
-           ("national-debt-by-year", "US national debt by year"), ("41-trillion", "When will the US debt hit $41 trillion?"),
-           ("press", "Press: the $41 trillion crossing"),
-           ("national-debt-by-president", "National debt by president"), ("interest-on-the-national-debt", "Interest on the national debt"),
-           ("methodology", "Methodology and accuracy")]
-KEY_TICKERS = ["debt_total", "debt_public", "debt_intragov", "debt_subject_limit", "debt_limit", "limit_headroom", "deficit", "interest_annual", "debt_per_household", "debt_gdp_now"]
+ANSWERS = [("methodology", "Methodology and accuracy")]
+KEY_TICKERS = ["debt_total", "debt_public", "debt_intragov", "debt_subject_limit", "debt_limit", "limit_headroom", "deficit", "interest_annual", "debt_gdp_now"]
 sl_, lim_ = T.get("debt_subject_limit") or {}, T.get("debt_limit") or {}
 rate_day = (T["debt_total"].get("rate_trend", T["debt_total"]["rate"])) * 86400
 if held:
@@ -343,12 +336,37 @@ def row(slug):
     return f'<tr><td><a href="t/{slug}.html">{html.escape(label(slug, i))}</a></td><td class="num">{v}</td><td>{html.escape(asof)}</td></tr>'
 _latest = (f"""<section><div class="sh"><h2>Latest figures</h2></div><table class="v"><tr><th>Figure</th><th>Amount</th><th>Basis</th></tr>
 {''.join(row(s_) for s_ in ["debt_total", "debt_public", "debt_intragov", "debt_subject_limit", "debt_limit", "limit_headroom", "deficit", "spending", "revenue", "gdp"])}</table>
-<p>Turn on JavaScript to watch the debt total tick. Debt per person on this page is the official figure and does not tick.</p></section>""")
+<p>Turn on JavaScript to watch the debt total tick. Per person ticks with that total. The population does not.</p></section>""")
+import us_growth_chart
+_chart = us_growth_chart.svg(M.get("debt_by_fy") or [], start_year=1980)
+_ig = T.get("interest_gross") or {}
+_interest_html = ""
+if INTEREST_DAY or _ig.get("ttm"):
+    _isrc = _ig.get("source") or "https://fiscaldata.treasury.gov/datasets/interest-expense-debt-outstanding/interest-expense"
+    _interest_html = (f'<section class="usfact" id="interest"><h2>Interest</h2><p>{INTEREST_DAY or ""}'
+                      + (f' Treasury\'s interest-expense total was {usd0(_ig["ttm"])} in the 12 months ending {fdate(_ig["as_of"])}.' if _ig.get("ttm") and _ig.get("as_of") and not INTEREST_DAY else "")
+                      + f' Source: <a href="{html.escape(_isrc)}" rel="noopener">U.S. Treasury, Interest Expense on the Public Debt Outstanding</a>.</p></section>')
+_limit_html = ""
+if sl_.get("base") is not None and lim_.get("base"):
+    _headroom = lim_["base"] - sl_["base"]
+    _limit_html = (f'<section class="usfact" id="limit"><h2>Debt limit</h2><p>Debt subject to the statutory limit was {usd0(sl_["base"])} as of {fdate(sl_.get("as_of"))}, '
+                   f'against a limit of {usd0(lim_["base"])}. Headroom is {usd0(_headroom)}. '
+                   f'Source: <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit" rel="noopener">U.S. Treasury, Daily Treasury Statement, Table III-C</a>.</p></section>')
+_growth_html = ""
+if _chart:
+    _hdo = M.get("debt_by_fy_source") or "https://fiscaldata.treasury.gov/datasets/historical-debt-outstanding/historical-debt-outstanding"
+    _growth_html = (f'<section class="usfact" id="growth"><h2>How the debt has grown</h2><figure class="growth">{_chart}'
+                    f'<figcaption>Treasury total at each fiscal year end since FY1980. Shaded bands are presidential terms, left to right: Reagan, GHW Bush, Clinton, GW Bush, Obama, Trump, Biden. '
+                    f'A name is drawn on the band when it fits; every band has the full name and dates on hover or tap. Neutral shading.</figcaption></figure>'
+                    f'<p>Source: <a href="{html.escape(_hdo)}" rel="noopener">U.S. Treasury, Historical Debt Outstanding</a>. '
+                    f'Term dates are the constitutional dates already stored with this site.</p></section>')
+_home_more = _interest_html + _limit_html + _growth_html
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
-<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks. Debt per person does not.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
-<div class="trio"><div><span class="l" title="Treasury close divided by the official Census estimate for July 1, 2025.">Debt per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Official · Census {fdate(POP_OFF_DATE)}</span></div><div><span class="l">Per tax return · projection</span><span class="num" id="pp-return">{ppf(OFF_V / TAX)}</span></div><div><span class="l">Per household · projection</span><span class="num" id="pp-house">{usd2(OFF_V / HH)}</span></div></div>
+<div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}. Not per household.</span></div>
+<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks, and per person ticks with it.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
 <div class="meta" style="margin-top:10px"><span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span><span class="badge">source: Treasury Debt to the Penny</span></div></div>
-<section class="intro" id="intro">{intro}</section></div>
+<section class="intro" id="intro">{intro}</section>
+{_home_more}</div>
 <noscript>{_latest}</noscript><!--/SSR-->""")
 import places_build
 PLACES_LIVE = places_build.load(R) if os.path.isdir(f"{R}/places") else []
@@ -396,7 +414,7 @@ else: idx = idx.replace('<main id="app"></main>', f'<main id="app">{ssr}</main>'
 if "<!--LINKS-->" in idx: idx = re.sub(r"<!--LINKS-->.*?<!--/LINKS-->", lambda m: links, idx, flags=re.S)
 else: idx = idx.replace('<dialog id="dlg"></dialog>', f'<dialog id="dlg"></dialog>\n<section class="answers" id="answers">{links}</section>', 1)
 PLNAV = ("<!--PLNAV-->" + ('<nav class="plnav"><a href="./" class="on">United States</a>' + "".join(f'<a href="{d}/">{lab}</a>' for k, d, lab, _ in places_build.SECTIONS
-         if any(p["kind"] == k for p in PLACES_LIVE)) + ('<a href="world/">World</a>' if WORLD else "") + ('<a href="wealth/">Wealth</a>' if WEALTH_FUNDS else "") + '<a href="debt-limit/">Debt limit</a><a href="reports/">Reports</a><a href="embed/">Embed</a></nav>' if PLACES_LIVE else "") + "<!--/PLNAV-->")
+         if any(p["kind"] == k for p in PLACES_LIVE)) + ('<a href="world/">World</a>' if WORLD else "") + ('<a href="wealth/">Wealth</a>' if WEALTH_FUNDS else "") + '<a href="embed/">Embed</a></nav>' if PLACES_LIVE else "") + "<!--/PLNAV-->")
 SEARCH = "<!--SEARCH-->" + (explore.search_box("") if PLACES_LIVE else "") + "<!--/SEARCH-->"
 if "<!--SEARCH-->" in idx: idx = re.sub(r"<!--SEARCH-->.*?<!--/SEARCH-->", lambda m: SEARCH, idx, flags=re.S)
 else: idx = idx.replace("</header>", "</header>" + SEARCH, 1)
@@ -531,7 +549,7 @@ for slug, i in ALL.items():
 REDIRECTS = {"taxpayers": ("tax_returns.html", f"{SITE}/t/tax_returns.html")}
 for h in HIST:      # the 14 fixed OMB ratio pages are folded into one by-year page
     y = ALL[h]["as_of"].replace("FY", "")
-    REDIRECTS[h] = (f"../national-debt-by-year/#fy{y}", f"{SITE}/national-debt-by-year/")
+    REDIRECTS[h] = ("/", f"{SITE}/")
 for old, (rel, canon) in REDIRECTS.items():
     open(f"{R}/t/{old}.html", "w").write(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | Every Debt Clock</title>
 <link rel="canonical" href="{canon}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={rel}">
@@ -1003,26 +1021,8 @@ if OFF_V:
                 f"How Every Debt Clock calculates the US national debt: Treasury Debt to the Penny, record dates, the live ticker, update times, and a dated check against Treasury's {fdate(OFF_D)} figure.",
                 "Methodology and accuracy", body, ld='<script type="application/ld+json">' + json.dumps(_ld).replace("</", "<\\/") + "</script>", og_img="og/home.png")
 
-# ---------------------------------------------------------------- milestone, president, per-person, and interest pages
+# Topic pages (president, per person, interest, $41 trillion, press) are refresh stubs.
 PRES_URLS = []
-if OFF_V:
-    import importlib.util
-    _spec = importlib.util.spec_from_file_location("debtclock_series", f"{R}/pipeline/series.py")
-    _series = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_series)
-    topic_ctx = {
-        "R": R, "SITE": SITE, "NOW": NOW, "STAMP": STAMP, "T": T, "M": M, "val": val,
-        "fdate": fdate, "usd0": usd0, "usd2": usd2, "bil": bil, "tril": tril,
-        "OFF_D": OFF_D, "OFF_V": OFF_V, "POP_OFF": POP_OFF, "POP_OFF_DATE": POP_OFF_DATE,
-        "HH": HH, "TAX": TAX, "HH_URL": SRC_HH[1], "IRS_URL": SRC_IRS[1], "DTP": DTP_URL,
-        "ANSWERS": ANSWERS, "places": PLACES_LIVE, "calc": places_build.calc, "gdp": places_build.GDP_BY_SLUG,
-        "with_analytics": with_analytics, "dataset_ld": dataset_ld, "faq_ld": faq_ld, "src": src_links,
-        "terms": _series.TERMS, "hdo": M.get("debt_by_fy") or [],
-    }
-    import press_build
-    press_build.build(topic_ctx)
-    import topics_build
-    PRES_URLS = topics_build.build(topic_ctx) or []
 
 # ---------------------------------------------------------------- place pages: /states/<slug>/, /countries/<slug>/ from places/*.json
 import places_build
@@ -1060,36 +1060,25 @@ main{{max-width:760px;margin:0 auto;padding:22px 16px 60px}}a{{color:#5aa9ff;ove
 <a href="/" style="font-weight:800;letter-spacing:.06em;color:#e8edf5;text-decoration:none">EVERY <b style="color:#ff4d5e">DEBT</b> CLOCK</a>
 <h1>Data feeds</h1>
 <ul>{items}</ul>
-<p>CSV downloads and charts are on the <a href="/data/">data page</a>. The same feeds are described in <a href="/openapi.json">openapi.json</a> (OpenAPI 3, free, no API key).</p>
+<p>The same feeds are described in <a href="/openapi.json">openapi.json</a> (OpenAPI 3, free, no API key).</p>
 </main></body></html>
 """
     os.makedirs(f"{R}/api", exist_ok=True)
     open(f"{R}/api/index.html", "w").write(page)
 
 write_api_index()
-import debt_by_year_build
-DY_URLS = debt_by_year_build.build(R, SITE, with_analytics, STAMP, M.get("generated_iso") or "")
-debt_by_year_build.patch_clocks(R)
-import state_per_person_build
-import presidents_build
-SP_URLS = state_per_person_build.build(R, SITE, with_analytics, STAMP)
+DY_URLS = []
+SP_URLS = []
 
 # ---------------------------------------------------------------- free data hub (/data/ CSVs, charts). New files only, plus the sitemap and footer links above.
 import data_hub
 data_hub.build(R, SITE, with_analytics, D, PLACES_LIVE, WORLD)
-import monthly_report
-REPORT_URLS = monthly_report.build(R, SITE, with_analytics, T["debt_total"])
+REPORT_URLS = []
 
 # ---------------------------------------------------------------- legal pages (/privacy/, /about/, /contact/, /terms/)
 site_chrome.write_legal_pages(R, SITE, with_analytics)
-site_chrome.write_advertise_page(R, SITE, with_analytics)
 
-# ---------------------------------------------------------------- your share (/your-share/). Client-side; uses the per-person page's Treasury close ÷ Census population.
-# share_build redraws every birth-year card from this run's close and date. The daily refresh runs this file, then deploys your-share/.
-import share_build
-if OFF_V and POP_OFF:
-    share_build.build(R, SITE, with_analytics, STAMP, OFF_D, OFF_V, POP_OFF, POP_OFF_DATE,
-                      T["households"], T["population"], M.get("debt_by_fy") or [], M.get("debt_by_fy_source"))
+# /your-share/ is a refresh stub. Birth-year paths point at / as well.
 
 # ---------------------------------------------------------------- facts page (/facts/): headline figures, dates and sources, regenerated with the data
 def write_facts():
@@ -1172,8 +1161,8 @@ h1.asof,p.quote.asof{{font-size:15px;font-weight:650;line-height:1.45;margin:8px
     os.makedirs(f"{R}/facts", exist_ok=True)
     open(f"{R}/facts/index.html", "w").write(with_analytics(page))
 
-if OFF_V:
-    write_facts()
+import retired_pages
+retired_pages.write_all(R, SITE)
 
 # Short aliases people already request. GitHub Pages cannot send a 301.
 def write_alias(folder, canon, refresh, title, blurb):
@@ -1199,6 +1188,24 @@ urls = ([(f"{SITE}/", "1.0", "hourly"), (f"{SITE}/embed/", "0.5", "weekly")] + d
         [(u, "0.8", "weekly") for u in SP_URLS] +
         [(u, "0.8", "monthly") for u in REPORT_URLS] +
         site_chrome.sitemap_entries(SITE))
+def _retired_url(url):
+    path = url[len(SITE):] if url.startswith(SITE) else url
+    if not path.startswith("/"):
+        path = "/" + path
+    exact = {
+        "/data/", "/facts/", "/national-debt-by-year/", "/national-debt-per-person/",
+        "/how-much-is-the-national-debt/", "/interest-on-the-national-debt/",
+        "/debt-limit/", "/41-trillion/", "/when-will-debt-hit-41-trillion/",
+        "/your-share/", "/press/", "/advertise/", "/states/debt-per-person/",
+        "/national-debt-by-president/", "/reports/",
+    }
+    norm = path if path.endswith("/") else path + "/"
+    if norm in exact or "/debt-by-year/" in norm:
+        return True
+    if norm.startswith("/national-debt-by-president/") or norm.startswith("/reports/") or norm.startswith("/your-share/"):
+        return True
+    return False
+urls = [row for row in urls if not _retired_url(row[0])]
 def _lastmod(url):
     path = url[len(SITE):] if url.startswith(SITE) else url
     found = freshness.lookup(DATES, path)
@@ -1234,7 +1241,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "",
     f"Live US, state, country and wealth-fund clocks built from official figures. The US national debt was {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)} (Treasury, Debt to the Penny).",
     "",
-    "US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file and /facts/ are regenerated on each refresh.",
+    "US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file is regenerated on each refresh.",
     "",
     "Direct data, written by the same build as this file:",
     f"- {SITE}/api/daily.json — latest official US total, daily changes, and debt-limit fields",
@@ -1255,17 +1262,6 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "## Key pages",
     f"- / : US national debt clock. Official total {usd2(OFF_V)} as of {fdate(OFF_D)} (Treasury, Debt to the Penny). The live projection is re-based every business day.",
     "- /index.html : Same file as /. GitHub Pages cannot send an HTTP 301 for one of those URLs without the other. The canonical URL is /. A script replaces /index.html in the path only when the request actually ends in that filename.",
-    f"- /facts/ : Headline figures with the official record date and source for each number. Machine-readable feed: {SITE}/api/daily.json",
-    "- /how-much-is-the-national-debt/ : Plain answer and a breakdown of the official total, public vs intragovernmental debt, and the statutory limit.",
-    "- /debt-limit/ : Debt ceiling and X-date. Statutory limit, debt subject to the limit, and headroom are the daily.json figures, with the Daily Treasury Statement date. Extraordinary measures follow that feed's label and are not stated when the feed has none.",
-    f"- /national-debt-per-person/ : Official total divided by the Census Vintage 2025 population ({usd2(PP_OFF)} per person).",
-    "- /your-share/ : One equal share of the official total: Treasury's close divided by the official Census population. No calculator. The population is not projected.",
-    "- /national-debt-by-year/ : Treasury fiscal-year-end totals and OMB debt-to-GDP ratios, FY1940 to the latest year.",
-    "- /41-trillion/ : Live countdown to the next trillion, using the homepage clock's Debt to the Penny base and per-second rate, plus each trillion crossing in that daily series.",
-    "- /press/ : Press kit for the $41 trillion crossing. Exact projected time from the homepage 90-day pace, 12-month and 3-year comparisons, and the countdown embed.",
-    "- /when-will-debt-hit-41-trillion/ : Redirects to /41-trillion/. GitHub Pages serves this as an HTML refresh with a canonical link, not an HTTP 301.",
-    "- /national-debt-by-president/ : Debt at the start and end of each term. Debt to the Penny on or before the date from 1993; Historical Debt Outstanding annual records before that.",
-    "- /interest-on-the-national-debt/ : Cash interest paid this fiscal year, MTS net interest by fiscal year, and Treasury's interest-expense dataset by fiscal year.",
     "- /world/ : World Debt Clock. General government gross debt for every IMF economy. A national or Eurostat or QPSD stock is used only when it is general government gross debt; otherwise the row is the IMF World Economic Outlook estimate. Narrower official series are labeled and not added.",
     "- /world-government-debt/ : Redirects to /world/. GitHub Pages serves this as an HTML refresh with a canonical link and noindex, not an HTTP 301.",
     "- /global-debt-clock/ : Redirects to /world/ the same way.",
@@ -1280,16 +1276,8 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
     "- /terms/ : Terms of use. The site is information only, operated by Hypergame LLC, a Texas limited liability company.",
     "- /contact/ : Email hello@everydebtclock.com.",
-    "- /advertise/ : Sponsorship on the US clock and the national-debt-by-year page.",
-    "- /data/ : Free CSV and JSON of US debt. us-debt-daily is every Debt to the Penny close since 1993-04-01. us-debt-annual is Historical Debt Outstanding since 1790. Citation: Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny.",
-    "- /reports/ : Monthly U.S. debt reports from Debt to the Penny. Each completed month states the debt added, the average per calendar day, interest per day when Treasury's interest-expense series has that month, and a labelled projection for the next trillion.",
     "- /embed/ : Free debt clock widget. Paste-in clocks for the US, every state and Washington, DC, every country, and the world. Each one links back to its full page.",
     "",
-] + debt_by_year_build.llms_lines(R) + presidents_build.llms_lines(R) + [
-    "## Comparisons",
-    "- /states/debt-per-person/ : Census state and local debt divided by Census Vintage 2025 population, for every state and the District of Columbia. The debt date and the population date are both named.",
-    "",
-] + [
     "## Data",
     "US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Statement Table III-C for debt subject to the limit) and Census Bureau population estimates. State, country and wealth pages name their own official sources. Every projected figure is labelled as a projection.",
     "",
@@ -1298,7 +1286,6 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     f"- {SITE}/data/us-debt-daily.json — the same daily series",
     f"- {SITE}/data/us-debt-annual.csv — Historical Debt Outstanding, fiscal years from 1790",
     f"- {SITE}/data/us-debt-annual.json — the same annual series",
-    f"- {SITE}/data/ — CSV downloads (debt by year, by president, per person, interest, states, countries) and chart images",
     f"- {SITE}/api/daily.json — latest official US total and daily changes",
     f"- {SITE}/openapi.json — OpenAPI 3 description of the JSON feeds. Free, no API key. Attribution: Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny.",
     f"- {SITE}/.well-known/ai-plugin.json — static plugin manifest pointing at that OpenAPI file",
@@ -1323,6 +1310,7 @@ if os.path.exists(_idx_key_path):
 # ---------------------------------------------------------------- embeddable clocks (after pages exist; patches the US, state, DC, country and world pages)
 import embed_build
 embed_build.apply(R, SITE, with_analytics, require_pages=True, now=NOW, world=WORLD)
+retired_pages.write_embed_redirects(R, SITE)
 
 # ---------------------------------------------------------------- asset versions: ?v=<content hash> on every first-party CSS/JS reference
 # so a deploy that changes style.css / app.js / core.js is picked up at once instead of after the 4-hour browser/CDN cache.
@@ -1353,9 +1341,7 @@ import state_facts
 state_facts.assert_state_pages_differ(R)
 import state_federal
 state_federal.check(R)
-debt_by_year_build.check(R, SITE)
-presidents_build.check(R, SITE)
-state_per_person_build.check(R, SITE)
+retired_pages.check(R, SITE)
 
 # ---------------------------------------------------------------- standalone (read index.html back so the embed control is in the offline copy)
 css, js = open(f"{R}/style.css").read(), open(f"{R}/app.js").read()
@@ -1467,8 +1453,7 @@ def check_quotable():
         if "ai-train" in block:
             raise SystemExit(f"robots.txt {b} group sets ai-train; that signal stays unset")
     llms = open(f"{R}/llms.txt").read()
-    for bit in ("## Answers", "/world/", "/national-debt-by-year/", "/41-trillion/", "/national-debt-by-president/",
-                "/national-debt-per-person/", "/interest-on-the-national-debt/", "/data/", "Debt to the Penny",
+    for bit in ("## Answers", "/world/", "/states/", "/countries/", "Debt to the Penny",
                 "/api/daily.json", "/api/places.json", "/data/us-state-debt.csv",
                 "State-government-only debt", "State + local debt", "GS00LOCALFIN"):
         if bit not in llms:
@@ -1476,16 +1461,7 @@ def check_quotable():
     pages = {
         f"{R}/index.html": "homepage",
         f"{R}/world/index.html": "world",
-        f"{R}/national-debt-by-year/index.html": "national debt by year",
-        f"{R}/41-trillion/index.html": "41 trillion",
-        f"{R}/national-debt-by-president/index.html": "debt by president",
-        f"{R}/national-debt-per-person/index.html": "per person",
-        f"{R}/interest-on-the-national-debt/index.html": "interest",
-        f"{R}/debt-limit/index.html": "debt limit",
     }
-    for sample in ("states/california/debt-by-year/index.html", "countries/japan/debt-by-year/index.html"):
-        if os.path.exists(f"{R}/{sample}"):
-            pages[f"{R}/{sample}"] = sample
     for path, name in pages.items():
         if not os.path.exists(path):
             raise SystemExit(f"{name}: page was not built")
@@ -1511,16 +1487,13 @@ def check_quotable():
     if usd2(PP_OFF) not in debt_page:
         raise SystemExit("t/debt_total.html is missing the official per-person figure")
     official_pp = usd2(PP_OFF)
-    person = open(f"{R}/national-debt-per-person/index.html").read()
-    facts = open(f"{R}/facts/index.html").read()
-    for label, blob in (("homepage", home), ("per person", person), ("facts", facts), ("llms.txt", llms)):
+    for label, blob in (("homepage", home), ("llms.txt", llms)):
         if official_pp not in blob:
             raise SystemExit(f"{label} is missing the official per-person figure {official_pp}")
     proj_pp = usd2(val("debt_total") / val("population")) if val("debt_total") and val("population") else None
     if proj_pp and proj_pp != official_pp:
-        for label, blob in (("homepage FAQ", home.split('id="faq"', 1)[-1].split("</section>", 1)[0]),
-                            ("per-person answer", person.split("<h1", 1)[-1].split("</h1>", 1)[0]),
-                            ("facts", facts), ("llms.txt", llms)):
+        faq_blob = home.split('id="faq"', 1)[-1].split("</section>", 1)[0]
+        for label, blob in (("homepage FAQ", faq_blob), ("llms.txt", llms)):
             if proj_pp in blob:
                 raise SystemExit(f"{label} quotes the live per-person projection {proj_pp}")
     world_page = open(f"{R}/world/index.html").read()
@@ -1615,7 +1588,6 @@ _h1_spec.loader.exec_module(_h1_mod)
 _h1_mod.check(R)
 _quote_pages = [
     ("index.html", "home"),
-    ("national-debt-by-year/index.html", "national debt by year"),
     ("world/index.html", "world"),
     ("states/index.html", "states"),
     ("states/california/index.html", "California"),
@@ -1627,9 +1599,6 @@ _quote_pages = [
     ("countries/india/index.html", "India"),
     ("countries/united-kingdom/index.html", "United Kingdom"),
     ("countries/france/index.html", "France"),
-    ("data/index.html", "data"),
-    ("reports/index.html", "reports"),
-    ("reports/2026-10/index.html", "October 2026"),
 ]
 for rel, name in _quote_pages:
     path = os.path.join(R, rel)
