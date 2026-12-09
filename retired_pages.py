@@ -5,7 +5,6 @@ legal pages, /methodology/, /embed/ clock widgets, /api/.
 /wealth/ is left to another change.
 """
 import os
-import re
 
 import site_redirect as sr
 
@@ -27,25 +26,6 @@ HOME_FOLDERS = (
 )
 
 
-def _slug(name):
-    s = name.lower().replace(".", "")
-    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
-
-
-def president_slugs():
-    import sys
-    root = os.path.dirname(os.path.abspath(__file__))
-    sys.path.insert(0, os.path.join(root, "pipeline"))
-    import series
-    seen = []
-    for name, _n, _start, _end in series.TERMS:
-        s = _slug(name)
-        if s not in seen:
-            seen.append(s)
-    series._chain_ok()
-    return seen
-
-
 def write_all(R, site):
     home = site.rstrip("/") + "/"
     for folder in HOME_FOLDERS:
@@ -53,9 +33,6 @@ def write_all(R, site):
                           blurb="This page moved to the US debt clock.")
     sr.write_redirect(R, "your-share.html", home, "/", title="Moved | Every Debt Clock",
                       blurb="This page moved to the US debt clock.")
-    for slug in president_slugs():
-        sr.write_redirect(R, f"national-debt-by-president/{slug}", home, "/",
-                          blurb="This page moved to the US debt clock.")
     pres = os.path.join(R, "national-debt-by-president")
     if os.path.isdir(pres):
         for name in os.listdir(pres):

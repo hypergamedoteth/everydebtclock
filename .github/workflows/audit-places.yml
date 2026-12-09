@@ -1,7 +1,7 @@
 name: Audit state pages against official sources
 
 # Read-only weekly self-audit. Re-downloads the Census tables and population file that every /states/ page cites and compares each stored figure.
-# The long-tail step re-checks debt-by-year pages, IMF country series, president pages, and debt per person by state against the same sources.
+# The long-tail step re-checks state clocks, IMF series, president records, and debt per person on each state clock. Debt-by-year, president, and per-person ranking URLs are refresh stubs.
 # Never commits, builds a deploy artifact or touches the live site. A red run (GitHub emails the owner) means DRIFT in a published figure,
 # a failed internal check, or a newer Census survey year than the pages use. Mondays 12:00 UTC = 7:00 AM CDT / 6:00 AM CST.
 on:
