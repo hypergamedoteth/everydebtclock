@@ -151,7 +151,7 @@ def require_redirect(root, rel, canonical, refresh):
         fail(f"{rel} canonical is not {canonical}")
     if "noindex" not in text:
         fail(f"{rel} is missing noindex")
-    if f"url={refresh}" not in text:
+    if f'content="0; url={refresh}"' not in text and f"content='0; url={refresh}'" not in text:
         fail(f"{rel} does not refresh to {refresh}")
 
 
@@ -333,6 +333,48 @@ def check_legacy(root):
     page404 = open(os.path.join(root, "404.html"), encoding="utf-8").read()
     if 'name="robots" content="noindex"' not in page404:
         fail("404.html lost its noindex")
+    check_wealth_retired(root)
+
+
+def _page_for_url(root, url_path):
+    return target_file(root, url_path.strip("/"))
+
+
+def check_wealth_retired(root):
+    """Every old /wealth/ URL refreshes to a real clock page. The JSON feed stays."""
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root_dir not in sys.path:
+        sys.path.insert(0, root_dir)
+    import wealth_build
+    targets = wealth_build.redirect_map(root_dir)
+    missing = wealth_build.historical_paths(root_dir) - set(targets)
+    if missing:
+        fail("wealth redirect map is missing historical URLs: " + ", ".join(sorted(missing)[:8]))
+    site = "https://everydebtclock.com"
+    for path, refresh in sorted(targets.items()):
+        rel = "wealth/index.html" if path == "/wealth/" else "wealth/" + path.strip("/").split("/", 1)[1] + "/index.html"
+        require_redirect(root, rel, site + refresh, refresh)
+        text = open(os.path.join(root, rel), encoding="utf-8").read()
+        if f'location.replace("{refresh}"' not in text:
+            fail(f"{rel} does not replace location with {refresh}")
+        dest = _page_for_url(root, refresh)
+        if dest is None:
+            fail(f"{path} redirects to {refresh}, which is not a page under {root}")
+        dest_head = open(dest, encoding="utf-8", errors="replace").read(1800)
+        if 'http-equiv="refresh"' in dest_head and "noindex" in dest_head:
+            fail(f"{path} redirects to another redirect ({refresh})")
+    sm = open(os.path.join(root, "sitemap.xml"), encoding="utf-8").read()
+    if "/wealth" in sm:
+        fail("sitemap still lists a /wealth URL")
+    feed_path = os.path.join(root, "api", "wealth.json")
+    if not os.path.isfile(feed_path):
+        fail("api/wealth.json is missing")
+    feed = json.load(open(feed_path, encoding="utf-8"))
+    if not feed.get("funds") or not feed.get("comparisons"):
+        fail("api/wealth.json lost funds or comparisons")
+    search = os.path.join(root, "api", "search.json")
+    if os.path.isfile(search) and "wealth/" in open(search, encoding="utf-8").read():
+        fail("api/search.json still lists a wealth URL")
 
 
 def _walk_files(root):

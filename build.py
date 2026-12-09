@@ -1223,7 +1223,7 @@ def _lastmod(url):
 urls = [row for row in urls if "/t/" not in row[0]]
 _sitemap_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     "".join(f"<url><loc>{u}</loc><lastmod>{_lastmod(u)}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>\n" for u, p, c in urls) + "</urlset>\n")
-for _banned in ("/t/", "/texas/", "/uk/", "/world-government-debt/", "/global-debt-clock/", "/countries/united-states/"):
+for _banned in ("/t/", "/texas/", "/uk/", "/world-government-debt/", "/global-debt-clock/", "/countries/united-states/", "/wealth/"):
     if f"{SITE}{_banned}" in _sitemap_xml:
         raise SystemExit(f"sitemap lists {_banned}")
 open(f"{R}/sitemap.xml", "w").write(_sitemap_xml)
@@ -1245,7 +1245,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "# Every Debt Clock",
     f"{SITE}/",
     "",
-    f"Live US, state, country and wealth-fund clocks built from official figures. The US national debt was {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)} (Treasury, Debt to the Penny).",
+    f"Live US, state and country debt clocks built from official figures. The US national debt was {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)} (Treasury, Debt to the Penny).",
     "",
     "US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file is regenerated on each refresh.",
     "",
@@ -1276,7 +1276,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "- /uk/ : Redirects to /countries/united-kingdom/ the same way.",
     "- /countries/ : National debt clocks by country. Economies with an official source keep that source; the rest are IMF World Economic Outlook estimates.",
     "- /states/ : State and local debt clocks for every US state and Washington, DC, from official Census figures.",
-    "- /wealth/ : Sovereign wealth funds ranked by assets and assets per citizen. Comparisons, when shown, are individuals, families, or religious institutions. They are marked and are not ranked or counted.",
+    "- /wealth/ : Redirects to /world/. Each /wealth/<slug>/ redirects to that fund's country or state clock (the US clock at / when the owner is the United States). GitHub Pages serves these as an HTML refresh with a canonical link and noindex, not an HTTP 301.",
     "- /methodology/ : Sources, how the live ticker is calculated, and how it is checked against Treasury.",
     "- /about/ : Who runs the site (Hypergame LLC), the main data sources, and the update schedule.",
     "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
@@ -1285,7 +1285,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "- /embed/ : Free debt clock widget. Paste-in clocks for the US, every state and Washington, DC, every country, and the world. Each one links back to its full page.",
     "",
     "## Data",
-    "US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Statement Table III-C for debt subject to the limit) and Census Bureau population estimates. State, country and wealth pages name their own official sources. Every projected figure is labelled as a projection.",
+    "US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Statement Table III-C for debt subject to the limit) and Census Bureau population estimates. State and country pages name their own official sources. Every projected figure is labelled as a projection.",
     "",
     "## Machine-readable",
     f"- {SITE}/data/us-debt-daily.csv — every Debt to the Penny close since 1993-04-01",
@@ -1299,7 +1299,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     f"- {SITE}/api/places.json — state and country clocks",
     f"- {SITE}/api/world.json — best-source world total, with source tier and as-of date for each economy",
     f"- {SITE}/api/world_government_debt.json — IMF general-government estimate",
-    f"- {SITE}/api/wealth.json — wealth-fund ranking",
+    f"- {SITE}/api/wealth.json — wealth-fund ranking. The /wealth/ pages redirect to the owning clock; this feed is unchanged.",
     f"- {SITE}/sitemap.xml",
     f"- {SITE}/llms.txt",
     "",

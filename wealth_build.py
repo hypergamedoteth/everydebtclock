@@ -1,7 +1,7 @@
 """Wealth tab: the opposite of the debt clocks. /wealth/ ranks sovereign wealth funds by assets; /wealth/<slug>/ is one page per fund.
 Source data is committed in wealth_src/funds.json (every figure carries its source, date and basis). Nothing here ticks: the figures are the funds' own
 latest disclosures, or a labelled third-party estimate where the fund publishes no total. Built by build.py after the place pages."""
-import json, os, html
+import json, os, html, shutil
 import places_build as pb
 import explore as ex
 
@@ -50,12 +50,11 @@ def load():
     return d, funds
 
 def prep(places):
-    """Called before the place pages are built, so country pages and the search index can link to the fund pages."""
+    """Load the funds for /api/wealth.json. The Wealth nav stays off; /wealth/ is only redirects."""
     d, funds = load()
-    live = {p["slug"] for p in places}
-    ex.WEALTH = [dict(name=f["nick"], slug=f["slug"], place_slug=f.get("place_slug") if f.get("place_slug") in live else None, country=f["country"], short=f["short"], name_long=f["name"]) for f in funds]
-    ex.WEALTH_COMPARE = [dict(name=f"{f['nick']} (not a sovereign fund)", slug=f["slug"], a=(f.get("search") or f"{f['name']} {f['short']} comparison not a sovereign wealth fund").lower()) for f in d.get("comparisons") or []]
-    pb.WEALTH = bool(funds)
+    ex.WEALTH = []
+    ex.WEALTH_COMPARE = []
+    pb.WEALTH = False
     return d, funds
 
 def place_among(c, funds):
@@ -486,13 +485,132 @@ def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
     open(f"{R}/wealth/index.html", "w").write(with_analytics(page))
     return url
 
+REDIRECT_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moved | Every Debt Clock</title>
+<link rel="canonical" href="{canon}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={refresh}">
+<script>location.replace("{refresh}" + location.hash)</script></head>
+<body><p>This page moved to <a href="{refresh}">{label}</a>.</p></body></html>
+"""
+INDEX_TARGET = "/world/"
+
+def historical_paths(R):
+    """Every /wealth/ URL this site has published, including older sitemap entries."""
+    paths = {"/wealth/"}
+    fp = os.path.join(R, "pipeline", "first_publish.json")
+    if os.path.exists(fp):
+        for path in json.load(open(fp, encoding="utf-8")):
+            if path == "/wealth/" or (isinstance(path, str) and path.startswith("/wealth/") and path.count("/") == 3):
+                paths.add(path if path.endswith("/") else path + "/")
+    d, funds = load()
+    for entry in list(funds) + list(d.get("comparisons") or []):
+        paths.add(f"/wealth/{entry['slug']}/")
+    return paths
+
+def _owner_indexes(R):
+    places = pb.load(R)
+    by_slug = {p["slug"]: p for p in places}
+    by_name = {}
+    by_iso = {}
+    for p in places:
+        by_name.setdefault(p["name"].casefold(), p)
+        if p.get("iso3"):
+            by_iso.setdefault(p["iso3"], p)
+    weo_by_iso, weo_by_name = {}, {}
+    weo_path = os.path.join(R, "data", "world_weo_debt.json")
+    if os.path.exists(weo_path):
+        for e in json.load(open(weo_path, encoding="utf-8")).get("economies") or []:
+            slug = e.get("slug")
+            if not slug:
+                continue
+            if e.get("iso3"):
+                weo_by_iso.setdefault(e["iso3"], slug)
+            if e.get("name"):
+                weo_by_name.setdefault(e["name"].casefold(), slug)
+    return by_slug, by_name, by_iso, weo_by_iso, weo_by_name
+
+def _place_path(p):
+    sec = "states" if p["kind"] == "state" else "countries"
+    return f"/{sec}/{p['slug']}/"
+
+def owner_path(entry, indexes):
+    """Clock for this fund. The United States clock is /. Holy See has no clock, so /world/."""
+    by_slug, by_name, by_iso, weo_by_iso, weo_by_name = indexes
+    ps = entry.get("place_slug")
+    if ps and ps in by_slug:
+        return _place_path(by_slug[ps])
+    name = (entry.get("country") or "").casefold()
+    iso = entry.get("iso3")
+    if name in ("united states", "usa", "us") or (iso == "USA" and not ps):
+        return "/"
+    if iso and iso != "USA" and iso in by_iso:
+        return _place_path(by_iso[iso])
+    if iso and iso != "USA" and iso in weo_by_iso:
+        return f"/countries/{weo_by_iso[iso]}/"
+    if name in by_name:
+        return _place_path(by_name[name])
+    if name in weo_by_name:
+        return f"/countries/{weo_by_name[name]}/"
+    if name in ("holy see", "vatican", "vatican city"):
+        return "/world/"
+    raise SystemExit(f"wealth: no clock page for {entry.get('slug')} ({entry.get('country')}, {iso})")
+
+def redirect_map(R):
+    """Old /wealth/ path -> clock path. The index goes to /world/."""
+    d, funds = load()
+    indexes = _owner_indexes(R)
+    out = {"/wealth/": INDEX_TARGET}
+    known = {}
+    for entry in list(funds) + list(d.get("comparisons") or []):
+        out[f"/wealth/{entry['slug']}/"] = owner_path(entry, indexes)
+        known[entry["slug"]] = out[f"/wealth/{entry['slug']}/"]
+    for path in historical_paths(R):
+        if path in out:
+            continue
+        slug = path.strip("/").split("/", 1)[1]
+        out[path] = known.get(slug, INDEX_TARGET)
+    return out
+
+def _redirect_html(SITE, refresh):
+    canon = f"{SITE.rstrip('/')}{refresh}"
+    label = "the world debt clock" if refresh == "/world/" else ("the US national debt clock" if refresh == "/" else "its debt clock")
+    return REDIRECT_PAGE.format(canon=canon, refresh=refresh, label=label)
+
+def write_redirects(R, SITE):
+    """Replace the wealth HTML with noindex refreshes. Does not write /api/wealth.json."""
+    targets = redirect_map(R)
+    root = f"{R}/wealth"
+    os.makedirs(root, exist_ok=True)
+    keep = {path.strip("/").split("/", 1)[1] for path in targets if path != "/wealth/"}
+    for name in list(os.listdir(root)):
+        path = os.path.join(root, name)
+        if name == "index.html":
+            continue
+        if os.path.isdir(path) and name not in keep:
+            shutil.rmtree(path)
+        elif os.path.isfile(path):
+            os.remove(path)
+    open(f"{root}/index.html", "w").write(_redirect_html(SITE, targets["/wealth/"]))
+    for path, refresh in sorted(targets.items()):
+        if path == "/wealth/":
+            continue
+        slug = path.strip("/").split("/", 1)[1]
+        folder = f"{root}/{slug}"
+        os.makedirs(folder, exist_ok=True)
+        for name in os.listdir(folder):
+            if name == "index.html":
+                continue
+            extra = os.path.join(folder, name)
+            shutil.rmtree(extra) if os.path.isdir(extra) else os.remove(extra)
+        open(f"{folder}/index.html", "w").write(_redirect_html(SITE, refresh))
+    ogdir = os.path.join(R, "og", "wealth")
+    if os.path.isdir(ogdir):
+        shutil.rmtree(ogdir)
+    print(f"wealth: {len(targets)} redirect stubs; index -> {targets['/wealth/']}")
+    return targets
+
 def build(R, SITE, with_analytics, og, places, d, funds):
-    live = {p["slug"]: p for p in places}
+    write_redirects(R, SITE)
     comps = annotate(funds, d.get("comparisons") or [])
-    place_urls = {f["slug"]: f"{ex.SEC[live[f['place_slug']]['kind']]}/{f['place_slug']}/" for f in funds if f.get("place_slug") in live}
-    urls = [hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls)]
-    for f in funds: urls.append(fund_page(R, SITE, with_analytics, og, places, f, funds, place_urls.get(f["slug"])))
-    for c in comps: urls.append(fund_page(R, SITE, with_analytics, og, places, c, funds, None))
     os.makedirs(f"{R}/api", exist_ok=True)
     doc = {"_doc": "Sovereign wealth funds ranked by the USD assets shown (rank_by_assets); rank_global_swf is Global SWF's own rank. basis: official | official_converted | estimate. Per-citizen = assets ÷ population (see population source). Figures do not tick.",
            "ranking_source": d["ranking"], "funds": [{"slug": f["slug"], "name": f["name"], "country": f["country"], "rank_by_assets": f["rank"], "rank_global_swf": f["swf_rank"], "assets_usd": round(f["usd"]), "assets_basis": f["assets"]["basis"],
@@ -508,4 +626,4 @@ def build(R, SITE, with_analytics, og, places, d, funds):
             "population": None, "assets_per_person_usd": None, "disclosure": c["quality"], "url": f"{SITE}/{c['url']}",
             **({"detail": c["detail"]} if c.get("detail") else {})} for c in comps]
     json.dump(doc, open(f"{R}/api/wealth.json", "w"), indent=1, ensure_ascii=False)
-    return urls
+    return []
