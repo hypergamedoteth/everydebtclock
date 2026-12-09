@@ -276,14 +276,7 @@ def collect(R, off_d, world=None, today=None):
     _put(out, "/world-government-debt/", world_date)
     _put(out, "/global-debt-clock/", world_date)
 
-    import wealth_build
-    _d, funds = wealth_build.prep(places) if places else (None, [])
-    fund_dates = []
-    for f in list(funds or []) + list(getattr(wealth_build, "COMPARISONS", []) or []):
-        d = parse((f.get("assets") or {}).get("as_of"), today)
-        fund_dates.append(d)
-        _put(out, "/" + f["url"], d)
-    _put(out, "/wealth/", _max(fund_dates))
+    # /wealth/ and /wealth/<slug>/ are noindex refreshes. They are not in the sitemap.
 
     data_dir = os.path.join(R, "data")
     csv_dates = {}
@@ -444,7 +437,7 @@ def collect_checked(R, dates, today=None):
     weo = _stamp_day(os.path.join(R, "data", "world_weo_debt.json"), today, "fetched")
     qpsd = _stamp_day(os.path.join(R, "data", "world_qpsd.json"), today, "fetched")
     census = _stamp_day(os.path.join(R, "data", "debt_by_year.json"), today, "fetched")
-    place_checks, wealth = _source_checks(R, today)
+    place_checks, _wealth = _source_checks(R, today)
     places = places_build.load(R)
     by_slug = {p["slug"]: p for p in places}
 
@@ -500,9 +493,6 @@ def collect_checked(R, dates, today=None):
 
     for path in ("/world/", "/world-government-debt/", "/global-debt-clock/"):
         _put(out, path, weo or qpsd)
-    for path in dates:
-        if path == "/wealth/" or path.startswith("/wealth/"):
-            _put(out, path, wealth)
 
     treasury_paths = {
         "/", "/how-much-is-the-national-debt/", "/national-debt-per-person/", "/your-share/",

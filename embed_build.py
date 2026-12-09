@@ -529,8 +529,7 @@ def _directory(R, site, clocks, analytics_fn):
     listed = open(sm).read() if os.path.exists(sm) else ""
     if os.path.exists(os.path.join(R, "world", "index.html")) or "/world/" in listed:
         places_build.WORLD = True
-    if os.path.exists(os.path.join(R, "wealth", "index.html")) or "/wealth/" in listed:
-        places_build.WEALTH = True
+    places_build.WEALTH = False
     places = places_build.load(R)
     ver = hashlib.sha1(open(os.path.join(R, "style.css"), "rb").read()).hexdigest()[:10]
     order = ("United States", "World", "States", "Countries")
@@ -756,6 +755,9 @@ def _check(R, site, clocks, now, require_pages, milestones):
                 raise RuntimeError(f"{hub} is missing")
             continue
         text = open(path).read()
+        head = text[:1800]
+        if 'http-equiv="refresh"' in head and "noindex" in head:
+            continue
         if f'href="{href}"' not in text:
             raise RuntimeError(f"{hub} footer is missing the embed link")
     for hub in ("states/index.html", "countries/index.html", "wealth/index.html"):

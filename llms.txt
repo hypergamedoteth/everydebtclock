@@ -1,7 +1,7 @@
 # Every Debt Clock
 https://everydebtclock.com/
 
-Live US, state, country and wealth-fund clocks built from official figures. The US national debt was $40,826,839,250,853.76 ($40.83 trillion) as of Dec 7, 2026 (Treasury, Debt to the Penny).
+Live US, state and country debt clocks built from official figures. The US national debt was $40,826,839,250,853.76 ($40.83 trillion) as of Dec 7, 2026 (Treasury, Debt to the Penny).
 
 US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file is regenerated on each refresh.
 
@@ -30,7 +30,7 @@ These sentences are computed at build time from the same official figures as the
 - /uk/ : Redirects to /countries/united-kingdom/ the same way.
 - /countries/ : National debt clocks by country. Economies with an official source keep that source; the rest are IMF World Economic Outlook estimates.
 - /states/ : State and local debt clocks for every US state and Washington, DC, from official Census figures.
-- /wealth/ : Sovereign wealth funds ranked by assets and assets per citizen. Comparisons, when shown, are individuals, families, or religious institutions. They are marked and are not ranked or counted.
+- /wealth/ : Redirects to /world/. Each /wealth/<slug>/ redirects to that fund's country or state clock (the US clock at / when the owner is the United States). GitHub Pages serves these as an HTML refresh with a canonical link and noindex, not an HTTP 301.
 - /methodology/ : Sources, how the live ticker is calculated, and how it is checked against Treasury.
 - /about/ : Who runs the site (Hypergame LLC), the main data sources, and the update schedule.
 - /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.
@@ -39,7 +39,7 @@ These sentences are computed at build time from the same official figures as the
 - /embed/ : Free debt clock widget. Paste-in clocks for the US, every state and Washington, DC, every country, and the world. Each one links back to its full page.
 
 ## Data
-US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Statement Table III-C for debt subject to the limit) and Census Bureau population estimates. State, country and wealth pages name their own official sources. Every projected figure is labelled as a projection.
+US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Statement Table III-C for debt subject to the limit) and Census Bureau population estimates. State and country pages name their own official sources. Every projected figure is labelled as a projection.
 
 ## Machine-readable
 - https://everydebtclock.com/data/us-debt-daily.csv — every Debt to the Penny close since 1993-04-01
@@ -53,6 +53,6 @@ US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Sta
 - https://everydebtclock.com/api/places.json — state and country clocks
 - https://everydebtclock.com/api/world.json — best-source world total, with source tier and as-of date for each economy
 - https://everydebtclock.com/api/world_government_debt.json — IMF general-government estimate
-- https://everydebtclock.com/api/wealth.json — wealth-fund ranking
+- https://everydebtclock.com/api/wealth.json — wealth-fund ranking. The /wealth/ pages redirect to the owning clock; this feed is unchanged.
 - https://everydebtclock.com/sitemap.xml
 - https://everydebtclock.com/llms.txt
