@@ -278,6 +278,19 @@ def _country_faqs(name, now_s, d26_s, ratio, d25_s):
          "The end-2025 and end-2026 stocks are both in current US dollars, so the change includes exchange-rate effects as well as borrowing."),
     ]
 
+def _pp_under_clock(profile):
+    """The per-person figure the page already computes (2026 IMF stock ÷ LP population), placed under the clock."""
+    pop, year = cp._pop(profile)
+    debt = profile.get("debt_2026")
+    if not pop or not debt:
+        return ""
+    year_bit = "2026" if year == profile.get("estimate_year") else str(year)
+    return (f'<div class="ppbig"><span class="l">Per person</span>'
+            f'<span class="num" id="pp-person">{cp.per_person(debt, pop)}</span>'
+            f'<span class="note">2026 estimate ÷ {pop:,} people, IMF population (LP) for {year_bit}. '
+            f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span></div>')
+
+
 def _fund_section(name, iso, profile):
     """Fixed fund disclosures under the debt sections. Empty when this economy has none."""
     import fund_data
@@ -347,6 +360,7 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate:.12g}" data-t="{u["t0"]:.0f}" data-coarse="1">'
             f'<div class="k">As of {E(u["as_of"])}</div>'
             f'<div class="big num" id="hv">{_money0(u["usd"])}</div>'
+            f'{_pp_under_clock(profile)}'
             f'{hero_sub}'
             f'<div class="trio"><div><span class="l">QPSD stock · {E(u["as_of"])}</span><span class="num">{_money0(u["usd"])}</span></div>'
             f'<div><span class="l">Debt / GDP, IMF 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div>'
@@ -448,6 +462,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-coarse="1">'
             f'<div class="k">As of Dec 31, 2025 · IMF end-2025 stock</div>'
             f'<div class="big num" id="hv">{_money0(e["debt_2025_usd"])}</div>'
+            f'{_pp_under_clock(profile)}'
             f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_money0(projected)}</span> '
             f'<span class="note">{E(clock_note)}</span> '
             f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>'
