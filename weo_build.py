@@ -278,6 +278,25 @@ def _country_faqs(name, now_s, d26_s, ratio, d25_s):
          "The end-2025 and end-2026 stocks are both in current US dollars, so the change includes exchange-rate effects as well as borrowing."),
     ]
 
+def _fund_section(name, iso, profile):
+    """Fixed fund disclosures under the debt sections. Empty when this economy has none."""
+    import fund_data
+    funds = fund_data.for_iso(iso)
+    if not funds:
+        return ""
+    pop = profile.get("population")
+    place = {
+        "name": name,
+        "demonym": "person",
+        "population": {
+            "value": pop,
+            "as_of": str(profile.get("population_year") or ""),
+            "source_name": "IMF World Economic Outlook population (LP)",
+        } if pop else {},
+    }
+    return fund_data.block(place, funds)
+
+
 def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, u, profile, us_profile):
     """Country URL kept. The clock uses the QPSD stock instead of the IMF interpolation."""
     name, slug = e["name"], e["slug"]
@@ -373,7 +392,7 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     if e.get("noindex"):
         head = head.replace("</head>", '<meta name="robots" content="noindex"></head>', 1)
     head = head.replace("<body>", '<body class="srclead">', 1)
-    page = (head + '<main id="app">' + hero + intro + series + path + compare + meth + faq_html + '</main>' + header + ex.search_box("../../")
+    page = (head + '<main id="app">' + hero + intro + series + path + compare + meth + faq_html + _fund_section(name, e["iso3"], profile) + '</main>' + header + ex.search_box("../../")
             + _related(pool, gdp, cur) + links
             + '<footer class="site-foot">Every Debt Clock · harmonized source, ' + ('shown fixed' if fixed else 'projection labelled') + ' · <a href="../../methodology/">Methodology</a> · <a href="../../privacy/">Privacy</a> · Independent site, not affiliated with any government. Not financial advice.</footer>'
             + TICK + "</body></html>")
@@ -481,7 +500,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     if e.get("noindex"):
         head = head.replace("</head>", '<meta name="robots" content="noindex"></head>', 1)
     head = head.replace("<body>", '<body class="srclead">', 1)
-    page = (head + '<main id="app">' + hero + intro + path + compare + meth + faq_html + '</main>' + header + ex.search_box("../../")
+    page = (head + '<main id="app">' + hero + intro + path + compare + meth + faq_html + _fund_section(name, e["iso3"], profile) + '</main>' + header + ex.search_box("../../")
             + _related(pool, gdp, cur) + links
             + '<footer class="site-foot">Every Debt Clock · IMF estimate, interpolation labelled · <a href="../../methodology/">Methodology</a> · <a href="../../privacy/">Privacy</a> · Independent site, not affiliated with any government. Not financial advice.</footer>'
             + TICK + "</body></html>")
@@ -626,16 +645,10 @@ def build(R, SITE, with_analytics, og, stamp, now, places):
     for e in economies:
         if e["clock"] != "weo":
             continue
-        why = cp.usefulness(profiles[e["iso3"]])
-        if why:
-            e["noindex"] = True
-            e["noindex_reason"] = "; ".join(why)
-        else:
-            e["noindex"] = False
+        e["noindex"] = False
         if e["iso3"] in upgrades:
             e["qpsd"] = True
-    thin = [e for e in economies if e.get("noindex_reason")]
-    print("weo noindex:", ", ".join(f"{e['slug']} ({e['noindex_reason']})" for e in thin) or "none")
+    print("country noindex: none")
     print("qpsd upgrades:", ", ".join(sorted(u["slug"] for u in upgrades.values())) or "none")
     if any(not e.get("rate_usd_per_sec") for e in economies):
         raise SystemExit("weo: an economy has a zero ticker rate")

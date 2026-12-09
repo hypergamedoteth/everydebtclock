@@ -236,7 +236,7 @@ add("households", label="US households", group="people", kind="count", base=HOUS
     calc={"type": "fixed", "base_src": ["2025", HOUSEHOLDS, HH_URL]})
 add("tax_returns", label="Individual income tax returns filed", group="people", kind="count", base=TAX_RETURNS, rate=0, t0=NOW, as_of="FY2025",
     source=IRS_URL, source_name="IRS Data Book FY2025, Table 1-2",
-    method=("162,754,810 individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). Used as the 'per tax return filed' denominator. "
+    method=("162,754,810 individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). "
             "It counts returns, not people: a joint return counts once, and returns with zero tax liability are included."), fixed=True,
     calc={"type": "fixed", "base_src": ["FY2025", TAX_RETURNS, IRS_URL]})
 

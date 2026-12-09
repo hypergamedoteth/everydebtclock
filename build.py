@@ -200,13 +200,13 @@ for f in os.listdir(f"{R}/og"):   # drop share images for tickers that no longer
     if f.endswith(".png") and f[:-4] != "home" and (f[:-4] not in ALL or f[:-4] in HIST): os.remove(f"{R}/og/{f}")
 home_debt = val("debt_total")
 og(f"{R}/og/home.png", "US national debt · ticking live", fmt({"kind": "usd"}, home_debt),
-   [("Per person", ppf(OFF_V / POP_OFF)), ("Per tax return filed", ppf(OFF_V / TAX))],
+   [("Per person", ppf(OFF_V / POP_OFF)), ("As of", fdate(T["debt_total"]["as_of"]))],
    f"+{fmt({'kind':'usd'}, T['debt_total']['rate'] * 86400, True)}/day", "#ff4d5e",
    f"Treasury Debt to the Penny, {fdate(T['debt_total']['as_of'])} close\nprojected at the 90-day trend · checked daily")
 for slug, i in ALL.items():
     x = get(slug)
     if x is None or slug in HIST: continue
-    lines = [("Per person" if slug == "debt_total" or i.get("fixed") else "Per person · projection", ppf((i.get("base") if slug == "debt_total" else x) / POP_OFF)), ("Per tax return filed", ppf(x / TAX))] if i.get("kind") == "usd" and slug != "debt_per_household" else \
+    lines = [("Per person" if slug == "debt_total" or i.get("fixed") else "Per person · projection", ppf((i.get("base") if slug == "debt_total" else x) / POP_OFF)), ("As of", fdate(i.get("as_of")) or "live")] if i.get("kind") == "usd" and slug != "debt_per_household" else \
             [("As of", fdate(i.get("as_of")) or "live"), ("Source", (i.get("source_name") or "Computed from official tickers")[:34])]
     mt = mode_txt(i).split(" · ")
     og(f"{R}/og/{slug}.png", label(slug, i), fmt(i, x), lines, mt[0], GROUP_COL.get(i.get("group"), "#5aa9ff"),
@@ -362,7 +362,7 @@ if _chart:
                     f'Term dates are the constitutional dates already stored with this site.</p></section>')
 _home_more = _interest_html + _limit_html + _growth_html
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
-<div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}. Not per household.</span></div>
+<div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
 <div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks, and per person ticks with it.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
 <div class="meta" style="margin-top:10px"><span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span><span class="badge">source: Treasury Debt to the Penny</span></div></div>
 <section class="intro" id="intro">{intro}</section>
@@ -462,15 +462,14 @@ for f in os.listdir(f"{R}/t"):
     shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
 RELATED = {}
 for slug, i in ALL.items():
-    if slug not in HIST: RELATED.setdefault(i.get("group"), []).append(slug)
+    if slug not in HIST and slug != "debt_per_household":
+        RELATED.setdefault(i.get("group"), []).append(slug)
 LIM = (T.get("debt_limit") or {}).get("base"); SUBJ = T.get("debt_subject_limit") or {}
 # Query-matched titles/descriptions for the pages that map to real searches (others get a generated title).
 KEY_PAGES = {
     "debt_total": ("US National Debt Clock: Live Total, Checked Daily Against Treasury",
                    f"US national debt: {usd2(OFF_V)} at Treasury's {fdate(OFF_D)} close ({usd2(OFF_V / POP_OFF)} per person). "
                    "Live national debt clock projected from Treasury's Debt to the Penny, re-based and checked every business day."),
-    "debt_per_household": ("National Debt Per Household: Live, From Treasury and Census Data",
-                           f"US national debt per household: {usd2(OFF_V / HH)} at Treasury's {fdate(OFF_D)} close, on Census's {HH:,.0f} households (CPS ASEC 2025). Ticks live between official updates."),
     "debt_limit": (f"US Debt Limit (Debt Ceiling): {tril(LIM or 0, 3)}, Per Treasury",
                    f"The statutory debt limit is {usd0(LIM)} ({tril(LIM or 0, 3)}), per Treasury's Daily Treasury Statement for {fdate(SUBJ.get('as_of'))}. "
                    f"Debt subject to the limit was {tril(SUBJ.get('base') or 0, 3)}, leaving {bil((LIM or 0) - (SUBJ.get('base') or 0))} of room."),
@@ -499,7 +498,7 @@ for slug, i in ALL.items():
     if x is None or slug in HIST: continue
     lab = label(slug, i); url = f"{SITE}/t/{slug}.html"
     usdpp = i.get("kind") == "usd" and slug != "debt_per_household"
-    d1 = (f"{lab}: {fmt(i, x, True)}" + ("" if i.get("fixed") else f" projected to {build_ct.strftime('%b %-d, %Y')}") + (f" ({ppf((i.get('base') if slug == 'debt_total' else x)/POP_OFF)} per person on the official Census population, {ppf(x/TAX)} per tax return filed)" if usdpp else "") +
+    d1 = (f"{lab}: {fmt(i, x, True)}" + ("" if i.get("fixed") else f" projected to {build_ct.strftime('%b %-d, %Y')}") + (f" ({ppf((i.get('base') if slug == 'debt_total' else x)/POP_OFF)} per person on the official Census population)" if usdpp else "") +
           (f". Official figure ({i.get('source_name')}), updated when the source publishes." if i.get("fixed") else
            f". Modeled estimate, not an official published figure: {i.get('source_name')}. Recalibrated daily." if i.get("modeled") else
            f". Counter from official data ({i.get('source_name') or 'computed from official Treasury tickers'}), recalibrated and checked daily."))
@@ -529,29 +528,39 @@ for slug, i in ALL.items():
 <a class="brand" href="../">EVERY <b>DEBT</b> CLOCK</a><a class="navembed" href="../embed/" style="margin-left:12px;font-size:13px;font-weight:650">Embed</a>
 <h1>{html.escape(lab)}</h1>
 <div class="v" id="v">{html.escape(fmt(i, x))}</div>
-{f'<div class="pp"><div><span class="l" title="Divides by the official Census Vintage 2025 estimate for July 1, 2025 ({POP_OFF:,.0f}). That population is not projected.">{"Per person · official" if slug == "debt_total" else ("Per person" if i.get("fixed") else "Per person · projection")}</span><span class="n" id="p1">{ppf((i.get("base") if slug == "debt_total" else x)/POP_OFF)}</span></div><div><span class="l">Per tax return filed</span><span class="n" id="p2">{ppf(x/TAX)}</span></div></div>' if usdpp else ''}
+{f'<div class="pp"><div><span class="l" title="Divides by the official Census Vintage 2025 estimate for July 1, 2025 ({POP_OFF:,.0f}). That population is not projected.">{"Per person · official" if slug == "debt_total" else ("Per person" if i.get("fixed") else "Per person · projection")}</span><span class="n" id="p1">{ppf((i.get("base") if slug == "debt_total" else x)/POP_OFF)}</span></div></div>' if usdpp else ''}
 <span class="b">{html.escape(mode_txt(i))}</span>{'<span class="b">official source cached (last run failed)</span>' if i.get('stale') else ''}
 <p><b>How it's calculated.</b> {html.escape(i.get('method') or '')}</p>
 {f'<p><b>Source.</b> <a href="{html.escape(i["source"])}" rel="noopener">{html.escape(i.get("source_name") or i["source"])}</a>, {"daily total as of" if i.get("modeled") else "official as of"} {fdate(i.get("as_of"))}.</p>' if i.get('source') else ''}
 {check}
-<p><b>* Per person</b> divides by the official Census Vintage 2025 estimate for July 1, 2025 ({POP_OFF:,.0f}). That population is not projected. On the national debt page the figure is Treasury's close divided by that estimate and does not tick. On other pages, a projected dollar total divided by the same estimate is labelled a projection. <b>Per tax return filed</b> divides by {TAX:,.0f} individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2); a joint return counts once and returns with zero tax liability are included.</p>
+<p><b>* Per person</b> divides by the official Census Vintage 2025 estimate for July 1, 2025 ({POP_OFF:,.0f}). That population is not projected. On the national debt page the figure is Treasury's close divided by that estimate and does not tick. On other pages, a projected dollar total divided by the same estimate is labelled a projection.</p>
 <a class="cta" href="../#t={slug}">Open the full live clock →</a>
 <div class="rel"><b>Related:</b><br>{''.join(f'<a href="{s}.html">{html.escape(ALL[s].get("label", s))}</a>' for s in rel)}</div>
 <footer>The value in this page's text is projected to {STAMP} from the official figure above (data fetched {gen_ct.strftime('%b %-d, %Y %-I:%M %p')} CT). The number above ticks live in your browser. · <a href="../embed/">Embed a clock</a> · <a href="../data/">Data</a> · <a href="../methodology/">Methodology</a> · <a href="../privacy/">Privacy</a> · Independent site, not affiliated with the U.S. government. Not financial advice.</footer>
 </main><script>window.DEBTCLOCK_DATA={data};</script><script src="../core.js"></script>
 <script>(function(){{const C=DC(window.DEBTCLOCK_DATA),i=C.info({json.dumps(slug)}),v=document.getElementById('v'),p1=document.getElementById('p1'),p2=document.getElementById('p2');
-(function f(){{const t=Date.now()/1000,x=C.get({json.dumps(slug)},t);v.textContent=C.fmt(i,x);if(p1){{const off=C.popOfficial();const per={json.dumps(slug)}==="debt_total"?C.T.debt_total.base/off:x/off;p1.textContent=C.ppf(per);p2.textContent=C.ppf(x/C.tax)}}requestAnimationFrame(f)}})()}})()</script>
+(function f(){{const t=Date.now()/1000,x=C.get({json.dumps(slug)},t);v.textContent=C.fmt(i,x);if(p1){{const off=C.popOfficial();const per={json.dumps(slug)}==="debt_total"?C.T.debt_total.base/off:x/off;p1.textContent=C.ppf(per)}}requestAnimationFrame(f)}})()}})()</script>
 </body></html>"""
     open(f"{R}/t/{slug}.html", "w").write(with_analytics(page))
 
 # ---------------------------------------------------------------- redirects for renamed slugs (not in the sitemap)
 # old slug -> (relative target from /t/, absolute canonical)
-REDIRECTS = {"taxpayers": ("tax_returns.html", f"{SITE}/t/tax_returns.html")}
+REDIRECTS = {
+    "taxpayers": ("tax_returns.html", f"{SITE}/t/tax_returns.html"),
+    "debt_per_household": ("/", f"{SITE}/"),
+}
 for h in HIST:      # the 14 fixed OMB ratio pages are folded into one by-year page
     y = ALL[h]["as_of"].replace("FY", "")
     REDIRECTS[h] = ("/", f"{SITE}/")
 for old, (rel, canon) in REDIRECTS.items():
     open(f"{R}/t/{old}.html", "w").write(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | Every Debt Clock</title>
+<link rel="canonical" href="{canon}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={rel}">
+<script>location.replace("{rel}"{' + location.hash' if '#' not in rel else ''})</script></head><body><p>This page moved to <a href="{rel}">{rel}</a>.</p></body></html>
+""")
+    # /t/<slug>/ must not refresh to the .html file: that file is itself a refresh, which would be a chain.
+    if old in HIST or old == "debt_per_household":
+        os.makedirs(f"{R}/t/{old}", exist_ok=True)
+        open(f"{R}/t/{old}/index.html", "w").write(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | Every Debt Clock</title>
 <link rel="canonical" href="{canon}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={rel}">
 <script>location.replace("{rel}"{' + location.hash' if '#' not in rel else ''})</script></head><body><p>This page moved to <a href="{rel}">{rel}</a>.</p></body></html>
 """)
@@ -817,8 +826,6 @@ at the close of business on {fdate(OFF_D)}, divided by the Census Bureau's offic
 <table><tr><th>Measure</th><th>Amount</th><th>Basis</th></tr>
 <tr><td>Per person</td><td class="num">{usd2(pp)}</td><td>Total debt ({fdate(OFF_D)}) ÷ {POP_OFF:,.0f} residents ({fdate(POP_OFF_DATE)})</td></tr>
 <tr><td>Per person, debt held by the public only</td><td class="num">{usd2((DP.get('base') or 0) / POP_OFF)}</td><td>{usd0(DP.get('base'))} ÷ the same population</td></tr>
-<tr><td>Per household</td><td class="num">{usd2(OFF_V / HH)}</td><td>Total debt ÷ {HH:,.0f} households (Census CPS ASEC 2025)</td></tr>
-<tr><td>Per individual income tax return filed</td><td class="num">{usd2(OFF_V / TAX)}</td><td>Total debt ÷ {TAX:,.0f} returns filed in FY2025 (IRS Data Book, Table 1-2)</td></tr>
 </table>
 <h2>Per person at recent official closes</h2><p>Same Census population for every row, so the change reflects the debt only.</p>{closes_table(10, per_person=True)}
 <h2>What this number does and doesn't mean</h2>
@@ -829,9 +836,9 @@ The total includes {usd0(DI.get('base'))} of intragovernmental debt that the gov
     answer_page("national-debt-per-person",
                 f"National Debt Per Person: {usd2(pp)} (Treasury ÷ Census, {fdate(OFF_D)})",
                 f"US national debt per person: {usd2(pp)}, Treasury's {fdate(OFF_D)} total of {tril(OFF_V)} divided by Census's {POP_OFF:,.0f} residents. "
-                f"Also per household ({usd0(OFF_V / HH)}) and per tax return filed.",
+                f"The figure uses the resident population, including children.",
                 "National debt per person", body, og_img="og/home.png",
-                ld=dataset_ld("US national debt per person", f"Total public debt outstanding (Treasury Debt to the Penny, {fdate(OFF_D)}) divided by the Census Vintage 2025 resident population estimate for {fdate(POP_OFF_DATE)}, plus per-household and per-tax-return figures.",
+                ld=dataset_ld("US national debt per person", f"Total public debt outstanding (Treasury Debt to the Penny, {fdate(OFF_D)}) divided by the Census Vintage 2025 resident population estimate for {fdate(POP_OFF_DATE)}.",
                               f"{SITE}/national-debt-per-person/", based=[DTP_URL, SRC_POP[1]]))
 
     # 3) National debt by year (also replaces the 14 fixed history pages)
@@ -984,8 +991,6 @@ if OFF_V:
 <tr><td>Federal spending, revenue, deficit (fiscal year to date)</td><td>Treasury Monthly Treasury Statement (MTS) and Daily Treasury Statement (DTS)</td><td>Anchored to the latest MTS; days after it are added from DTS cash figures converted to budget basis with last year's MTS÷DTS ratio. Revenue is within roughly ±4% of the official total on that basis, which is why those tiles say so.</td></tr>
 <tr><td>Interest on the debt</td><td>Treasury, Average Interest Rates on Treasury Securities, and the MTS/DTS interest lines</td><td>Annual interest = live debt × the average rate on interest-bearing debt. It is a calculation, labelled as such.</td></tr>
 <tr><td>Per person</td><td><a href="{SRC_POP[1]}" rel="noopener">Census Bureau, Vintage 2025 population estimates</a></td><td>{POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}, the official estimate. Debt per person is the Treasury close divided by that count. It is not grown forward. The population clock elsewhere on the site is a separate projection of headcount.</td></tr>
-<tr><td>Per household</td><td><a href="{SRC_HH[1]}" rel="noopener">Census Bureau, CPS ASEC 2025, Table HH-1</a></td><td>{HH:,.0f} households, a fixed constant until the next release.</td></tr>
-<tr><td>Per tax return filed</td><td><a href="{SRC_IRS[1]}" rel="noopener">IRS Data Book FY2025, Table 1-2</a></td><td>{TAX:,.0f} individual returns filed in FY2025, fixed. It includes zero-liability returns, and a joint return counts once.</td></tr>
 <tr><td>GDP, debt-to-GDP</td><td>Bureau of Economic Analysis, NIPA Table 1.1.5 (read through the DBnomics mirror)</td><td>Latest quarter, ticking at the four-quarter trend.</td></tr>
 <tr><td>Federal Reserve holdings, M2</td><td>New York Fed SOMA; Federal Reserve H.6</td><td>Latest published value, ticking at the recent trend.</td></tr>
 <tr><td>State debt clocks</td><td>Census Bureau, Annual Survey of State and Local Government Finances</td><td>Annual and about two years old when published; see each <a href="../states/">state page</a> for its method.</td></tr>
@@ -1009,7 +1014,7 @@ if OFF_V:
 <p>We are an independent site and are not affiliated with any of the sites listed or with the U.S. government.</p>
 <h2>What this page does not claim</h2>
 <ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages and on world country rows, the headline is the official stock as of its date. A ticking number on an annual, quarterly, monthly, or IMF series is labelled a projection.</li>
-<li>Per-person and per-household figures divide by population or household counts that Census publishes once a year, so they use different dates than the debt figure.</li>
+<li>Per-person figures divide by a population count that Census publishes once a year, so they use a different date than the debt figure.</li>
 <li>Nothing here is financial advice.</li></ul>
 {src_links([SRC_DTP, SRC_DSL, SRC_POP, SRC_HH, SRC_IRS, ("Census, State and Local Government Finances", "https://www.census.gov/data/datasets/2024/econ/local/public-use-datasets.html")])}"""
     _ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Every Debt Clock methodology and accuracy", "url": f"{SITE}/methodology/",

@@ -61,3 +61,6 @@ jobs:
           KEY=$(tr -d ' \n' < pipeline/indexnow.key)
           if [ -f "$KEY.txt" ]; then cp "$KEY.txt" _site/; fi
           python3 pipeline/check_links.py _site
+
+      - name: Check retired URLs resolve in one hop
+        run: python3 pipeline/check_redirects.py

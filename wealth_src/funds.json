@@ -2010,18 +2010,18 @@
    "swf_rank": 22,
    "blurb": "A US state sovereign wealth fund, built from Alaska's oil royalties since 1976. It pays an annual dividend to Alaska residents and funds state government through a withdrawal rule.",
    "assets": {
-    "usd_bn": 88.0454,
+    "usd_bn": 88.0913,
     "basis": "official",
     "local": null,
     "local_note": "The fund reports in US dollars.",
-    "as_of": "2026-09-30",
+    "as_of": "2026-10-31",
     "source": {
      "name": "Alaska Permanent Fund Corporation, Fund Values & Returns",
      "url": "https://apfc.org/the-fund/performance/",
-     "published": "unaudited, as of 30 October 2026",
-     "locator": "Total Fund Value as of September 30, 2026: $88,045,400,000"
+     "published": "unaudited, page dated December 7, 2026",
+     "locator": "Total Fund Value as of October 31, 2026: $88,091,300,000"
     },
-    "note": "Unaudited total fund value at 30 September 2026, as APFC shows it on its performance page; it matches 'total fund balances' of US$88,045.4 million on APFC's 30 September 2026 balance sheet. It is a state fund, so per person is per resident of Alaska (about 737,000), not per American."
+    "note": "Unaudited total fund value at 31 October 2026 on APFC's performance page (page marked unaudited as of 7 December 2026). The same page lists a daily market-value table, but that table's total did not carry a date in the page text, so this tile uses the dated total fund value. A direct fetch of the page returns 403, so the build does not scrape a newer daily total. It is a state fund, so per person is per resident of Alaska, not per American."
    },
    "quality": "full",
    "pop": {
@@ -2935,7 +2935,11 @@
    "detail": {
     "title": "Estimates and the filed stock total",
     "summary": "The headline is an estimate of total wealth. It is the sum of an investment-reserves estimate and an operating-assets estimate. The Form 13F total is the only hard, filed number.",
-    "h": ["The figures", "What is and is not published", "Largest US-listed holdings (Form 13F, filed)"],
+    "h": [
+     "The figures",
+     "What is and is not published",
+     "Largest US-listed holdings (Form 13F, filed)"
+    ],
     "range": [
      {
       "label": "Estimated total wealth",
@@ -3202,7 +3206,11 @@
    "detail": {
     "title": "Bloomberg's breakdown",
     "summary": "The headline is the index's displayed net worth of $889 billion. The December 1, 2026 chart point was $889.3 billion. The lines below are the holdings Bloomberg lists. They are not presented as a sum that equals the headline.",
-    "h": ["The figures", "What the index says", "Holdings Bloomberg lists"],
+    "h": [
+     "The figures",
+     "What the index says",
+     "Holdings Bloomberg lists"
+    ],
     "range": [
      {
       "label": "Net worth, displayed",
@@ -3655,6 +3663,218 @@
     ],
     "cant": "A worldwide total for the Catholic Church. This page stops at the Holy See's consolidated statement."
    }
+  }
+ ],
+ "place_funds": [
+  {
+   "slug": "texas-permanent-school-fund",
+   "name": "Texas Permanent School Fund",
+   "short": "Texas PSF",
+   "nick": "Texas Permanent School Fund",
+   "manager": "Texas Permanent School Fund Corporation and the Texas General Land Office",
+   "country": "Texas",
+   "iso3": "USA",
+   "place_slug": "texas",
+   "est": 1854,
+   "blurb": "Market value of the constitutional Permanent School Fund, including assets managed by the Texas PSF Corporation and the General Land Office, as disclosed for the Bond Guarantee Program.",
+   "assets": {
+    "usd_bn": 72.161324215,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-08-31",
+    "source": {
+     "name": "Texas Permanent School Fund Bond Guarantee Program summary, month ending August 31, 2026",
+     "url": "https://texaspsf.org/wp-content/uploads/2026/11/001-bgp-web-disclosure-2026-august_a11y.pdf",
+     "published": "2026-08-31",
+     "locator": "Market value of total Fund assets at August 31, 2026: $72,161,324,215 (includes General Land Office assets)."
+    },
+    "note": "Market value of the constitutional Permanent School Fund, including assets managed by the Texas PSF Corporation and the General Land Office, as disclosed for the Bond Guarantee Program."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "Market value of the constitutional Permanent School Fund, including assets managed by the Texas PSF Corporation and the General Land Office, as disclosed for the Bond Guarantee Program."
+   ],
+   "other_funds": null
+  },
+  {
+   "slug": "texas-permanent-university-fund",
+   "name": "Texas Permanent University Fund",
+   "short": "Texas PUF",
+   "nick": "Texas Permanent University Fund",
+   "manager": "The University of Texas/Texas A&M Investment Management Company (UTIMCO)",
+   "country": "Texas",
+   "iso3": "USA",
+   "place_slug": "texas",
+   "est": 1876,
+   "blurb": "Investment portfolio net assets. The same report says values exclude PUF land grants managed by University Lands, valued at $11,064,621,977 on the same date.",
+   "assets": {
+    "usd_bn": 45.903854936,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-08-31",
+    "source": {
+     "name": "UT System PUF Executive Summary of Investments, period ending August 31, 2026",
+     "url": "https://cms.utsystem.edu/sites/default/files/documents/report-state/2026/memorandum-of-understanding-investment-related-transactions-account-fy-2026/202608pufsuminvestments.pdf",
+     "published": "2026-08-31",
+     "locator": "Total net assets consolidated value $45,903,854,936.05 at August 31, 2026. Excludes PUF land grants."
+    },
+    "note": "Investment portfolio net assets. The same report says values exclude PUF land grants managed by University Lands, valued at $11,064,621,977 on the same date."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "Investment portfolio net assets. The same report says values exclude PUF land grants managed by University Lands, valued at $11,064,621,977 on the same date."
+   ],
+   "other_funds": null
+  },
+  {
+   "slug": "wyoming-permanent-mineral-trust-fund",
+   "name": "Wyoming Permanent Mineral Trust Fund",
+   "short": "Wyoming PWMTF",
+   "nick": "Wyoming Permanent Mineral Trust Fund",
+   "manager": "Wyoming State Treasurer's Office",
+   "country": "Wyoming",
+   "iso3": "USA",
+   "place_slug": "wyoming",
+   "est": 1975,
+   "blurb": "Market value at the June 30, 2026 fiscal year end. A different table in the same report shows $13,085,223,901; that figure does not match the year-end book value, so it is not used.",
+   "assets": {
+    "usd_bn": 13.646756071,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-06-30",
+    "source": {
+     "name": "Wyoming State Treasurer Annual Report, July 1, 2025 – June 30, 2026",
+     "url": "https://statetreasurer.wyo.gov/wp-content/uploads/2026/12/STO-2026-Annual-Report-FINAL-2.pdf",
+     "published": "2026-06-30",
+     "locator": "Investment account balances: Permanent Wyoming Mineral Trust Fund market value $13,646,756,071 at June 30, 2026. The year-end comparison table rounds the same market value to $13,646.8 million."
+    },
+    "note": "Market value at the June 30, 2026 fiscal year end. A different table in the same report shows $13,085,223,901; that figure does not match the year-end book value, so it is not used."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "Market value at the June 30, 2026 fiscal year end. A different table in the same report shows $13,085,223,901; that figure does not match the year-end book value, so it is not used."
+   ],
+   "other_funds": null
+  },
+  {
+   "slug": "new-mexico-land-grant-permanent-fund",
+   "name": "New Mexico Land Grant Permanent Fund",
+   "short": "New Mexico LGPF",
+   "nick": "New Mexico Land Grant Permanent Fund",
+   "manager": "New Mexico State Investment Council",
+   "country": "New Mexico",
+   "iso3": "USA",
+   "place_slug": "new-mexico",
+   "est": 1912,
+   "blurb": "The slide lists the Land Grant Permanent Fund as $40,796M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars.",
+   "assets": {
+    "usd_bn": 40.796,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-05-31",
+    "source": {
+     "name": "New Mexico State Investment Council update to the Investments and Pensions Oversight Committee, July 2, 2026",
+     "url": "https://www.nmlegis.gov/handouts/IPOC%20070126%20Item%205%20SIC%20--%20Update%20from%20the%20State%20Investment%20Council.pdf",
+     "published": "2026-05-31",
+     "locator": "Assets under management $74.799 billion as of May 31, 2026. Land Grant Perm. Fund $40,796 million."
+    },
+    "note": "The slide lists the Land Grant Permanent Fund as $40,796M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "The slide lists the Land Grant Permanent Fund as $40,796M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars."
+   ],
+   "other_funds": null
+  },
+  {
+   "slug": "new-mexico-severance-tax-permanent-fund",
+   "name": "New Mexico Severance Tax Permanent Fund",
+   "short": "New Mexico STPF",
+   "nick": "New Mexico Severance Tax Permanent Fund",
+   "manager": "New Mexico State Investment Council",
+   "country": "New Mexico",
+   "iso3": "USA",
+   "place_slug": "new-mexico",
+   "est": 1973,
+   "blurb": "The slide lists the Severance Tax Permanent Fund as $13,478M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars.",
+   "assets": {
+    "usd_bn": 13.478,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-05-31",
+    "source": {
+     "name": "New Mexico State Investment Council update to the Investments and Pensions Oversight Committee, July 2, 2026",
+     "url": "https://www.nmlegis.gov/handouts/IPOC%20070126%20Item%205%20SIC%20--%20Update%20from%20the%20State%20Investment%20Council.pdf",
+     "published": "2026-05-31",
+     "locator": "Assets under management $74.799 billion as of May 31, 2026. Severance Tax Perm. Fund $13,478 million."
+    },
+    "note": "The slide lists the Severance Tax Permanent Fund as $13,478M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "The slide lists the Severance Tax Permanent Fund as $13,478M beside a $74.799 billion assets-under-management total, so the unit is millions of dollars."
+   ],
+   "other_funds": null
+  },
+  {
+   "slug": "north-dakota-legacy-fund",
+   "name": "North Dakota Legacy Fund",
+   "short": "North Dakota Legacy Fund",
+   "nick": "North Dakota Legacy Fund",
+   "manager": "North Dakota Retirement and Investment Office",
+   "country": "North Dakota",
+   "iso3": "USA",
+   "place_slug": "north-dakota",
+   "est": 2011,
+   "blurb": "Fund value published on the official Legacy Fund site.",
+   "assets": {
+    "usd_bn": 15.531635267,
+    "basis": "official",
+    "local": null,
+    "as_of": "2026-08-31",
+    "source": {
+     "name": "North Dakota Legacy Fund, fund at a glance",
+     "url": "https://www.legacyfund.nd.gov/",
+     "published": "2026-08-31",
+     "locator": "Fund value $15,531,635,267 as of August 31, 2026."
+    },
+    "note": "Fund value published on the official Legacy Fund site."
+   },
+   "quality": "official",
+   "pop": null,
+   "alloc": null,
+   "regions": null,
+   "sectors": null,
+   "holdings": null,
+   "notes": [
+    "Fund value published on the official Legacy Fund site."
+   ],
+   "other_funds": null
   }
  ]
 }

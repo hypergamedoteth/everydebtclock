@@ -332,10 +332,15 @@ def build(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, og, stamp, now):
     import fund_data
     mapped, unmapped = fund_data.map_funds(places)
     FUND_BY_PLACE = mapped
-    if unmapped:
-        print("funds with no state or country clock: " + ", ".join(f"{f['slug']} ({f.get('country')})" for f in unmapped))
-    else:
-        print(f"funds on clock pages: {sum(len(v) for v in mapped.values())}")
+    on_weo = {s for slugs in fund_data._ISO_PAGES.values() for s in slugs}
+    shown = [f["slug"] for f in unmapped if f["slug"] in on_weo]
+    omitted = [f for f in unmapped if f["slug"] not in on_weo]
+    print(f"funds on clock pages: {sum(len(v) for v in mapped.values())}")
+    if shown:
+        print("funds attached on the owner country clock: " + ", ".join(shown))
+    if omitted:
+        print("funds left off (no official or fund-published total, or no owner page): "
+              + ", ".join(f"{f['slug']} ({(f.get('assets') or {}).get('basis')}, {f.get('country')})" for f in omitted))
     urls = []
     os.makedirs(f"{R}/api", exist_ok=True)
     with open(f"{R}/api/places.json", "w") as f: json.dump(index(places, now), f, indent=1)
@@ -552,7 +557,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     hero = (f'<div class="hero lead" id="t-total" data-b="{c["total"]}" data-r="{rate or 0}" data-t="{t0}"{coarse_attr} data-d=\'{_json_attr(hero_d)}\'>'
             f'<div class="k"{live_attr}>{E(kicker)}</div><div class="big num" id="hv">{_usd0(c["total"] if coarse or not rate else proj)}</div>'
             f'<div class="ppbig"><span class="l">Per {E(dem)}</span><span class="num" id="pp-person"{pp_attr}>{_usd2(pp_now)}</span>'
-            f'<span class="note">{pp_basis} ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}). Not per household.</span></div>')
+            f'<span class="note">{pp_basis} ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}).</span></div>')
     if coarse and rate:
         hero += (f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_usd0(proj)}</span> '
                  f'<span class="note">This smaller figure is a straight line from the {E(as_of)} stock ({_rate_txt(rate)}). '

@@ -566,7 +566,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
         pp0 = big_now / world_pop
         pp_html = (f'<div class="ppbig"><span class="l">Per person</span>'
                    f'<span class="num" id="pp-person" data-pop="{world_pop}">{_usd0(pp0)}</span>'
-                   f'<span class="note">Live sum ÷ {world_pop:,} people, IMF World Economic Outlook population for 2025 (LP). Not per household.</span></div>')
+                   f'<span class="note">Live sum ÷ {world_pop:,} people, IMF World Economic Outlook population for 2025 (LP).</span></div>')
     else:
         pp_html = ""
     hero = (f'<div class="hero lead" id="total" data-b="{big_now:.2f}" data-r="{W["rate_s"]:.6f}" data-t="{now:.0f}" data-coarse="1" style="cursor:default">'

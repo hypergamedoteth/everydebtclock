@@ -1650,7 +1650,7 @@
    "as_of": "FY2025",
    "source": "https://www.irs.gov/statistics/soi-tax-stats-numbers-of-returns-filed-by-type-of-return-irs-data-book-table-1-2",
    "source_name": "IRS Data Book FY2025, Table 1-2",
-   "method": "162,754,810 individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). Used as the 'per tax return filed' denominator. It counts returns, not people: a joint return counts once, and returns with zero tax liability are included.",
+   "method": "162,754,810 individual income tax returns filed in FY2025 (IRS Data Book, Table 1-2). It counts returns, not people: a joint return counts once, and returns with zero tax liability are included.",
    "fixed": true,
    "calc": {
     "type": "fixed",

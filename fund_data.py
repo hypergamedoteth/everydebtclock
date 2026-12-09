@@ -65,6 +65,16 @@ def load():
     if [f["rank"] for f in funds] != list(range(1, len(funds) + 1)):
         raise SystemExit("wealth: sovereign ranks are not 1..n")
     d["comparisons"] = comps
+    extras = d.get("place_funds") or []
+    for f in extras:
+        _prep_entry(f)
+        if f["slug"] in slugs:
+            raise SystemExit(f"wealth: place fund {f['slug']} collides with a ranked fund")
+        basis = (f.get("assets") or {}).get("basis")
+        if basis not in ("official", "official_converted"):
+            raise SystemExit(f"wealth: place fund {f['slug']} needs an official or fund-published basis")
+        slugs.add(f["slug"])
+    d["place_funds"] = extras
     return d, funds
 
 
@@ -80,14 +90,27 @@ def _place_indexes(places):
     return by_slug, by_iso, by_name
 
 
+# Funds whose published total is the fund's own (or an official converter of it).
+# Third-party estimates stay off the country page until a fund or official source
+# publishes a dated total. Dubai vehicles are shown on the UAE page.
+_ISO_PAGES = {
+    "ARE": ("mubadala", "investment-corporation-of-dubai", "dubai-holding"),
+    "KAZ": ("samruk-kazyna",),
+    "NZL": ("new-zealand-superannuation-fund",),
+}
+
+
 def map_funds(places, funds=None):
     """Place slug -> funds that belong on that clock. Also the funds with no clock page.
 
     place_slug wins. Then the country name. Then iso3, except USA, because that
     code is on state funds (Alaska) and there is no United States country page.
+    place_funds (state permanent funds) are included. They are not in the
+    sovereign ranking.
     """
     if funds is None:
-        _d, funds = load()
+        d, funds = load()
+        funds = list(funds) + list(d.get("place_funds") or [])
     by_slug, by_iso, by_name = _place_indexes(places)
     mapped = {}
     unmapped = []
@@ -107,6 +130,28 @@ def map_funds(places, funds=None):
     for slug in mapped:
         mapped[slug].sort(key=lambda f: -f["assets"]["usd_bn"])
     return mapped, unmapped
+
+
+def for_iso(iso):
+    """Dated official or fund-published totals for a country that has no places/*.json clock.
+
+    Estimate-only records (Global SWF and similar) are not returned.
+    """
+    want = _ISO_PAGES.get(iso or "")
+    if not want:
+        return []
+    d, funds = load()
+    by = {f["slug"]: f for f in funds}
+    out = []
+    for slug in want:
+        f = by.get(slug)
+        if not f:
+            continue
+        if (f.get("assets") or {}).get("basis") not in ("official", "official_converted"):
+            continue
+        out.append(f)
+    out.sort(key=lambda f: -f["assets"]["usd_bn"])
+    return out
 
 
 def _usd(n):
@@ -147,7 +192,7 @@ def block(place, funds):
             who = f", {E(pop_src)}" if pop_src else ""
             per = (f'<p class="fundpp"><span class="l">Per {E(dem)}</span> '
                    f'<b class="num">{_usd0(per_n)}</b>'
-                   f'<span class="note">Fund total ÷ {pop:,.0f}{dated}{who}. Not per household.</span></p>')
+                   f'<span class="note">Fund total ÷ {pop:,.0f}{dated}{who}. Shown beside the debt, not subtracted from it.</span></p>')
         cards.append(
             f'<article class="fundclock" id="fund-{E(f["slug"])}">'
             f'<h3>{E(f.get("nick") or f["name"])}</h3>'

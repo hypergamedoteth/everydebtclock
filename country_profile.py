@@ -690,7 +690,7 @@ def chart_svg(p):
     proj_i = [i for i, pt in enumerate(series) if pt["status"] == "projection"]
     if hist_i and proj_i:
         proj_i = [hist_i[-1]] + proj_i
-    parts = [f'<svg class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">',
+    parts = [f'<svg id="path" class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">',
              f'<title>{E(p["name"])} debt to GDP, {series[0]["year"]}–{series[-1]["year"]}</title>']
     for level, lab in ((60, "60%"), (100, "100% of GDP")):
         if lo2 < level < hi2:
@@ -754,13 +754,12 @@ def nav_links():
 def history_section(p, section_id="history", table_id="path"):
     y0 = p["series"][0]["year"]
     y1 = p["series"][-1]["year"]
-    table = history_table(p).replace('id="path"', f'id="{table_id}"', 1)
     return (f'<section id="{section_id}"><div class="sh"><span class="bar" style="background:var(--violet)"></span>'
             f'<h2>Debt to GDP, {y0}–{y1}</h2>'
             f'<span class="h2n">IMF GGXWDG_NGDP · projections dashed</span></div>'
             f'<p class="legend-line">Solid line: published series through {p["history_through"]}, plus the {p["estimate_year"]} estimate. '
             f'Dashed line: IMF projections from {p["projection_from"]}. Reference lines mark 60% and 100% of GDP when they fall inside the scale.</p>'
-            f'{chart_svg(p)}<div class="tw">{table}</div></section>')
+            f'{chart_svg(p)}</section>')
 
 
 def compare_section(p, peers, outside):
