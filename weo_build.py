@@ -278,17 +278,23 @@ def _country_faqs(name, now_s, d26_s, ratio, d25_s):
          "The end-2025 and end-2026 stocks are both in current US dollars, so the change includes exchange-rate effects as well as borrowing."),
     ]
 
-def _pp_under_clock(profile):
-    """The per-person figure the page already computes (2026 IMF stock ÷ LP population), placed under the clock."""
-    pop, year = cp._pop(profile)
-    debt = profile.get("debt_2026")
-    if not pop or not debt:
+def _shown_dollars(x):
+    """The integer printed by the big clock. Per person divides this number, not a different year's stock."""
+    return int(f"{abs(float(x)):.0f}") * (-1 if float(x) < 0 else 1)
+
+
+def _pp_under_clock(profile, shown_dollars, year, what, basis=""):
+    """Big-clock dollars ÷ IMF population (LP) for that stock's year."""
+    pop = (profile.get("pop") or {}).get(int(year))
+    if not pop or shown_dollars is None:
         return ""
-    year_bit = "2026" if year == profile.get("estimate_year") else str(year)
+    shown = _shown_dollars(shown_dollars)
+    basis_html = f'<span class="note">{E(basis)}</span>' if basis else ""
     return (f'<div class="ppbig"><span class="l">Per person</span>'
-            f'<span class="num" id="pp-person">{cp.per_person(debt, pop)}</span>'
-            f'<span class="note">2026 estimate ÷ {pop:,} people, IMF population (LP) for {year_bit}. '
-            f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span></div>')
+            f'<span class="num" id="pp-person">{cp.per_person(shown, pop)}</span>'
+            f'<span class="note">{E(what)} ÷ {pop:,} people, IMF population (LP) for {int(year)}. '
+            f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span>'
+            f'{basis_html}</div>')
 
 
 def _fund_section(name, iso, profile):
@@ -318,6 +324,8 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     url = f"{SITE}/countries/{slug}/"
     title = f"{name} National Debt Clock"
     sector = "general government" if u["sector"] == "general" else "central government"
+    basis = (f"Clock and per person use {sector} gross debt from the World Bank and IMF quarterly series, "
+             "which can differ from the IMF general government figure.")
     stock_s = _money0(u["usd"])
     gap = u["imf_gap"]
     as_of_long = dt.date.fromisoformat(u["as_of"]).strftime("%B %-d, %Y")
@@ -360,7 +368,7 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate:.12g}" data-t="{u["t0"]:.0f}" data-coarse="1">'
             f'<div class="k">As of {E(u["as_of"])}</div>'
             f'<div class="big num" id="hv">{_money0(u["usd"])}</div>'
-            f'{_pp_under_clock(profile)}'
+            f'{_pp_under_clock(profile, u["usd"], int(str(u["as_of"])[:4]), "Stock as of " + u["as_of"], basis)}'
             f'{hero_sub}'
             f'<div class="trio"><div><span class="l">QPSD stock · {E(u["as_of"])}</span><span class="num">{_money0(u["usd"])}</span></div>'
             f'<div><span class="l">Debt / GDP, IMF 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div>'
@@ -462,7 +470,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-coarse="1">'
             f'<div class="k">As of Dec 31, 2025 · IMF end-2025 stock</div>'
             f'<div class="big num" id="hv">{_money0(e["debt_2025_usd"])}</div>'
-            f'{_pp_under_clock(profile)}'
+            f'{_pp_under_clock(profile, e["debt_2025_usd"], 2025, "End-2025 stock")}'
             f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_money0(projected)}</span> '
             f'<span class="note">{E(clock_note)}</span> '
             f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>'
