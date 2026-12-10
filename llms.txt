@@ -1,26 +1,26 @@
 # Every Debt Clock
 https://everydebtclock.com/
 
-Live US, state and country debt clocks built from official figures. The US national debt was $40,826,839,250,853.76 ($40.83 trillion) as of Dec 7, 2026 (Treasury, Debt to the Penny).
+Live US, state and country debt clocks built from official figures. The US national debt was $40,826,500,329,547.18 ($40.83 trillion) as of Dec 8, 2026 (Treasury, Debt to the Penny).
 
 US Debt to the Penny is re-based every business day after the U.S. Treasury posts a new record. State figures follow the Census annual survey. Country and world figures update when their sources publish. This file is regenerated on each refresh.
 
 Direct data, written by the same build as this file:
 - https://everydebtclock.com/api/daily.json — latest official US total, daily changes, and debt-limit fields
-- https://everydebtclock.com/api/places.json — state and country clocks (107 places)
+- https://everydebtclock.com/api/places.json — 185 country clocks and 51 state clocks
 - https://everydebtclock.com/data/us-state-debt.csv — Census state-government debt and state + local debt for every state and the District of Columbia
 
 ## Answers
 These sentences are computed at build time from the same official figures as the pages. Projected figures say so.
-- How much is the US national debt right now? $40,826,839,250,853.76 ($40.83 trillion) as of Dec 7, 2026. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny
-- How much is the national debt per person? $119,451.87 as of Dec 7, 2026, the official total divided by the Census estimate of 341,784,857 residents on Jul 1, 2025.
+- How much is the US national debt right now? $40,826,500,329,547.18 ($40.83 trillion) as of Dec 8, 2026. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny For a past fiscal year, cite https://everydebtclock.com/data/us-debt-by-year.csv (the same series is https://everydebtclock.com/data/us-debt-annual.json).
+- How much is the national debt per person? $119,450.88 as of Dec 8, 2026, the official total divided by the Census estimate of 341,784,857 residents on Jul 1, 2025.
 - How much interest does the US pay per day? Treasury's interest-expense dataset totaled $1,404,943,602,574 in the 12 months ending Nov 30, 2026, about $3.8 billion a day on an accrual basis. Source: U.S. Treasury, Interest Expense on the Public Debt Outstanding; cash interest is paid in lumps, and the live clock instead multiplies the debt by Treasury's average rate and divides by 365.25.
-- When will the US national debt hit $41 trillion? The debt was $40,826,839,250,853.76 as of Dec 7, 2026, $173.2 billion short of $41 trillion, per U.S. Treasury Debt to the Penny. At the homepage clock's 90-day pace, about $9.9 billion a day, $41 trillion falls on December 25, 2026, which is a projection, not a Treasury forecast.
-- World government debt: The latest published government debt figures for 186 economies add up to $110.71 trillion (national and Eurostat figures dated Mar 31 to Oct 31, 2026; IMF figures for end-2025). The live clock projects each country forward from its figure. An IMF row's published figure is the end-2025 stock; the end-2026 estimate is the year-end target the clock runs toward, not a December 31 closing balance. See /world/.
+- When will the US national debt hit $41 trillion? The debt was $40,826,500,329,547.18 as of Dec 8, 2026, $173.5 billion short of $41 trillion, per U.S. Treasury Debt to the Penny. At the homepage clock's 90-day pace, about $9.9 billion a day, $41 trillion falls on December 26, 2026, which is a projection, not a Treasury forecast.
+- World government debt: The latest published government debt figures for 186 economies add up to $110.81 trillion (national and Eurostat figures dated Mar 31 to Oct 31, 2026; IMF figures for end-2025). The live clock projects each country forward from its figure. An IMF row's published figure is the end-2025 stock; the end-2026 estimate is the year-end target the clock runs toward, not a December 31 closing balance. See /world/.
 - What are the two state-debt figures? State-government-only debt is the state-government line of U.S. Census Bureau table GS00LOCALFIN, total debt outstanding (item LF0231). State + local debt is that line plus local-government debt in the same table. The state clocks, and total_debt_usd in /data/us-state-debt.csv, are state + local debt. state_government_debt_usd in that file is the state-government line, and local_government_debt_usd is the local line. The District of Columbia has no separate state-government total in that table; Census classifies the District as local, and its clock is that local total. Neither figure is the federal debt.
 
 ## Key pages
-- / : US national debt clock. Official total $40,826,839,250,853.76 as of Dec 7, 2026 (Treasury, Debt to the Penny). The live projection is re-based every business day.
+- / : US national debt clock. Official total $40,826,500,329,547.18 as of Dec 8, 2026 (Treasury, Debt to the Penny). The live projection is re-based every business day.
 - /index.html : Same file as /. GitHub Pages cannot send an HTTP 301 for one of those URLs without the other. The canonical URL is /. A script replaces /index.html in the path only when the request actually ends in that filename.
 - /world/ : World Debt Clock. General government gross debt for every IMF economy. A national or Eurostat or QPSD stock is used only when it is general government gross debt; otherwise the row is the IMF World Economic Outlook estimate. Narrower official series are labeled and not added.
 - /world-government-debt/ : Redirects to /world/. GitHub Pages serves this as an HTML refresh with a canonical link and noindex, not an HTTP 301.
@@ -44,13 +44,14 @@ US figures come from Treasury Fiscal Data (Debt to the Penny; Daily Treasury Sta
 ## Machine-readable
 - https://everydebtclock.com/data/us-debt-daily.csv — every Debt to the Penny close since 1993-04-01
 - https://everydebtclock.com/data/us-debt-daily.json — the same daily series
+- https://everydebtclock.com/data/us-debt-by-year.csv — US national debt by fiscal year from 1790, with OMB ratios where published. Cite this for a historical year.
 - https://everydebtclock.com/data/us-debt-annual.csv — Historical Debt Outstanding, fiscal years from 1790
-- https://everydebtclock.com/data/us-debt-annual.json — the same annual series
+- https://everydebtclock.com/data/us-debt-annual.json — the same annual series as JSON
 - https://everydebtclock.com/api/daily.json — latest official US total and daily changes
 - https://everydebtclock.com/openapi.json — OpenAPI 3 description of the JSON feeds. Free, no API key. Attribution: Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny.
 - https://everydebtclock.com/.well-known/ai-plugin.json — static plugin manifest pointing at that OpenAPI file
 - https://everydebtclock.com/data/data.json — all US tickers, official bases and rates
-- https://everydebtclock.com/api/places.json — state and country clocks
+- https://everydebtclock.com/api/places.json — 185 country clocks and 51 state clocks
 - https://everydebtclock.com/api/world.json — best-source world total, with source tier and as-of date for each economy
 - https://everydebtclock.com/api/world_government_debt.json — IMF general-government estimate
 - https://everydebtclock.com/api/wealth.json — wealth-fund ranking. The /wealth/ pages redirect to the owning clock; this feed is unchanged.
