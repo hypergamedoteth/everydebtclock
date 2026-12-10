@@ -68,9 +68,9 @@ def write_all(R, site):
 
 
 def write_embed_redirects(R, site):
-    """Old countdown and your-share embeds. Clock embeds stay."""
+    """Old your-share embed. The $41 trillion countdown embed is a working widget again."""
     embed = site.rstrip("/") + "/embed/"
-    for folder in ("embed/41-trillion", "embed/your-share"):
+    for folder in ("embed/your-share",):
         sr.write_redirect(R, folder, embed, "/embed/",
                           title="Moved | Every Debt Clock",
                           blurb="This embed moved to the embed directory.")

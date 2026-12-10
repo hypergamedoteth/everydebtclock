@@ -28,17 +28,23 @@ def _date(s):
     return s
 
 
+def _check_fx(slug, a):
+    if a.get("local") and a.get("fx"):
+        want = a["local"]["amount_bn"] * a["fx"]["rate"]
+        if abs(want - a["usd_bn"]) > 0.0006 * want:
+            raise SystemExit(
+                f"wealth: {slug} usd_bn {a['usd_bn']} != {a['local']['amount_bn']} x {a['fx']['rate']} = {want:.3f}"
+            )
+
+
 def _prep_entry(f):
     a = f["assets"]
     f["usd"] = a["usd_bn"] * 1e9
     pop = f.get("pop") or {}
     f["pp"] = (f["usd"] / pop["value"]) if pop.get("value") else None
-    if a.get("local") and a.get("fx"):
-        want = a["local"]["amount_bn"] * a["fx"]["rate"]
-        if abs(want - a["usd_bn"]) > 0.0006 * want:
-            raise SystemExit(
-                f"wealth: {f['slug']} usd_bn {a['usd_bn']} != {a['local']['amount_bn']} x {a['fx']['rate']} = {want:.3f}"
-            )
+    _check_fx(f["slug"], a)
+    if f.get("display"):
+        _check_fx(f["slug"] + " display", f["display"])
 
 
 def load():
@@ -178,45 +184,74 @@ def _dated(s):
     return len(parts[0]) == 4 and 1 <= int(parts[1]) <= 12
 
 
+def _owner_people(place, fund):
+    """Population of the government that owns the fund.
+
+    A fund record whose owner is a different government than the page (Dubai on
+    the UAE clock, Queensland on the Australia clock) uses that owner's population.
+    Otherwise the page's own population is that government's figure.
+    """
+    own = fund.get("pop") or {}
+    page = place.get("population") or {}
+    owner = (fund.get("owner") or fund.get("country") or "").casefold()
+    page_name = (place.get("name") or "").casefold()
+    if own.get("value") and owner and owner != page_name:
+        return own.get("value"), own.get("as_of") or "", own.get("source") or ""
+    if page.get("value"):
+        return page.get("value"), page.get("as_of") or "", page.get("source_name") or page.get("source") or ""
+    if own.get("value"):
+        return own.get("value"), own.get("as_of") or "", own.get("source") or ""
+    return None, "", ""
+
+
+def _section_title(funds):
+    labels = [f.get("clock_label") for f in funds]
+    if labels and all(x == "State endowment fund" for x in labels):
+        return "State endowment funds"
+    return "Sovereign wealth"
+
+
 def block(place, funds):
     """HTML for the fund clocks on one state or country page. Empty when there are none."""
     if not funds:
         return ""
-    pop = (place.get("population") or {}).get("value")
     dem = place.get("demonym") or "person"
-    pop_as = (place.get("population") or {}).get("as_of")
-    pop_src = (place.get("population") or {}).get("source_name") or ""
     cards = []
     for f in funds:
-        a = f["assets"]
+        a = f.get("display") or f["assets"]
+        pop, pop_as, pop_src = _owner_people(place, f)
         if not _dated(a.get("as_of")) or not pop:
             print(f"fund tile omitted: {f['slug']} (as of {a.get('as_of') or 'none'}, population {'yes' if pop else 'no'})")
             continue
+        shown = a["usd_bn"] * 1e9
         src = a.get("source") or {}
         when = _date(a.get("as_of") or "")
         basis = "Estimate" if a.get("basis") == "estimate" else "Official disclosure"
+        kind = f.get("clock_label")
+        if a.get("figure"):
+            basis = a["figure"]
         link = ""
         if src.get("url"):
             link = f' <a href="{E(src["url"])}" rel="noopener">{E(src.get("name") or "Source")}</a>'
-        per = ""
-        if pop:
-            per_n = f["usd"] / pop
-            dated = f" on {_date(pop_as)}" if pop_as else ""
-            who = f", {E(pop_src)}" if pop_src else ""
-            per = (f'<p class="fundpp"><span class="l">Per {E(dem)}</span> '
-                   f'<b class="num">{_usd0(per_n)}</b>'
-                   f'<span class="note">Fund total ÷ {pop:,.0f}{dated}{who}. Shown beside the debt, not subtracted from it.</span></p>')
+        dated = f" on {_date(pop_as)}" if pop_as and _dated(pop_as) else (f" ({E(pop_as)})" if pop_as else "")
+        who = f", {E(pop_src)}" if pop_src else ""
+        per = (f'<p class="fundpp"><span class="l">Per {E(dem)}</span> '
+               f'<b class="num">{_usd0(shown / pop)}</b>'
+               f'<span class="note">This figure ÷ {pop:,.0f}{dated}{who}. Shown beside the debt, not subtracted from it.</span></p>')
+        kind_bit = f"{E(kind)} · " if kind else ""
         cards.append(
             f'<article class="fundclock" id="fund-{E(f["slug"])}">'
             f'<h3>{E(f.get("nick") or f["name"])}</h3>'
-            f'<p class="fundv num">{_usd(f["usd"])}</p>'
-            f'<p class="fundmeta">{E(basis)} · as of {E(when)}.{link} '
+            f'<p class="fundv num">{_usd(shown)}</p>'
+            f'<p class="fundmeta">{kind_bit}{E(basis)} · as of {E(when)}.{link} '
             f'This figure does not tick: the disclosure has no per-second rate.</p>'
             f'{per}</article>'
         )
+    if not cards:
+        return ""
     return (
         '<section id="funds" class="funds"><div class="sh"><span class="bar" style="background:var(--teal)"></span>'
-        '<h2>Sovereign wealth</h2><span class="h2n">Latest disclosure · does not tick</span></div>'
+        f'<h2>{E(_section_title(funds))}</h2><span class="h2n">Latest disclosure · does not tick</span></div>'
         + "".join(cards) + "</section>"
     )
 

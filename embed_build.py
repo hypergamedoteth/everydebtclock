@@ -813,6 +813,12 @@ def apply(R, site, analytics_fn=None, require_pages=False, now=None, world=None)
     if analytics_fn is None:
         analytics_fn = _analytics(R)
     _write(os.path.join(R, "embed", "index.html"), _directory(R, site, clocks, analytics_fn))
+    # The countdown page redirects home. This URL is the widget people already embed.
+    # It is not listed in the embed gallery or the sitemap.
+    c41 = _countdown_41(R, site)
+    c41["page_url"] = site + "/"
+    c41["anchor"] = "US debt clock by EveryDebtClock.com"
+    _write(os.path.join(R, "embed", "41-trillion", "index.html"), _countdown_html(c41, now, embed_home))
     def finish(text, panel):
         return ensure_offer_css(patch_desc(add_header_embed(add_footer(set_panel(text, panel)))))
     hosts, missing = {}, []

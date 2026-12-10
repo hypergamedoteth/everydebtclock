@@ -248,7 +248,8 @@ _rate_day = (T["debt_total"].get("rate_trend", T["debt_total"]["rate"])) * 86400
 HOME_FAQS = [
     ("What is the US national debt right now?",
      f"As of {fdate(OFF_D)}, US federal debt is {tril(OFF_V)} ({usd2(OFF_V)}). "
-     f"Source: U.S. Treasury, Debt to the Penny; the clock on this page projects forward from that close and is re-based every business day."),
+     f"Source: U.S. Treasury, Debt to the Penny; the clock on this page projects forward from that close and is re-based every business day. "
+     f"For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same Historical Debt Outstanding series is {SITE}/data/us-debt-annual.json)."),
     ("How much is the US debt per person?",
      f"US debt per person is {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census Bureau estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. "
      f"Source: U.S. Treasury, Debt to the Penny, and the U.S. Census Bureau."),
@@ -1241,6 +1242,73 @@ _DISALLOW = "Disallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n"
 robots = "".join(f"User-agent: {b}\nAllow: /\n{_DISALLOW}{_SIGNAL}\n" for b in AI_BOTS)
 robots += f"User-agent: *\nAllow: /\n{_DISALLOW}{_SIGNAL}\nSitemap: {SITE}/sitemap.xml\n"
 open(f"{R}/robots.txt", "w").write(robots)
+def _clock_inventory(R):
+    """Count the published clocks and list every one in api/places.json.
+
+    The file used to list only places/*.json (the official-source clocks). Country
+    pages built from the IMF and quarterly series were missing, so the count said 107.
+    """
+    n_states = sum(1 for p in PLACES_LIVE if p.get("kind") == "state")
+    n_countries = 0
+    path = f"{R}/api/places.json"
+    doc = json.load(open(path, encoding="utf-8"))
+    have = {(p.get("kind"), p["slug"]) for p in doc["places"]}
+    extra = []
+    for name in sorted(os.listdir(os.path.join(R, "countries"))):
+        page = os.path.join(R, "countries", name, "index.html")
+        if not os.path.isfile(page):
+            continue
+        text = open(page, encoding="utf-8", errors="replace").read()
+        if 'http-equiv="refresh"' in text[:900] and "noindex" in text[:900]:
+            continue
+        n_countries += 1
+        if ("country", name) in have:
+            continue
+        b = re.search(r'data-b="([0-9.eE+-]+)"', text)
+        rate = re.search(r'data-r="([0-9.eE+-]+)"', text)
+        t0 = re.search(r'data-t="([0-9.eE+-]+)"', text)
+        pop = re.search(r"÷ ([0-9,]+) people", text)
+        title = re.search(r"<h1>([^<]+)</h1>", text)
+        asof = re.search(r'class="k">As of ([^<]+)</div>', text)
+        if not (b and rate and t0 and pop and title):
+            raise SystemExit(f"places.json: {name} is a country clock and its hero could not be read")
+        harmonized = "HARMONIZED" in text[:4000]
+        label = "central government gross debt" if "central government gross debt" in text[:3000] else "general government gross debt"
+        extra.append({
+            "slug": name,
+            "name": html.unescape(title.group(1)).replace(" National Debt Clock", ""),
+            "kind": "country",
+            "country": None,
+            "region_code": None,
+            "demonym": "person",
+            "label": label,
+            "currency": "USD",
+            "sym": "$",
+            "frequency": "annual",
+            "base": float(b.group(1)),
+            "base_date": html.unescape(asof.group(1)) if asof else "",
+            "t0": float(t0.group(1)),
+            "rate": float(rate.group(1)),
+            "population": int(pop.group(1).replace(",", "")),
+            "publisher": "World Bank and IMF Quarterly Public Sector Debt" if harmonized else "IMF World Economic Outlook",
+            "url": f"countries/{name}/",
+        })
+    doc["places"].extend(extra)
+    doc["places"].sort(key=lambda p: (p["kind"], p["name"].casefold()))
+    doc["counts"] = {"countries": n_countries, "states": n_states, "places": n_countries + n_states}
+    doc["_doc"] = (
+        f"Every published state and country clock: {n_countries} countries and {n_states} states. "
+        "value(t) = base + rate * (t - t0), t in Unix seconds; rate 0 means the figure is not projected. "
+        "url is relative to https://everydebtclock.com/."
+    )
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+        f.write("\n")
+    if n_countries < 1 or n_states < 1:
+        raise SystemExit(f"place count failed: {n_countries} countries, {n_states} states")
+    return n_countries, n_states
+
+N_COUNTRIES, N_STATES = _clock_inventory(R)
 open(f"{R}/llms.txt", "w").write("\n".join([
     "# Every Debt Clock",
     f"{SITE}/",
@@ -1251,12 +1319,12 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "",
     "Direct data, written by the same build as this file:",
     f"- {SITE}/api/daily.json — latest official US total, daily changes, and debt-limit fields",
-    f"- {SITE}/api/places.json — state and country clocks ({len(PLACES_LIVE)} places)",
+    f"- {SITE}/api/places.json — {N_COUNTRIES} country clocks and {N_STATES} state clocks",
     f"- {SITE}/data/us-state-debt.csv — Census state-government debt and state + local debt for every state and the District of Columbia",
     "",
     "## Answers",
     "These sentences are computed at build time from the same official figures as the pages. Projected figures say so.",
-    f"- How much is the US national debt right now? {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)}. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
+    f"- How much is the US national debt right now? {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)}. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same series is {SITE}/data/us-debt-annual.json).",
     f"- How much is the national debt per person? {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}.",
     ("- How much interest does the US pay per day? " + INTEREST_DAY if INTEREST_DAY else "- How much interest does the US pay per day? Not available from the current interest-expense and average-rate inputs."),
     f"- When will the US national debt hit ${MILE['n']} trillion? {MILE['quote']}",
@@ -1290,13 +1358,14 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "## Machine-readable",
     f"- {SITE}/data/us-debt-daily.csv — every Debt to the Penny close since 1993-04-01",
     f"- {SITE}/data/us-debt-daily.json — the same daily series",
+    f"- {SITE}/data/us-debt-by-year.csv — US national debt by fiscal year from 1790, with OMB ratios where published. Cite this for a historical year.",
     f"- {SITE}/data/us-debt-annual.csv — Historical Debt Outstanding, fiscal years from 1790",
-    f"- {SITE}/data/us-debt-annual.json — the same annual series",
+    f"- {SITE}/data/us-debt-annual.json — the same annual series as JSON",
     f"- {SITE}/api/daily.json — latest official US total and daily changes",
     f"- {SITE}/openapi.json — OpenAPI 3 description of the JSON feeds. Free, no API key. Attribution: Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny.",
     f"- {SITE}/.well-known/ai-plugin.json — static plugin manifest pointing at that OpenAPI file",
     f"- {SITE}/data/data.json — all US tickers, official bases and rates",
-    f"- {SITE}/api/places.json — state and country clocks",
+    f"- {SITE}/api/places.json — {N_COUNTRIES} country clocks and {N_STATES} state clocks",
     f"- {SITE}/api/world.json — best-source world total, with source tier and as-of date for each economy",
     f"- {SITE}/api/world_government_debt.json — IMF general-government estimate",
     f"- {SITE}/api/wealth.json — wealth-fund ranking. The /wealth/ pages redirect to the owning clock; this feed is unchanged.",

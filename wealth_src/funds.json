@@ -1505,13 +1505,14 @@
     "note": "Assets under management as Mubadala defines them. Mubadala has not published revenue or net income since 2021 and reports multi-year returns instead (5-year IRR 10.7%, 10-year IRR 10.3%)."
    },
    "quality": "full",
+   "owner": "Abu Dhabi",
    "pop": {
-    "value": 11346000,
-    "as_of": "mid-2025",
-    "source": "IMF World Economic Outlook, October 2026 (population estimate)",
-    "url": "https://www.imf.org/external/datamapper/LP@WEO",
-    "office": false,
-    "scope": "UAE total population (includes the large expatriate population)"
+    "value": 4135985,
+    "as_of": "2024",
+    "source": "Statistics Centre - Abu Dhabi (SCAD), 2024 population of the emirate",
+    "url": "https://www.scad.gov.ae/w/abu-dhabi-population-in-2024-grows-7-5-to-reach-4-14m",
+    "office": true,
+    "scope": "Resident population of the emirate of Abu Dhabi in 2024, not the whole UAE. SCAD's 30 June 2025 release: 4,135,985."
    },
    "alloc": {
     "title": "By asset class",
@@ -2139,6 +2140,7 @@
    ],
    "other_funds": null,
    "slug": "investment-corporation-of-dubai",
+   "owner": "Dubai",
    "name": "Investment Corporation of Dubai",
    "short": "ICD",
    "nick": "Investment Corporation of Dubai (ICD)",
@@ -2170,17 +2172,42 @@
      "url": "https://www.centralbank.ae/en/our-operations/exchange-rates/",
      "quote": "AED 3.6725 = USD 1"
     },
-    "note": "Consolidated group total assets, not assets under management. They include the balance sheets of the group's companies, mainly banking: customer deposits were AED 772.8 billion of the AED 1,277.7 billion in liabilities.",
+    "note": "Consolidated group total assets, not assets under management. They include the balance sheets of the group's companies, mainly banking: customer deposits were AED 772.8 billion of the AED 1,277.7 billion in liabilities. The clock tile shows owner equity instead of this total.",
     "group_total": true
+   },
+   "display": {
+    "usd_bn": 84.175333,
+    "basis": "official_converted",
+    "figure": "Owner equity",
+    "local": {
+     "code": "AED",
+     "amount_bn": 309.134,
+     "label": "AED 309,134 million"
+    },
+    "as_of": "2025-12-31",
+    "source": {
+     "name": "ICD Annual Report 2025, statement of financial position",
+     "url": "https://reporting.icd.gov.ae/2025/ICD-AR2025-Full-Report.pdf",
+     "published": "2026-05",
+     "locator": "Equity attributable to the equity holder of ICD: AED 309,134 million at 31 December 2025. Total assets on the same statement were AED 1,680,210 million."
+    },
+    "fx": {
+     "rate": 0.272294,
+     "date": "2025-12-31",
+     "source": "The dirham is pegged at 3.6725 per US dollar",
+     "url": "https://www.centralbank.ae/en/our-operations/exchange-rates/",
+     "quote": "AED 3.6725 = USD 1"
+    },
+    "note": "Equity attributable to the equity holder of ICD, the Government of Dubai. Not consolidated total assets."
    },
    "quality": "full",
    "pop": {
     "value": 4580300,
     "as_of": "2025-12-31",
-    "source": "Dubai Data and Statistics Establishment (Digital Dubai), Dubai resident population, end of 2025",
+    "source": "Dubai Data and Statistics Establishment (the emirate statistics office), year-end 2025 usual resident population",
     "url": "https://www.digitaldubai.ae/newsroom/news/dubai-digital-dubai's-population-tops-4.580-million-by-the-end-of-2025-recording-7.5-growth",
     "office": true,
-    "scope": "Resident population of the emirate of Dubai, not the whole UAE"
+    "scope": "Usual resident population of the emirate of Dubai at the end of 2025: 4,580,300. Not the UAE, and not the daytime population."
    },
    "sectors": null
   },
@@ -2524,10 +2551,10 @@
    "pop": {
     "value": 4580300,
     "as_of": "2025-12-31",
-    "source": "Dubai Data and Statistics Establishment (Digital Dubai), Dubai resident population, end of 2025",
+    "source": "Dubai Data and Statistics Establishment (the emirate statistics office), year-end 2025 usual resident population",
     "url": "https://www.digitaldubai.ae/newsroom/news/dubai-digital-dubai's-population-tops-4.580-million-by-the-end-of-2025-recording-7.5-growth",
     "office": true,
-    "scope": "Resident population of the emirate of Dubai, not the whole UAE"
+    "scope": "Usual resident population of the emirate of Dubai at the end of 2025: 4,580,300. Not the UAE, and not the daytime population."
    },
    "sectors": null,
    "detail": {
@@ -3668,6 +3695,7 @@
  "place_funds": [
   {
    "slug": "texas-permanent-school-fund",
+   "clock_label": "State endowment fund",
    "name": "Texas Permanent School Fund",
    "short": "Texas PSF",
    "nick": "Texas Permanent School Fund",
@@ -3703,6 +3731,7 @@
   },
   {
    "slug": "texas-permanent-university-fund",
+   "clock_label": "State endowment fund",
    "name": "Texas Permanent University Fund",
    "short": "Texas PUF",
    "nick": "Texas Permanent University Fund",
