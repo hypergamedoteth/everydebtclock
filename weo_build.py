@@ -283,16 +283,18 @@ def _shown_dollars(x):
     return int(f"{abs(float(x)):.0f}") * (-1 if float(x) < 0 else 1)
 
 
-def _pp_under_clock(profile, shown_dollars, year, what):
+def _pp_under_clock(profile, shown_dollars, year, what, basis=""):
     """Big-clock dollars ÷ IMF population (LP) for that stock's year."""
     pop = (profile.get("pop") or {}).get(int(year))
     if not pop or shown_dollars is None:
         return ""
     shown = _shown_dollars(shown_dollars)
+    basis_html = f'<span class="note">{E(basis)}</span>' if basis else ""
     return (f'<div class="ppbig"><span class="l">Per person</span>'
             f'<span class="num" id="pp-person">{cp.per_person(shown, pop)}</span>'
             f'<span class="note">{E(what)} ÷ {pop:,} people, IMF population (LP) for {int(year)}. '
-            f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span></div>')
+            f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span>'
+            f'{basis_html}</div>')
 
 
 def _fund_section(name, iso, profile):
@@ -322,6 +324,8 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     url = f"{SITE}/countries/{slug}/"
     title = f"{name} National Debt Clock"
     sector = "general government" if u["sector"] == "general" else "central government"
+    basis = (f"Clock and per person use {sector} gross debt from the World Bank and IMF quarterly series, "
+             "which can differ from the IMF general government figure.")
     stock_s = _money0(u["usd"])
     gap = u["imf_gap"]
     as_of_long = dt.date.fromisoformat(u["as_of"]).strftime("%B %-d, %Y")
@@ -364,7 +368,7 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate:.12g}" data-t="{u["t0"]:.0f}" data-coarse="1">'
             f'<div class="k">As of {E(u["as_of"])}</div>'
             f'<div class="big num" id="hv">{_money0(u["usd"])}</div>'
-            f'{_pp_under_clock(profile, u["usd"], int(str(u["as_of"])[:4]), "Stock as of " + u["as_of"])}'
+            f'{_pp_under_clock(profile, u["usd"], int(str(u["as_of"])[:4]), "Stock as of " + u["as_of"], basis)}'
             f'{hero_sub}'
             f'<div class="trio"><div><span class="l">QPSD stock · {E(u["as_of"])}</span><span class="num">{_money0(u["usd"])}</span></div>'
             f'<div><span class="l">Debt / GDP, IMF 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div>'
