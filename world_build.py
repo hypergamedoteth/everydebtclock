@@ -46,25 +46,40 @@ def _imf_row(e, now, anchor_ts):
     """End-2025 stock at 2026-01-01 00:00 UTC, straight line to the end-2026 estimate at 2027-01-01 00:00 UTC.
 
     The stock in the sum is the end-2025 figure. The end-2026 estimate is the target, not today's balance.
+    A year-to-year change of more than 25% is not extended. The row stays on the end-2025 stock.
     """
-    projected = e["debt_2025_usd"] + e["rate_usd_per_sec"] * (now - anchor_ts)
-    falling = e["rate_usd_per_sec"] < 0
-    note = "IMF pace from the end-2025 stock toward the end-2026 estimate"
-    if falling:
-        note += "; that series is falling, so the clock is below the end-2025 stock"
-    return {"slug": e["slug"], "name": e["name"], "url": f"countries/{e['slug']}/", "code": "USD", "iso3": e["iso3"],
+    import rate_rule
+    rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+    if held:
+        projected = e["debt_2025_usd"]
+        note = (f"Held fixed: the IMF change from end-2025 to the end-2026 estimate is {ann:+.1%}, more than 25%. "
+                f"The end-2026 figure stays an IMF estimate and is not drawn as a daily pace.")
+        kind, reason = "fixed", "imf_extreme"
+    else:
+        projected = e["debt_2025_usd"] + rate * (now - anchor_ts)
+        note = "IMF pace from the end-2025 stock toward the end-2026 estimate"
+        if rate < 0:
+            note += "; that series is falling, so the clock is below the end-2025 stock"
+        kind, reason = "imf", ""
+    row = {"slug": e["slug"], "name": e["name"], "url": f"countries/{e['slug']}/", "code": "USD", "iso3": e["iso3"],
             "local": e["debt_2025_usd"], "as_of": "2025-12-31", "measure": "General government, gross (IMF end-2025 stock)",
             "rate": 1.0, "rate_date": None, "rate_src": "US dollar", "quote": "1", "pop": None, "pop_date": None,
-            "trend_local": e["rate_usd_per_sec"], "trend_from": "2025-12-31", "trend_note": note,
+            "trend_local": rate, "trend_from": "2025-12-31", "trend_note": note,
             "now_local": projected, "source": "IMF World Economic Outlook, October 2026", "source_url": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO",
-            "tier": "imf", "trend_kind": "imf"}
+            "tier": "imf", "trend_kind": kind}
+    if reason:
+        row["held_reason"] = reason
+    return row
 
 def _qpsd_row(u, now):
-    return {"slug": u["slug"], "name": u["name"], "url": f"countries/{u['slug']}/", "code": u["currency"], "iso3": u["iso3"],
+    row = {"slug": u["slug"], "name": u["name"], "url": f"countries/{u['slug']}/", "code": u["currency"], "iso3": u["iso3"],
             "local": u["local"], "as_of": u["as_of"], "measure": u["measure"], "rate": u["rate"], "rate_date": u["rate_date"],
             "rate_src": u["rate_src"], "quote": u["quote"], "pop": None, "pop_date": None, "trend_local": u["trend_local"],
             "trend_from": u["prior_as_of"], "trend_note": u["trend_note"], "now_local": u["local"] + u["trend_local"] * (now - u["t0"]),
             "source": u["source"], "source_url": u["source_url"], "tier": "harmonized", "trend_kind": u["trend_kind"]}
+    if u.get("held_reason"):
+        row["held_reason"] = u["held_reason"]
+    return row
 
 def _secondary(local, code, rate, as_of, measure, source, source_url):
     return {"local": local, "code": code, "usd": local * rate, "as_of": as_of, "measure": measure,
@@ -346,19 +361,32 @@ def _row_date(x):
 
 _CLOCK_SENTENCE = "The live clock projects each country forward from its figure."
 
-def held_fixed_sentence(rows):
-    """Name world-table rows whose clock is held. Empty when every row projects."""
-    fixed = [x for x in rows if x.get("trend_kind") == "fixed"]
-    if not fixed:
-        return ""
-    names = [x["name"] for x in sorted(fixed, key=lambda r: r["name"])]
+def _held_list(rows):
+    names = [x["name"] for x in sorted(rows, key=lambda r: r["name"])]
     shown = names if len(names) <= 12 else names[:12]
     extra = f" and {len(names) - len(shown)} more" if len(names) > len(shown) else ""
-    n = len(fixed)
-    verb = "is" if n == 1 else "are"
-    noun = "economy" if n == 1 else "economies"
-    return (f" {n} {noun} {verb} held fixed at the last official value and {verb} not projected: "
-            f"{', '.join(shown)}{extra}.")
+    return shown, extra
+
+def held_fixed_sentence(rows):
+    """Name world-table rows whose clock is held. Empty when every row projects."""
+    official = [x for x in rows if x.get("trend_kind") == "fixed" and x.get("held_reason") != "imf_extreme"]
+    extreme = [x for x in rows if x.get("held_reason") == "imf_extreme"]
+    parts = []
+    if official:
+        shown, extra = _held_list(official)
+        n = len(official)
+        verb = "is" if n == 1 else "are"
+        noun = "economy" if n == 1 else "economies"
+        parts.append(f"{n} {noun} {verb} held fixed at the last official value and {verb} not projected: {', '.join(shown)}{extra}.")
+    if extreme:
+        shown, extra = _held_list(extreme)
+        n = len(extreme)
+        verb = "is" if n == 1 else "are"
+        noun = "IMF estimate" if n == 1 else "IMF estimates"
+        parts.append(f"{n} {noun} {verb} held at the end-2025 stock because the IMF year-to-year change is more than 25%, and {verb} not projected: {', '.join(shown)}{extra}.")
+    if not parts:
+        return ""
+    return " " + " ".join(parts)
 
 def _recorded_span(dates):
     a, b = min(dates), max(dates)
@@ -445,7 +473,7 @@ def _faqs(W, today=None):
          "A narrower federal or central series is shown under the country name and is not added; the IMF estimate supplies the general-government stock instead."),
         ("How is the IMF figure estimated?",
          "Each IMF stock is GGXWDG_NGDP divided by 100, times NGDPD, from the October 2026 World Economic Outlook. "
-         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027. "
+         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027, except when that change is more than 25%. Those rows stay on the end-2025 stock. "
          "The end-2026 figure is a year-end target, not a balance already recorded. The line is below the end-2025 stock only when that series is falling. It is a projection, not a live ledger."),
         ("Why does a headline differ from the IMF number?",
          f"A national, Eurostat or QPSD stock can use a different date and exchange rate from the IMF end-2026 dollars, and the pure IMF sum for these economies is {panel_s}. "
@@ -590,10 +618,18 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
         name = f'<a href="{href}">{E(x["name"])}</a>'
         link = f'<a href="{href}">{E(x["name"])} debt clock</a>'
         ol = x.get("official_line")
-        nat = (f'<span class="nat">National series, not in the total: {E(ol["measure"])}, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn</span>' if ol else "")
+        if x.get("iso3") == "USA" and ol:
+            nat = (f'<span class="nat">Treasury federal gross debt, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn. '
+                   f'This is the homepage figure. It is not the number in the debt column. '
+                   f'The column is IMF general government, end-2025, which is narrower and is the figure in this total.</span>')
+        else:
+            nat = (f'<span class="nat">National series, not in the total: {E(ol["measure"])}, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn</span>' if ol else "")
+        debt_cell = f'${x["usd"]/1e12:,.3f}tn'
+        if x.get("iso3") == "USA":
+            debt_cell += '<br><span class="nat">IMF general government, end-2025. Not the Treasury total.</span>'
         body += (f'<tr data-name="{E(x["name"])}" data-debt="{x["usd"]:.0f}" data-ratio="{x["ratio"] if x.get("ratio") is not None else ""}" data-tier="{x["tier"]}" data-asof="{x["as_of"]}" data-iso="{E(x["iso3"] or "")}">'
                  f'<td class="c"><b>{name}</b><br>{link}{nat}</td>'
-                 f'<td class="num" data-l="Debt, USD" title="${x["usd"]:,.0f}">${x["usd"]/1e12:,.3f}tn</td>'
+                 f'<td class="num" data-l="Debt, USD" title="${x["usd"]:,.0f}">{debt_cell}</td>'
                  f'<td class="num" data-l="Debt / GDP">{ratio}</td>'
                  f'<td data-l="Source tier">{TIER[x["tier"]]}</td>'
                  f'<td data-l="As of">{E(_asof_cell(x, today))}</td>'
@@ -671,7 +707,9 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
               f'A country is below its own stock only when its recorded series is falling. '
               f'The combined rate is {_sgn(W["rate_s"], ",.2f", plus=False)} per second. Exchange rates are held fixed. The world total is the sum of the country clocks. '
               f'{E(held_fixed_sentence(rows))} '
-              f'The US row uses the IMF pace from the end-2025 stock, not Treasury\'s 90-day trend; Treasury Debt to the Penny is the national series under the United States.</p>'
+              f'The United States debt column is the IMF general-government stock at end-2025, not Treasury\'s federal total. '
+              f'Treasury Debt to the Penny, with its date, is printed under the United States name and is the homepage figure. '
+              f'The US row uses the IMF pace from the end-2025 stock, not Treasury\'s 90-day trend.</p>'
               + (f'<p><b>GDP.</b> The economies in this table account for {cv["pct"]:.1f}% of IMF {cv["year"]} world GDP. Debt / GDP on an official or harmonized row is the USD stock divided by that economy\'s IMF 2026 GDP, not a national ratio.</p>' if cv else '')
               + review
               + (f'<p><b>Still on the IMF estimate.</b></p><ul>{kept}</ul>' if kept else '')

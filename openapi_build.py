@@ -28,6 +28,8 @@ def _schema():
         "properties": {
             "days": {"type": "number"},
             "projected_date": {"type": "string", "format": "date"},
+            "date_label": {"type": "string", "description": "America/New_York calendar day, the same words the pages use."},
+            "timezone": {"type": "string"},
             "per_day": {"type": "number"},
             "from_date": {"type": "string", "format": "date"},
             "method": {"type": "string"},
@@ -103,6 +105,17 @@ def _schema():
                     "description": "in_force, suspended, unreported, or ambiguous. Null when Table III-C is not in the build.",
                 },
                 "days_to_limit_estimate": days_est,
+                "total_debt_41t_crossing": {
+                    "type": "object", "nullable": True,
+                    "description": "When total public debt reaches $41 trillion on the homepage clock. Not days_to_limit_estimate.",
+                    "properties": {
+                        "date": {"type": "string", "format": "date"},
+                        "date_label": {"type": "string"},
+                        "timezone": {"type": "string"},
+                        "target_usd": {"type": "number"},
+                        "method": {"type": "string"},
+                    },
+                },
                 "extraordinary_measures": {
                     "type": "string", "nullable": True,
                     "description": "Label recorded from Treasury's debt-limit page. Absent or null means the feed does not say.",
@@ -128,14 +141,14 @@ def _schema():
                 "rate": {"type": "number", "description": "Per second. Zero means the official figure is not projected."},
                 "population": {"type": "number"},
                 "publisher": {"type": "string"},
-                "url": {"type": "string", "description": "Path relative to the site root."},
+                "url": {"type": "string", "description": "Root-relative path, beginning with /."},
             },
         },
         "SearchHit": {
             "type": "object",
             "properties": {
                 "n": {"type": "string", "description": "Name."},
-                "u": {"type": "string", "description": "URL relative to the site root."},
+                "u": {"type": "string", "description": "Root-relative URL, beginning with /."},
                 "k": {"type": "string"},
                 "a": {"type": "string", "description": "Extra search words."},
             },

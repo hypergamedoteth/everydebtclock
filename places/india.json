@@ -49,7 +49,7 @@
    "prior_value": 187862580000000,
    "prior_as_of": "2025-06-30",
    "source_name": "Department of Economic Affairs, Ministry of Finance, Quarterly Report on Public Debt Management, Table 4.1 Total Liabilities of Central Government, item H Gross Liabilities as per FRBM Act, rupees crore",
-   "source_url": "http://dea.gov.in/reports-public-debt-management",
+   "source_url": "https://dea.gov.in/reports-public-debt-management",
    "source_locator": "Table 4.1, item H Gross Liabilities as per FRBM Act (A + B - C + F - G)",
    "includes": "Public debt (internal and external, with external debt at the current rate of exchange), other public account liabilities and extra-budgetary resources, less the cash balance and the approximate Pakistan pre-partition debt (A + B - C + F - G in the table). The reports label the figures provisional.",
    "facts": [
@@ -61,7 +61,7 @@
      "as_of": "2026-06-30",
      "note": "Item A of the same table: the Union Government's internal and external debt, with external debt at the current rate of exchange. Excludes the public account liabilities and extra-budgetary resources included in the headline.",
      "source_name": "Department of Economic Affairs, Quarterly Report on Public Debt Management, Table 4.1",
-     "source_url": "http://dea.gov.in/reports-public-debt-management",
+     "source_url": "https://dea.gov.in/reports-public-debt-management",
      "source_locator": "Table 4.1, item A Public Debt (A1 + A2)"
     },
     {
@@ -72,7 +72,7 @@
      "as_of": "2026-06-30",
      "note": "Item D of the same table: total liabilities in line with the Union Budget's reporting, with external debt at the historical rate of exchange. It differs from the gross liabilities headline in valuing external debt at the historical rate of exchange and in leaving out extra-budgetary resources and the cash balance.",
      "source_name": "Department of Economic Affairs, Quarterly Report on Public Debt Management, Table 4.1",
-     "source_url": "http://dea.gov.in/reports-public-debt-management",
+     "source_url": "https://dea.gov.in/reports-public-debt-management",
      "source_locator": "Table 4.1, item D Total (net) Liabilities"
     }
    ],
@@ -120,7 +120,7 @@
  "extra_sources": [
   {
    "name": "Department of Economic Affairs, Status Paper on Government Debt",
-   "url": "http://dea.gov.in/reports-public-debt-management"
+   "url": "https://dea.gov.in/reports-public-debt-management"
   },
   {
    "name": "Reserve Bank of India, Handbook of Statistics on the Indian Economy",

@@ -51,13 +51,9 @@ def ols_slope(xs, ys):
 
 
 def hit_ts(base, rate, t0, freeze, target):
-    """Unix time the straight projection base + rate*(t-t0) reaches target. None if it will not, or the debt limit binds first."""
-    if not rate or rate <= 0 or base >= target:
-        return None
-    ts = t0 + (target - base) / rate
-    if freeze and ts > freeze:
-        return None
-    return ts
+    """Unix time the straight projection reaches target. The arithmetic lives in projections.hit_ts."""
+    import projections
+    return projections.hit_ts(base, rate, t0, target, freeze)
 
 
 def _fetch_rows(since):

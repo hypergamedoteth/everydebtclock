@@ -476,6 +476,62 @@ def check_no_household_debt():
                 return
 
 
+def check_this_pass():
+    """The accuracy pass: root-relative feed urls, the two US dates, rate holds, Taiwan, links."""
+    import datetime as dt
+    places = []
+    for fn in os.listdir(os.path.join(ROOT, "places")):
+        if fn.endswith(".json"):
+            places.append(json.load(open(os.path.join(ROOT, "places", fn), encoding="utf-8")))
+    by = {p["slug"]: p for p in places}
+    ee = by.get("estonia")
+    if not ee:
+        fail("estonia place file missing")
+    else:
+        fresh_jan = places_build.freshness(ee, dt.date(2027, 1, 2))
+        fresh_after = places_build.freshness(ee, dt.date(2027, 1, 23))
+        if fresh_jan["stale"]:
+            fail(f"Estonia is stale on 2027-01-02 (age {fresh_jan['age']}, threshold {fresh_jan['stale_after']})")
+        if not fresh_after["stale"]:
+            fail("Estonia Q2 2026 is still current on 2027-01-23, after the Eurostat Q3 release window")
+    jp = by.get("japan")
+    if not jp or not places_build.freshness(jp)["reversal"] or places_build.calc(jp)["rate"]:
+        fail("Japan is still ticking a rate dominated by one quarter")
+    tw = by.get("taiwan")
+    if not tw or tw["components"][0].get("as_of") != "2026-11-30" or tw["components"][0].get("value") != 5871400000000:
+        got = (tw or {}).get("components", [{}])[0]
+        fail(f"Taiwan is not the Nov 30, 2026 treasury total (as_of {got.get('as_of')} value {got.get('value')})")
+    if "nta.gov.tw/singlehtml/17" not in (tw or {}).get("components", [{}])[0].get("source_url", ""):
+        fail("Taiwan source URL is not the treasury clock page")
+    kr = page("countries/south-korea/index.html")
+    if "mpb.go.kr/web/main/bbs" in kr or "bbs/list.do?key=2607150044" not in kr:
+        fail("South Korea page is not on the working publications board")
+    for rel in ("places/chile.json", "places/india.json", "data/debt_by_year.json"):
+        text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+        if "http://www.ine.gob.cl" in text or "http://dea.gov.in" in text:
+            fail(f"{rel} still has a plain-http source link")
+    search = load("api/search.json")
+    for hit in search["places"]:
+        if not str(hit.get("u") or "").startswith("/"):
+            fail(f"search url for {hit.get('n')} is not root-relative")
+    places_api = load("api/places.json")
+    for row in places_api["places"]:
+        if not str(row.get("url") or "").startswith("/"):
+            fail(f"places.json url for {row.get('slug')} is not root-relative")
+    standalone = page("dist/debtclock-standalone.html")
+    if 'id="pcl" href="/states/' not in standalone and 'id="pcl" href="/countries/' not in standalone:
+        fail("standalone homepage card is not a root-relative place url")
+    world = page("world/index.html")
+    if "Treasury federal gross debt" not in world or "IMF general government, end-2025" not in world:
+        fail("world US row does not label the Treasury total and the IMF general-government stock")
+    nauru = page("countries/nauru/index.html")
+    if 'data-r="0"' not in nauru or "more than 25%" not in nauru:
+        fail("Nauru clock is not held for an IMF change over 25%")
+    jp_page = page("countries/japan/index.html")
+    if "single period" not in jp_page:
+        fail("Japan page does not say the rate is dominated by one period")
+
+
 def main():
     places_api = load("api/places.json")
     check_no_household_debt()
@@ -486,6 +542,7 @@ def main():
     check_per_person()
     check_sampling_and_copy(places_api)
     check_held_copy()
+    check_this_pass()
     check_egypt_source()
     check_stray_quotes()
     check_jsonld()
