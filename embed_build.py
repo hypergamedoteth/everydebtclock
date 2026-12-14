@@ -226,6 +226,10 @@ def _clock_html(c, now, embed_home):
         rate_line = f"As of {c.get('as_of') or 'published stock'} · projection {_rate(sym, rate)}"
     label, source = c["label"], c["source"]
     page_url = c["page_url"]
+    plain_source = f"Source: {source}"
+    if not hold and rate:
+        plain_source = f"Projection · {plain_source}"
+    source_line = E(plain_source)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>{E(c["iframe_title"])}</title>
@@ -247,7 +251,7 @@ a.get{{color:var(--link);font-size:11px;text-decoration:underline;text-underline
 <div class="n" title="{E(label, quote=True)}">{E(label)}</div>
 <div class="v" id="v">{E(_total(sym, c["base"] if hold else project(c["base"], rate, c["t0"], now, c["freeze"], c["steps"])))}</div>
 <div class="{klass}" id="r">{E(rate_line)}</div>
-<div class="s" title="{E("Source: " + source, quote=True)}">Source: {E(source)}</div>
+<div class="s" title="{E(plain_source, quote=True)}">{source_line}</div>
 <div class="cr"><a class="by" href="{E(page_url, quote=True)}" target="_top">{BYLINE}</a><a class="get" href="{E(embed_home, quote=True)}" target="_blank" rel="noopener">{GET}</a></div>
 </div><script type="application/json" id="c">{blob}</script>
 <script>(function(){{var C=JSON.parse(document.getElementById("c").textContent);
@@ -285,7 +289,8 @@ def _place_clock(p, site):
     return _entry(file=f"{sec}/{p['slug']}/index.html", group="States" if kind == "state" else "Countries",
                   name=name, headline=head, label=f"{name} {head}", source=p.get("publisher") or "official data",
                   sym=sym, base=c["total"], rate=c["rate"] or 0, t0=c["t0"],
-                  hold=places_build.coarse_series(p.get("frequency")), as_of=c["as_of"],
+                  hold=places_build.coarse_series(p.get("frequency")) if kind == "state" else not c["rate"],
+                  as_of=c["as_of"],
                   page_url=f"{site}/{sec}/{p['slug']}/", embed_path=f"embed/{sec}/{p['slug']}/",
                   preview=f"{sec}/{p['slug']}/", iframe_title=f"{name} debt clock",
                   anchor=f"{name} debt clock by EveryDebtClock.com", slug=p["slug"])
@@ -340,7 +345,7 @@ def _weo_clocks(R, site):
             out.append(_entry(file=f"countries/{slug}/index.html", group="Countries", name=name, headline=f"{sector} debt",
                                label=f"{name} {sector} debt", source=u["source"], sym="$",
                                base=u["usd"], rate=rate or 0, t0=float(f"{u['t0']:.0f}"),
-                               hold=True, as_of=u["as_of"],
+                               hold=not rate, as_of=u["as_of"],
                                page_url=f"{site}/countries/{slug}/", embed_path=f"embed/countries/{slug}/",
                                preview=f"countries/{slug}/", iframe_title=f"{name} debt clock",
                                anchor=f"{name} debt clock by EveryDebtClock.com", slug=slug))
@@ -349,7 +354,7 @@ def _weo_clocks(R, site):
                                headline="general government debt", label=f"{name} general government debt",
                                source="IMF World Economic Outlook, October 2026", sym="$",
                                base=e["debt_2025_usd"], rate=float(f"{(e['rate_usd_per_sec'] or 0):.12g}"), t0=float(f"{t0:.0f}"),
-                               hold=True, as_of="Dec 31, 2025",
+                               hold=not e.get("rate_usd_per_sec"), as_of="Dec 31, 2025",
                                page_url=f"{site}/countries/{slug}/", embed_path=f"embed/countries/{slug}/",
                                preview=f"countries/{slug}/", iframe_title=f"{name} debt clock",
                                anchor=f"{name} debt clock by EveryDebtClock.com", slug=slug))

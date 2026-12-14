@@ -87,10 +87,11 @@ table.wt tr.proj td{color:#8ec5ff}table.wt tr.est td{color:var(--amber)}
 @media (max-width:640px){.hero .trio{grid-template-columns:1fr}.hero .trio .num{font-size:18px}}
 """
 
-TICK = """<script>(function(){const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
-const H=document.getElementById('t-total'),B=+H.dataset.b,R=+H.dataset.r,T0=+H.dataset.t,hv=document.getElementById('hv'),hs=document.getElementById('hs'),OPENED=Date.now()/1000;
+TICK = """<script>(function(){const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const H=document.getElementById('t-total'),B=+H.dataset.b,R=+H.dataset.r,T0=+H.dataset.t,hv=document.getElementById('hv'),hs=document.getElementById('hs'),pp=document.getElementById('pp-person'),OPENED=Date.now()/1000;
 const tot=t=>B+R*(t-T0);(function f(){const t=Date.now()/1000,x=tot(t),coarse=H.dataset.coarse==='1',money=(x<0?'−':'')+'$'+nf0.format(Math.abs(x));
-if(!coarse){const hk=document.querySelector('.k[data-live]');if(hk)hk.textContent=hk.dataset.live;hv.textContent=money;}
+if(!coarse){const hk=document.querySelector('.k[data-live]');if(hk)hk.textContent=hk.dataset.live;hv.textContent=money;
+if(pp&&pp.dataset.pp){const n=x/+pp.dataset.pp,a=Math.abs(n);pp.textContent=(n<0?'−':'')+'$'+(a>=100?nf0:nf2).format(a);}}
 const hp=document.getElementById('hp');if(hp)hp.textContent=money;
 if(hs&&!coarse)hs.textContent=(R<0?'−':'+')+'$'+nf0.format(Math.abs(R*(t-OPENED)));requestAnimationFrame(f)})();
 const table=document.getElementById('debt-table');if(!table)return;const tb=table.tBodies[0];
@@ -283,15 +284,16 @@ def _shown_dollars(x):
     return int(f"{abs(float(x)):.0f}") * (-1 if float(x) < 0 else 1)
 
 
-def _pp_under_clock(profile, shown_dollars, year, what, basis=""):
-    """Big-clock dollars ÷ IMF population (LP) for that stock's year."""
+def _pp_under_clock(profile, shown_dollars, year, what, basis="", live=False):
+    """Big-clock dollars ÷ IMF population (LP) for that stock's year. live keeps per person on the same total."""
     pop = (profile.get("pop") or {}).get(int(year))
     if not pop or shown_dollars is None:
         return ""
     shown = _shown_dollars(shown_dollars)
     basis_html = f'<span class="note">{E(basis)}</span>' if basis else ""
+    attr = f' data-pp="{pop}"' if live else ""
     return (f'<div class="ppbig"><span class="l">Per person</span>'
-            f'<span class="num" id="pp-person">{cp.per_person(shown, pop)}</span>'
+            f'<span class="num" id="pp-person"{attr}>{cp.per_person(shown, pop)}</span>'
             f'<span class="note">{E(what)} ÷ {pop:,} people, IMF population (LP) for {int(year)}. '
             f'<a href="{cp.POP_URL}" rel="noopener">IMF World Economic Outlook</a>, published {cp.PUBLISHED}.</span>'
             f'{basis_html}</div>')
@@ -320,7 +322,9 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
     """Country URL kept. The clock uses the QPSD stock instead of the IMF interpolation."""
     name, slug = e["name"], e["slug"]
     rate = u["trend_local"] * u["rate"]
-    projected = u["usd"] + rate * (now - u["t0"])
+    t0_i = float(f"{u['t0']:.0f}")
+    rate_s = float(f"{(rate or 0):.12g}")
+    projected = u["usd"] + (rate_s * (now - t0_i) if rate else 0)
     url = f"{SITE}/countries/{slug}/"
     title = f"{name} National Debt Clock"
     sector = "general government" if u["sector"] == "general" else "central government"
@@ -355,22 +359,28 @@ def _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp,
            _signed(rate * 86400) + "/day", "#ff4d5e", f"QPSD {sector}\n{u['as_of']} · harmonized official dataset")
     up = rate >= 0
     fixed = not rate
+    year = int(str(u["as_of"])[:4])
     header = (f'<header class="top"><div class="topin"><a class="brand" href="../../">EVERY <b>DEBT</b> CLOCK</a>{pb.nav_html(places, 2, "country", "plnav")}'
               f'<span class="live"><span class="dot"></span><span>harmonized data through {E(u["as_of"])}</span></span></div></header>')
     crumb = ('<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../../countries/">All country debt clocks</a>'
              '<span>·</span><a href="../../world/">World debt clock</a></div>')
     if fixed:
-        hero_sub = (f'<div class="sub"><span>as of {E(u["as_of"])}</span> '
-                    f'<span class="note">shown fixed, not ticking. {pb.HELD_FIXED}</span></div>')
+        hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate_s:.12g}" data-t="{t0_i:.0f}" data-coarse="1" data-asof="{E(u["as_of"])}">'
+                f'<div class="k">As of {E(u["as_of"])}</div>'
+                f'<div class="big num" id="hv">{_money0(u["usd"])}</div>'
+                f'{_pp_under_clock(profile, u["usd"], year, "Stock as of " + u["as_of"], basis)}'
+                f'<div class="sub"><span>as of {E(u["as_of"])}</span> '
+                f'<span class="note">shown fixed, not ticking. {pb.HELD_FIXED}</span></div>')
     else:
-        hero_sub = (f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_money0(projected)}</span> '
-                    f'<span class="note">{_signed(rate)}/sec · {E(u["trend_note"])}. Not a daily ledger.</span></div>')
-    hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate:.12g}" data-t="{u["t0"]:.0f}" data-coarse="1">'
-            f'<div class="k">As of {E(u["as_of"])}</div>'
-            f'<div class="big num" id="hv">{_money0(u["usd"])}</div>'
-            f'{_pp_under_clock(profile, u["usd"], int(str(u["as_of"])[:4]), "Stock as of " + u["as_of"], basis)}'
-            f'{hero_sub}'
-            f'<div class="trio"><div><span class="l">QPSD stock · {E(u["as_of"])}</span><span class="num">{_money0(u["usd"])}</span></div>'
+        hero = (f'<div class="hero lead" id="t-total" data-b="{u["usd"]}" data-r="{rate_s:.12g}" data-t="{t0_i:.0f}" data-asof="{E(u["as_of"])}">'
+                f'<div class="k" data-live="Harmonized · projection">Harmonized · projection</div>'
+                f'<div class="big num" id="hv">{_money0(projected)}</div>'
+                f'<div class="stockline"><span class="l">Published stock</span> <b class="num">{_money0(u["usd"])}</b> '
+                f'<span class="note">As of {E(u["as_of"])}. Source: {E(u["source"])}. '
+                f'The headline is a projection from that stock ({_signed(rate_s)}/sec). It is not a new official total. {E(u["trend_note"])}.</span></div>'
+                f'{_pp_under_clock(profile, projected, year, "Projection", basis, live=True)}'
+                f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span></div>')
+    hero += (f'<div class="trio"><div><span class="l">QPSD stock · {E(u["as_of"])}</span><span class="num">{_money0(u["usd"])}</span></div>'
             f'<div><span class="l">Debt / GDP, IMF 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div>'
             f'<div><span class="l">IMF end-2026 stock</span><span class="num">{_money0(e["debt_2026_usd"])}</span></div></div>'
             f'<div class="meta" style="margin-top:10px"><span class="badge proj">HARMONIZED · as of {E(u["as_of"])}</span><span class="badge">source tier: harmonized</span></div></div>')
@@ -440,7 +450,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     t0 = _t0(D)
     t0_i = float(f"{t0:.0f}")
     name, slug = e["name"], e["slug"]
-    rate = e["rate_usd_per_sec"]
+    rate = float(f"{e['rate_usd_per_sec']:.12g}")
     # Same integer anchor the page's data-t uses, so the first paint matches the ticking formula.
     projected = _now(e["debt_2025_usd"], rate, now, t0_i)
     url = f"{SITE}/countries/{slug}/"
@@ -467,12 +477,13 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. The series is falling, so the projection is below that stock. Not a live ledger."
     else:
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. Not a balance already recorded, and not a live ledger."
-    hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-coarse="1">'
-            f'<div class="k">As of Dec 31, 2025 · IMF end-2025 stock</div>'
-            f'<div class="big num" id="hv">{_money0(e["debt_2025_usd"])}</div>'
-            f'{_pp_under_clock(profile, e["debt_2025_usd"], 2025, "End-2025 stock")}'
-            f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_money0(projected)}</span> '
-            f'<span class="note">{E(clock_note)}</span> '
+    hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-asof="Dec 31, 2025">'
+            f'<div class="k" data-live="IMF estimate · projection">IMF estimate · projection</div>'
+            f'<div class="big num" id="hv">{_money0(projected)}</div>'
+            f'<div class="stockline"><span class="l">IMF end-2025 stock</span> <b class="num">{_money0(e["debt_2025_usd"])}</b> '
+            f'<span class="note">As of Dec 31, 2025. Source: IMF World Economic Outlook, October 2026. {E(clock_note)}</span></div>'
+            f'{_pp_under_clock(profile, projected, 2025, "Projection", live=True)}'
+            f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span> '
             f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>'
             f'<div class="trio"><div><span class="l">End-2025 stock</span><span class="num">{_money0(e["debt_2025_usd"])}</span></div>'
             f'<div><span class="l">2026 estimate, year-end target</span><span class="num">{_money0(e["debt_2026_usd"])}</span></div>'
@@ -532,25 +543,69 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     return None if e.get("noindex") else url
 
 
-def _patch_countries(R, economies, upgrades=None):
+def home_links(R, places):
+    """Homepage links for country clocks that are not a places/<slug>.json file."""
+    D = load(R)
+    if not D or not D.get("economies"):
+        return ""
+    economies = _apply_official(list(D["economies"]), places)
+    import world_sources
+    fx = world_build._load(f"{R}/data/world_fx.json")
+    upgrades, _rejected = world_sources.qpsd_choice(R, places, fx, economies)
+    bits = []
+    for e in sorted((e for e in economies if e.get("clock") == "weo"), key=lambda e: e["name"]):
+        label = "harmonized quarterly stock" if e["iso3"] in upgrades else "IMF estimate"
+        bits.append(f'<li><a href="countries/{E(e["slug"])}/">{E(e["name"])} debt clock</a> ({label})</li>')
+    return "".join(bits)
+
+def _card_pop(profile, year):
+    if not profile:
+        return 0
+    pop = (profile.get("pop") or {}).get(int(year))
+    if pop:
+        return pop
+    got, _y = cp._pop(profile)
+    return got or 0
+
+def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=None):
     path = f"{R}/countries/index.html"
     if not os.path.exists(path): return
     text = open(path).read()
     upgrades = upgrades or {}
+    profiles = profiles or {}
     harmonized = sorted((e for e in economies if e["clock"] == "weo" and e["iso3"] in upgrades), key=lambda e: e["name"])
     items = sorted((e for e in economies if e["clock"] == "weo" and e["iso3"] not in upgrades), key=lambda e: e["name"])
-    hlis = "".join(f'<li><a href="{E(e["slug"])}/">{E(e["name"])} national debt clock</a> — harmonized quarterly stock, as of {E(upgrades[e["iso3"]]["as_of"])}</li>' for e in harmonized)
-    lis = "".join(f'<li><a href="{E(e["slug"])}/">{E(e["name"])} national debt clock</a> — {e["ratio_2026"]:.2f}% of GDP, end-2026 IMF estimate</li>' for e in items)
+    t0_i = float(f"{_t0(D):.0f}") if D else 0
+    hcards = ""
+    for e in harmonized:
+        u = upgrades[e["iso3"]]
+        rate = float(f"{(u['trend_local'] * u['rate']):.12g}")
+        t0 = float(f"{u['t0']:.0f}")
+        year = int(str(u["as_of"])[:4])
+        sector = "general government debt" if u["sector"] == "general" else "central government debt"
+        hcards += pb.hub_tile(f'{e["slug"]}/', e["name"], sector, "$", u["usd"], rate, t0,
+                              _card_pop(profiles.get(e["iso3"]), year), "person", now,
+                              f"QPSD stock · as of {u['as_of']}", "World Bank and IMF QPSD", "harmonized", freeze=not rate)
+    icards = ""
+    for e in items:
+        rate = float(f"{e['rate_usd_per_sec']:.12g}")
+        icards += pb.hub_tile(f'{e["slug"]}/', e["name"], "general government debt", "$", e["debt_2025_usd"], rate, t0_i,
+                              _card_pop(profiles.get(e["iso3"]), 2025), "person", now,
+                              "IMF stock · as of Dec 31, 2025", "IMF World Economic Outlook", "imf")
     block = (f'<section id="harmonized"><div class="sh"><span class="bar" style="background:var(--teal)"></span><h2>Harmonized official datasets</h2>'
-             f'<span class="h2n">{len(harmonized)} economies</span></div>'
+             f'<span class="h2n">{len(harmonized)}</span></div>'
              f'<p class="dnote">What this section counts: World Bank and IMF Quarterly Public Sector Debt, a general or central government stock within 25% of the IMF end-2026 figure. '
-             f'Source tier: harmonized. The as-of date is the quarter-end. These rows are in the <a href="../world/">World Debt Clock</a>.</p><ul>{hlis}</ul></section>'
+             f'Source tier: harmonized. The large number is a projection from that quarterly stock unless the card says AS OF. '
+             f'The as-of date is the quarter-end. These rows are in the <a href="../world/">World Debt Clock</a>.</p>'
+             f'<div class="grid hub">{hcards}</div></section>'
              f'<section id="imf-estimates"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>IMF estimates</h2>'
-             f'<span class="h2n">{len(items)} economies</span></div>'
+             f'<span class="h2n">{len(items)}</span></div>'
              f'<p class="dnote">What this section counts: IMF World Economic Outlook, October 2026, general government gross debt (GGXWDG_NGDP times NGDPD), in US dollars, for economies without an official or harmonized stock above. '
-             f'The figure is an estimate interpolated from IMF projections, not a live ledger. The dollar change includes exchange-rate effects. '
+             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total. The dollar change includes exchange-rate effects. '
+             f'The published end-2025 stock, its date, and the source are on the card. '
              f'The <a href="../world/">World Debt Clock</a> uses these estimates as the general-government headline. '
-             f'The <a href="../world/#imf">IMF comparison</a> on that page adds the same measure for every economy.</p><ul>{lis}</ul></section>')
+             f'The <a href="../world/#imf">IMF comparison</a> on that page adds the same measure for every economy.</p>'
+             f'<div class="grid hub">{icards}</div></section>')
     if "<!--WEOCOUNTRIES-->" not in text:
         raise SystemExit("weo: countries index has no <!--WEOCOUNTRIES--> placeholder")
     open(path, "w").write(text.replace("<!--WEOCOUNTRIES-->", block))
@@ -690,7 +745,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places):
             url = _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, profile, us_profile)
         if url:
             urls.append(url)
-    _patch_countries(R, economies, upgrades)
+    _patch_countries(R, economies, upgrades, profiles, now, D)
     _patch_search(R, economies)
     _api(R, SITE, D, economies, now, _t0(D))
     cp.write_series_index(R)
