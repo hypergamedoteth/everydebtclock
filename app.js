@@ -26,7 +26,6 @@
     limit_headroom: t => { const l = T.debt_limit, s = val('debt_subject_limit', t); return l && s != null ? l.base - s : null; },
     fed_share_public: t => { const a = val('fed_treasuries', t), b = val('debt_public', t); return a && b ? a / b * 100 : null; },
     m2_debt_ratio: t => { const a = val('debt_total', t), b = val('m2', t); return a && b ? a / b * 100 : null; },
-    debt_per_household: t => { const a = val('debt_total', t); return a ? a / T.households.base : null; },
   };
   const drate = slug => { const t = now(); const a = DER[slug](t), b = DER[slug](t + 60); return a == null || b == null ? null : (b - a) / 60; };
   const eodTs = d => Date.parse(d + 'T23:59:59-04:00') / 1000;
@@ -82,7 +81,7 @@
   const popOff = () => T.population?.base || 1;
   const PPB = `Debt per person divides the live total by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${fmtDate(T.population?.as_of)}. The population is not projected. The figure ticks only because the debt ticks.`;
   const isUSD = i => (i.kind === 'usd');
-  const NOPP = new Set(['debt_per_household']);
+  const NOPP = new Set();
 
   function modeBadge(i, short) {
     const d = short ? shortDate(i.as_of) : fmtDate(i.as_of);
@@ -413,7 +412,6 @@
     limit_headroom: ['debt_limit − debt_subject_limit', ['debt_limit', 'debt_subject_limit']],
     fed_share_public: ['fed_treasuries ÷ debt_public × 100', ['fed_treasuries', 'debt_public']],
     m2_debt_ratio: ['debt_total ÷ m2 × 100', ['debt_total', 'm2']],
-    debt_per_household: ['debt_total ÷ households', ['debt_total', 'households']],
   };
   function mathHTML(slug, i) {
     if (i.derived) {

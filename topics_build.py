@@ -73,8 +73,7 @@ COUNT_JS = r"""
       const people = C.popOfficial();
       const per = usd2(C.T.debt_total.base / people);
       v.textContent = per;
-      const h = document.getElementById('pp-h'), r = document.getElementById('pp-r');
-      if (h) h.textContent = usd2(C.T.debt_total.base / C.T.households.base);
+      const r = document.getElementById('pp-r');
       if (r) r.textContent = usd2(C.T.debt_total.base / C.tax);
     } else if (mode === 'interest') {
       v.textContent = usd0(C.val('interest_cash', t));
@@ -536,13 +535,12 @@ def _president_page(ctx, H):
 def _person_page(ctx, H):
     fdate, usd0, usd2, bil = ctx["fdate"], ctx["usd0"], ctx["usd2"], ctx["bil"]
     pp = ctx["OFF_V"] / ctx["POP_OFF"]
-    hh, tax = ctx["HH"], ctx["TAX"]
+    tax = ctx["TAX"]
     hero = f"""<div class="hero lead" id="lead" data-mode="person">
 <div class="k" id="lead-k">Official · {html.escape(fdate(ctx['OFF_D']))} · Treasury Debt to the Penny ÷ Census {html.escape(fdate(ctx['POP_OFF_DATE']))}</div>
 <div class="big num" id="lead-v">{usd2(pp)}</div>
 <div class="sub" id="lead-sub">Official per person is {usd2(pp)}: Treasury's {fdate(ctx['OFF_D'])} close divided by {ctx['POP_OFF']:,.0f} Census residents on {fdate(ctx['POP_OFF_DATE'])}. That population is not projected, and this figure does not tick.</div>
 <div class="trio"><div><span class="l">Official per person</span><span class="n">{usd2(pp)}</span></div>
-<div><span class="l">Per household</span><span class="n" id="pp-h">{usd2(ctx['OFF_V'] / hh)}</span></div>
 <div><span class="l">Per tax return filed</span><span class="n" id="pp-r">{usd2(ctx['OFF_V'] / tax)}</span></div></div>
 </div>"""
     import quotable
@@ -554,7 +552,6 @@ def _person_page(ctx, H):
              f"<h1>National Debt Per Person</h1>"
              f"<p class=\"answer\">That is Treasury's total of {usd2(ctx['OFF_V'])} divided by the Census Bureau's {ctx['POP_OFF']:,.0f} residents on {fdate(ctx['POP_OFF_DATE'])} (Vintage 2025), with no projection. "
              f"The figure above is that same official number. It does not use a projected population. "
-             f"Per household is {usd2(ctx['OFF_V'] / hh)} ({hh:,.0f} households). "
              f"Per tax return filed is {usd2(ctx['OFF_V'] / tax)} ({tax:,.0f} individual returns in FY2025). A joint return counts once. "
              f'Sources: <a href="{ctx["DTP"]}" rel="noopener">Treasury, Debt to the Penny</a> and '
              f'<a href="{html.escape(H["population_sources"][-1]["page"])}" rel="noopener">Census Vintage 2025</a>.</p>'
@@ -592,10 +589,10 @@ def _person_page(ctx, H):
 <div class="tw"><table><tr><th>Fiscal year</th><th>Debt</th><th>Population</th><th>Per person</th><th>Population series</th></tr>{rows_for(recent, False)}</table></div>
 <details><summary>FY{older[0] if older else ''} back to FY{older[-1] if older else ''}</summary>
 <div class="tw"><table><tr><th>Fiscal year</th><th>Debt</th><th>Population</th><th>Per person</th><th>Population series</th></tr>{rows_for(older, True)}</table></div></details>
-<p>Per person here divides the debt by every resident, including children. It is not a bill. Households are Census CPS ASEC 2025. Tax returns are IRS Data Book FY2025, Table 1-2, not a count of taxpayers.</p>
-{ctx['src']([("Treasury, Debt to the Penny", ctx['DTP']), ("Treasury, Historical Debt Outstanding", H['sources']['debt_outstanding'])] + srcs + [("Census Bureau, CPS ASEC 2025, Table HH-1", ctx['HH_URL']), ("IRS Data Book FY2025, Table 1-2", ctx['IRS_URL'])])}"""
+<p>Per person here divides the debt by every resident, including children. It is not a bill. Tax returns are IRS Data Book FY2025, Table 1-2, not a count of taxpayers.</p>
+{ctx['src']([("Treasury, Debt to the Penny", ctx['DTP']), ("Treasury, Historical Debt Outstanding", H['sources']['debt_outstanding'])] + srcs + [("IRS Data Book FY2025, Table 1-2", ctx['IRS_URL'])])}"""
     desc = (f"US national debt per person: {usd2(pp)}, Treasury's {fdate(ctx['OFF_D'])} total divided by Census's {ctx['POP_OFF']:,.0f} residents on {fdate(ctx['POP_OFF_DATE'])}. "
-            f"Live per person, per household, and per tax return, plus a by-year table.")
+            f"Per person and per tax return, plus a by-year table.")
     faqs = [
         ("How much is the US debt per person?",
          f"US debt per person is {usd2(pp)} as of {fdate(ctx['OFF_D'])}, Treasury's total of {usd2(ctx['OFF_V'])} divided by {ctx['POP_OFF']:,.0f} residents on {fdate(ctx['POP_OFF_DATE'])}. "
@@ -603,9 +600,6 @@ def _person_page(ctx, H):
         ("What population is used?",
          f"Debt per person uses the Census Vintage 2025 estimate of {ctx['POP_OFF']:,.0f} residents on {fdate(ctx['POP_OFF_DATE'])}, with no projection. "
          f"Source: U.S. Census Bureau. A separate population clock on the homepage projects headcount forward. That projection is not the denominator."),
-        ("How much is the national debt per household?",
-         f"National debt per household is {usd2(ctx['OFF_V'] / hh)} as of {fdate(ctx['OFF_D'])}, Treasury's total divided by {hh:,.0f} households. "
-         f"Source: U.S. Treasury, Debt to the Penny, and Census CPS ASEC 2025."),
         ("How much is the national debt per tax return?",
          f"National debt per tax return filed is {usd2(ctx['OFF_V'] / tax)} as of {fdate(ctx['OFF_D'])}, Treasury's total divided by {tax:,.0f} individual returns in FY2025. "
          f"Source: U.S. Treasury, Debt to the Penny, and IRS Data Book Table 1-2; a joint return counts once."),
