@@ -1,10 +1,12 @@
 """X-date hub (/debt-limit/).
 
-The live ceiling, debt subject to the limit, headroom, and the date the
-ceiling would bind already live on the noindex tickers and on /41-trillion/.
-This page links to those. It does not print the same dollars or another clock
-for them. What it adds is the X-date record: outside forecasts, extraordinary
-measures, what a missed X-date would affect, and past episodes.
+The live ceiling, debt subject to the limit, and headroom already live on the
+noindex tickers. The day debt subject to the limit would reach the statutory
+limit is days_to_limit_estimate in /api/daily.json. The $41 trillion page is a
+different measure: total public debt on the homepage clock. This page quotes
+both dates from that one feed. It does not compute either again. What it adds
+is the X-date record: outside forecasts, extraordinary measures, what a missed
+X-date would affect, and past episodes.
 """
 from __future__ import annotations
 
@@ -93,7 +95,7 @@ def build(ctx):
         [("U.S. Department of the Treasury", debt_limit.TREASURY_PAGE)],
     )
     answer = ("An X-date is the later day when cash and extraordinary measures would no longer cover every payment on time. "
-              "It is not the day the debt reaches the ceiling. That projection is on the <a href=\"../41-trillion/\">$41 trillion countdown</a>.")
+              "It is not the day debt subject to the limit reaches the statutory limit, and it is not the day total debt reaches $41 trillion.")
 
     hero = ""
     tick = ""
@@ -142,16 +144,32 @@ function go(){var x=b+r*(Date.now()/1000-t0);v.textContent=(x<0?'−$':'$')+nf.f
     figure_rows.append(f"<li>Statutory limit, the debt ceiling: {shown(ceiling_n) if shown(ceiling_n) else 'not in this feed, so no dollar ceiling is shown'}.</li>")
     figure_rows.append(f"<li>Debt subject to the limit: {shown(subject_n) if shown(subject_n) else 'not in this feed'}.</li>")
     figure_rows.append(f"<li>Headroom: {shown(headroom_n) if shown(headroom_n) else 'not in this feed'}.</li>")
+    est = feed.get("days_to_limit_estimate") or {}
+    cross = feed.get("total_debt_41t_crossing") or {}
+    if est.get("date_label") and est.get("days") is not None:
+        figure_rows.append(
+            f"<li>Debt subject to the limit reaches the statutory limit in {E(str(est['days']))} days, on {E(est['date_label'])}. "
+            f"That is days_to_limit_estimate in <a href=\"../api/daily.json\">/api/daily.json</a>. "
+            f"It is an estimate from Table III-C, not an X-date and not a Treasury forecast.</li>")
+        answer += f" Debt subject to the limit reaches the statutory limit on {est['date_label']}, {est['days']} days from the statement date. That estimate is not an X-date."
+    if cross.get("date_label"):
+        figure_rows.append(
+            f"<li>Total public debt reaches $41 trillion on {E(cross['date_label'])}. "
+            f"That is total_debt_41t_crossing in the same feed, from Debt to the Penny and the homepage clock. "
+            f"It is not the limit date above.</li>")
+        answer += f" Total debt reaches $41 trillion on {cross['date_label']}. That is a different measure."
     figures = ("<ul class=\"lean\">" + "".join(figure_rows) + "</ul>"
                f"<p>Those lines are the fields in <a href=\"../api/daily.json\">/api/daily.json</a> "
-               f"(statutory_limit, debt_subject_to_limit, debt_limit_headroom, dts_record_date). "
-               f"Source: <a href=\"{debt_limit.DSL_URL}\" rel=\"noopener\">Daily Treasury Statement, Table III-C</a>.</p>")
+               f"(statutory_limit, debt_subject_to_limit, debt_limit_headroom, dts_record_date, "
+               f"days_to_limit_estimate, total_debt_41t_crossing). "
+               f"Source: <a href=\"{debt_limit.DSL_URL}\" rel=\"noopener\">Daily Treasury Statement, Table III-C</a> "
+               f"for the limit, and Debt to the Penny for the $41 trillion date.</p>")
 
     links = f"""<ul class="lean">
 <li><a href="../t/debt_subject_limit.html">Debt subject to the limit</a>, the live ticker.</li>
 <li><a href="../t/debt_limit.html">Statutory debt limit</a>, the live ticker.</li>
 <li><a href="../t/limit_headroom.html">Room left under the debt limit</a>, the live ticker.</li>
-<li><a href="../41-trillion/">$41 trillion countdown</a>. That page has the projection for when the ceiling would bind, from the same debt-subject-to-limit trend.</li>
+<li><a href="../41-trillion/">$41 trillion countdown</a>. Total public debt on the homepage clock. Not debt subject to the limit, and not this page's limit date.</li>
 <li><a href="../how-much-is-the-national-debt/">How much is the national debt?</a></li>
 </ul>
 <p>The tickers move between statements. The amounts above are the statement figures in the feed.</p>"""

@@ -8,19 +8,27 @@ import re, sys, io
 from place_util import *
 
 BASE = "https://www.mpb.go.kr"
-LIST = BASE + "/web/main/bbs/b_0005/list"
+# The old /web/main/bbs/b_0005/list path returns 404. Publications now live on this board.
+# bbsCtgrySn 2607130043 is the 월간재정동향 category.
+LIST = BASE + "/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043"
 T = 10**12
 NUM = r"([\d,]+\.\d)"
 
 def latest_pdf():
     h = get(LIST, ua=BROWSER_UA)
-    body = h[h.find("<tbody>"):]
-    for row in re.findall(r"<tr>(.*?)</tr>", body, re.S):
-        if "월간 재정동향" in row:
-            links = re.findall(r'href="(/web/main/file/download/uu/[a-f0-9]+)"', row)
-            title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", row))
-            return title, links
-    raise RuntimeError("no 월간 재정동향 row")
+    m = re.search(r'href="(/bbs/view\.do\?key=2607150044(?:&amp;|&)pstSn=\d+[^"]*)"', h)
+    if not m or "월간 재정동향" not in h:
+        raise RuntimeError("no 월간 재정동향 row on the publications board")
+    href = m.group(1).replace("&amp;", "&")
+    title = "월간 재정동향"
+    view = get(BASE + href, ua=BROWSER_UA)
+    title_m = re.search(r"월간 재정동향[^<]{0,40}", re.sub(r"<[^>]+>", " ", view))
+    if title_m:
+        title = re.sub(r"\s+", " ", title_m.group(0)).strip()
+    links = [u.replace("&amp;", "&") for u in re.findall(r'href="(/atch/download\.do\?[^"]+)"', view)]
+    if not links:
+        raise RuntimeError("publications row has no attachment")
+    return title, links
 
 def page_texts(pdf):
     import pypdf

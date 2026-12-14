@@ -610,7 +610,7 @@ def india():
         print(f"india: dropping {d} as an implausible quarter")
         del series[d]
     check_overlap("india", series)
-    return series, "http://dea.gov.in/reports-public-debt-management"
+    return series, "https://dea.gov.in/reports-public-debt-management"
 
 
 COUNTRY_SPEC = {

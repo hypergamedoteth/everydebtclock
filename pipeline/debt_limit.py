@@ -187,6 +187,8 @@ def days_to_limit(headroom, rate_per_second, as_of, t0=None):
     return {
         "days": round(days, 1),
         "projected_date": hit.date().isoformat(),
+        "date_label": hit.strftime("%B %-d, %Y"),
+        "timezone": "America/New_York",
         "per_day": round(per_day, 2),
         "from_date": as_of,
         "method": (

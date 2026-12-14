@@ -450,9 +450,12 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     t0 = _t0(D)
     t0_i = float(f"{t0:.0f}")
     name, slug = e["name"], e["slug"]
-    rate = float(f"{e['rate_usd_per_sec']:.12g}")
+    import rate_rule
+    raw_rate = float(f"{e['rate_usd_per_sec']:.12g}")
+    rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], raw_rate)
+    rate = float(f"{rate:.12g}")
     # Same integer anchor the page's data-t uses, so the first paint matches the ticking formula.
-    projected = _now(e["debt_2025_usd"], rate, now, t0_i)
+    projected = e["debt_2025_usd"] if held else _now(e["debt_2025_usd"], rate, now, t0_i)
     url = f"{SITE}/countries/{slug}/"
     title = f"{name} National Debt Clock"
     import quotable
@@ -462,7 +465,10 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     h1 = _plain
     peers, outside = _peers(e, D["economies"])
     faqs = cp.faqs(profile, us_profile, peers, outside)
-    desc = h1 + " The live number is interpolated from IMF year-end figures, not a live ledger."
+    if held:
+        desc = h1 + f" The headline stays on the end-2025 stock because the IMF change of {ann:+.1%} is more than 25%. Not a live ledger."
+    else:
+        desc = h1 + " The live number is interpolated from IMF year-end figures, not a live ledger."
     img = f"og/places/{slug}.png"
     if og:
         og(f"{R}/{img}", f"{name} national debt · IMF estimate", _money0(projected),
@@ -473,19 +479,26 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
               f'<span class="live"><span class="dot"></span><span>IMF estimate</span></span></div></header>')
     crumb = ('<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../../countries/">All country debt clocks</a>'
              '<span>·</span><a href="../../world/">World debt clock</a></div>')
-    if rate < 0:
+    if held:
+        clock_note = (f"Held on the end-2025 stock. The IMF change to the end-2026 estimate is {ann:+.1%}, more than 25%. "
+                      f"That change is not drawn as a daily pace. Both stocks are IMF estimates, not a live ledger.")
+        kicker = "IMF estimate · held"
+    elif rate < 0:
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. The series is falling, so the projection is below that stock. Not a live ledger."
+        kicker = "IMF estimate · projection"
     else:
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. Not a balance already recorded, and not a live ledger."
+        kicker = "IMF estimate · projection"
     hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-asof="Dec 31, 2025">'
-            f'<div class="k" data-live="IMF estimate · projection">IMF estimate · projection</div>'
+            f'<div class="k" data-live="{E(kicker)}">{E(kicker)}</div>'
             f'<div class="big num" id="hv">{_money0(projected)}</div>'
             f'<div class="stockline"><span class="l">IMF end-2025 stock</span> <b class="num">{_money0(e["debt_2025_usd"])}</b> '
             f'<span class="note">As of Dec 31, 2025. Source: IMF World Economic Outlook, October 2026. {E(clock_note)}</span></div>'
-            f'{_pp_under_clock(profile, projected, 2025, "Projection", live=True)}'
-            f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span> '
-            f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>'
-            f'<div class="trio"><div><span class="l">End-2025 stock</span><span class="num">{_money0(e["debt_2025_usd"])}</span></div>'
+            f'{_pp_under_clock(profile, projected, 2025, "IMF end-2025 stock" if held else "Projection", live=not held)}'
+            + (f'<div class="sub"><span>Shown fixed</span> <span class="note">{E(clock_note)}</span></div>' if held else
+               f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span> '
+               f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>')
+            + f'<div class="trio"><div><span class="l">End-2025 stock</span><span class="num">{_money0(e["debt_2025_usd"])}</span></div>'
             f'<div><span class="l">2026 estimate, year-end target</span><span class="num">{_money0(e["debt_2026_usd"])}</span></div>'
             f'<div><span class="l">Debt / GDP, 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div></div>'
             f'<div class="meta" style="margin-top:10px"><span class="badge proj">IMF ESTIMATE · from the end-2025 stock</span><span class="badge">not a live ledger</span></div></div>')
@@ -501,9 +514,10 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
              f'The end-2025 figure was {_money0(e["debt_2025_usd"])} ({e["ratio_2025"]:.2f}% of GDP). '
              f'Years through 2025 are the published series. 2026 is the current-year estimate, based on information through September 30, 2026. '
              f'2027–2031 are IMF projections. '
-             f'The live number above starts at the end-2025 stock on 1 January 2026 and reaches the 2026 estimate on 1 January 2027. '
-             f'It is below the end-2025 stock only when the IMF series from 2025 to 2026 is a decline. '
-             f'It is not a live ledger. The dollar change includes exchange-rate effects, not only new borrowing. '
+             + (f'The headline stays on the end-2025 stock. The IMF change to the 2026 estimate is {ann:+.1%}, more than 25%, so it is not drawn as a daily pace. ' if held else
+                f'The live number above starts at the end-2025 stock on 1 January 2026 and reaches the 2026 estimate on 1 January 2027. '
+                f'It is below the end-2025 stock only when the IMF series from 2025 to 2026 is a decline. ')
+             + f'It is not a live ledger. The dollar change includes exchange-rate effects, not only new borrowing. '
              f'This site has no official-source clock for {E(name)} yet, so this page uses IMF estimates.</p>'
              f'<p>This estimate is the general-government headline for {E(name)} on the <a href="../../world/">World Debt Clock</a>. '
              f'The <a href="../../world/#imf">IMF comparison</a> on that page adds the same measure for every economy. '
@@ -517,11 +531,14 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
             f'<span class="h2n">IMF figures · interpolation labelled · source linked</span></div><div class="sk foot">'
             f'<p><b>The stock.</b> End-year general government gross debt in US dollars = GGXWDG_NGDP ÷ 100 × NGDPD. '
             f'The 2026 estimate is {_money0(e["debt_2026_usd"])}. End-2025 is {_money0(e["debt_2025_usd"])}.</p>'
-            f'<p><b>The live number</b> starts at the end-2025 stock on 1 January 2026, 00:00 UTC, and reaches the 2026 estimate on 1 January 2027, 00:00 UTC. '
-            f'2026 has {D["seconds_2026"]:,} seconds. The rate is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ {D["seconds_2026"]:,} = {_signed(rate)} per second. '
-            f'The clock shows that projection. It is below the end-2025 stock only when this rate is negative.</p>'
-            f'<p><code>projected = {e["debt_2025_usd"]:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)</code></p>'
-            f'<p>The dollar change includes exchange-rate effects, because both stocks are current US dollars. This is not a live ledger of auctions and repayments.</p>'
+            + (f'<p><b>The headline</b> stays on the end-2025 stock. The IMF change is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ the end-2025 stock = {ann:+.1%}. '
+               f'That is more than 25%, so the clock does not extend it. The uncut interpolation would have been {_signed(raw_rate)} per second. '
+               f'{E(rate_rule.RULE)}</p>' if held else
+               f'<p><b>The live number</b> starts at the end-2025 stock on 1 January 2026, 00:00 UTC, and reaches the 2026 estimate on 1 January 2027, 00:00 UTC. '
+               f'2026 has {D["seconds_2026"]:,} seconds. The rate is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ {D["seconds_2026"]:,} = {_signed(rate)} per second. '
+               f'The clock shows that projection. It is below the end-2025 stock only when this rate is negative.</p>'
+               f'<p><code>projected = {e["debt_2025_usd"]:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)</code></p>')
+            + f'<p>The dollar change includes exchange-rate effects, because both stocks are current US dollars. This is not a live ledger of auctions and repayments.</p>'
             f'{_src_html()}<p>Page built from IMF data read {E(_stable_stamp(D))}. The World Economic Outlook edition was published {cp.PUBLISHED}.</p></div></section>')
     faq_html = '<section class="faq" id="faq"><div class="sh"><h2>Questions</h2></div>' + "".join(f"<h3>{E(q)}</h3><p>{E(a)}</p>" for q, a in faqs) + "</section>"
     links = ('<section class="answers" id="answers"><div class="sh"><h2>More clocks</h2></div><ul>'
@@ -588,10 +605,12 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
                               f"QPSD stock · as of {u['as_of']}", "World Bank and IMF QPSD", "harmonized", freeze=not rate)
     icards = ""
     for e in items:
-        rate = float(f"{e['rate_usd_per_sec']:.12g}")
+        import rate_rule
+        rate, _ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+        label = "IMF end-2025 stock · held, change over 25%" if held else "IMF stock · as of Dec 31, 2025"
         icards += pb.hub_tile(f'{e["slug"]}/', e["name"], "general government debt", "$", e["debt_2025_usd"], rate, t0_i,
                               _card_pop(profiles.get(e["iso3"]), 2025), "person", now,
-                              "IMF stock · as of Dec 31, 2025", "IMF World Economic Outlook", "imf")
+                              label, "IMF World Economic Outlook", "imf")
     block = (f'<section id="harmonized"><div class="sh"><span class="bar" style="background:var(--teal)"></span><h2>Harmonized official datasets</h2>'
              f'<span class="h2n">{len(harmonized)}</span></div>'
              f'<p class="dnote">What this section counts: World Bank and IMF Quarterly Public Sector Debt, a general or central government stock within 25% of the IMF end-2026 figure. '
@@ -601,7 +620,7 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
              f'<section id="imf-estimates"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>IMF estimates</h2>'
              f'<span class="h2n">{len(items)}</span></div>'
              f'<p class="dnote">What this section counts: IMF World Economic Outlook, October 2026, general government gross debt (GGXWDG_NGDP times NGDPD), in US dollars, for economies without an official or harmonized stock above. '
-             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total. The dollar change includes exchange-rate effects. '
+             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total, unless the card says held because the year-to-year change is more than 25%. The dollar change includes exchange-rate effects. '
              f'The published end-2025 stock, its date, and the source are on the card. '
              f'The <a href="../world/">World Debt Clock</a> uses these estimates as the general-government headline. '
              f'The <a href="../world/#imf">IMF comparison</a> on that page adds the same measure for every economy.</p>'
@@ -615,11 +634,11 @@ def _patch_search(R, economies):
     if not os.path.exists(path): return
     idx = json.load(open(path))
     have = {p.get("u") for p in idx.get("places", [])}
-    add = [{"n": "World Government Debt", "u": "world/#imf", "k": "worldgov",
+    add = [{"n": "World Government Debt", "u": "/world/#imf", "k": "worldgov",
             "a": "global debt clock imf general government gross debt world economic outlook"}]
     for e in economies:
         if e["clock"] != "weo": continue
-        add.append({"n": e["name"], "u": f'countries/{e["slug"]}/', "k": "country",
+        add.append({"n": e["name"], "u": f'/countries/{e["slug"]}/', "k": "country",
                     "a": f'{e["iso3"].lower()} {e.get("aliases") or ""} {"qpsd harmonized" if e.get("qpsd") else "imf estimate"}'.strip()})
     for row in add:
         if row["u"] not in have:

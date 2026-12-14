@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Quarterly re-base of places/india.json from the Department of Economic Affairs (Ministry of Finance, India),
 "Quarterly Report on Public Debt Management", Table 4.1 "Total Liabilities of Central Government" (₹ crore, quarter-end,
-provisional): http://dea.gov.in/reports-public-debt-management
+provisional): https://dea.gov.in/reports-public-debt-management
 
   H. Gross Liabilities as per FRBM Act   <- the ticking hero
   A. Public Debt (A1 + A2)               <- fact
   D. Total (net) Liabilities as in the Union Budget <- fact
 Each report gives its own quarter-end and the previous one; the newest report wins for each quarter. The trend is the change over
-the latest four quarters. Needs `pdftotext` (poppler-utils). dea.gov.in only works over plain http from some networks.
+the latest four quarters. Needs `pdftotext` (poppler-utils). The public link is https. The certificate chain does not
+verify in every environment, so the fetch tries https and then the same path over http.
 Rule: never invent a number. Any fetch error, missing tool, unreadable table, a gap in the quarters, or data older than the file
 leaves places/india.json untouched (exit 0).
 """
@@ -15,13 +16,19 @@ import json, os, re, sys, calendar, subprocess, tempfile, urllib.request, urllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "places", "india.json")
-LIST = "http://dea.gov.in/reports-public-debt-management"
+LIST = "https://dea.gov.in/reports-public-debt-management"
 CRORE = 10_000_000
 MONTH = {"March": 3, "June": 6, "September": 9, "December": 12}
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 everydebtclock.com"})
-    with urllib.request.urlopen(req, timeout=90) as r: return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r: return r.read()
+    except Exception:
+        if url.startswith("https://"):
+            req = urllib.request.Request("http://" + url[len("https://"):], headers={"User-Agent": "Mozilla/5.0 everydebtclock.com"})
+            with urllib.request.urlopen(req, timeout=90) as r: return r.read()
+        raise
 
 def qend(y, m): return f"{y:04d}-{m:02d}-{calendar.monthrange(y, m)[1]:02d}"
 def prev_q(y, m): return (y, m - 3) if m > 3 else (y - 1, 12)
@@ -34,7 +41,7 @@ def listing():
         m = re.search(r"quarter\s+(January|April|July|October)\s*-\s*(March|June|September|December)\s+(\d{4})", name)
         if not m: continue
         key = (int(m.group(3)), MONTH[m.group(2)])
-        url = urllib.parse.urljoin(LIST, href.replace(" ", "%20")).replace("https://", "http://")
+        url = urllib.parse.urljoin(LIST, href.replace(" ", "%20"))
         out.setdefault(key, url)
     return out
 

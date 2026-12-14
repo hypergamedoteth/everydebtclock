@@ -174,19 +174,13 @@ def _page(ctx, slug, title, desc, ld, hero, intro, body, faqs=None, og=None):
 
 
 def _hit_ts(base, rate, t0, freeze, target):
-    if not rate or rate <= 0 or base >= target:
-        return None
-    ts = t0 + (target - base) / rate
-    if freeze and ts > freeze:
-        return None
-    return ts
+    import projections
+    return projections.hit_ts(base, rate, t0, target, freeze)
 
 
 def _when_label(ts):
-    if not ts:
-        return None
-    d = dt.datetime.fromtimestamp(ts, CT)
-    return d.strftime("%B %-d, %Y")
+    import projections
+    return projections.ct_day_label(ts)
 
 
 def _faq_html(pairs):

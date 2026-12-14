@@ -8,8 +8,9 @@ Neither date is the build clock. A date after today is dropped, so a projection
 end such as 2026-12-31 is not labeled as data or as a check.
 
 JSON-LD dateModified is the check date when that day is a full calendar date.
-Sitemap lastmod stays the data date, and never earlier than the page's first
-publish.
+Sitemap lastmod is the later of the data date, the page's first publish, and
+the date that page's wording last changed. A rewrite that does not move the
+underlying figure still moves lastmod.
 """
 import datetime as dt
 import json
@@ -488,7 +489,10 @@ def collect_checked(R, dates, today=None):
     country_days = [out.get(f"/countries/{p['slug']}/") for p in places if p["kind"] == "country"]
     country_days += [out[k] for k in out if k.startswith("/countries/") and k.count("/") == 3 and k not in {f"/countries/{p['slug']}/" for p in places}]
     _put(out, "/states/", _min(state_days))
-    _put(out, "/countries/", _min(country_days))
+    # The hub lists every country. Its Checked date is the newest real source
+    # check among those pages (the WEO fetch, or a later national check), not
+    # the oldest one. Each country page keeps its own Checked date.
+    _put(out, "/countries/", _max(country_days))
     _put(out, "/states/debt-per-person/", _min(state_days))
 
     for path in ("/world/", "/world-government-debt/", "/global-debt-clock/"):
@@ -648,11 +652,40 @@ def first_publish(path):
 
 
 def not_before_publish(path, lastmod):
-    """Sitemap lastmod is the data date, and never earlier than the page's first publish."""
+    """Sitemap lastmod is not earlier than the page's first publish."""
     pub = first_publish(path)
     if _newer(pub, lastmod):
         return pub
     return lastmod
+
+
+# Wording changes that are not a new source figure. Country clock pages were
+# rewritten on 2026-12-13 and again on 2026-12-14 (rates, staleness, sources).
+# debt-by-year paths are not included: this pass does not rewrite them.
+_CONTENT_CHANGED = "2026-12-14"
+_CONTENT_EXACT = {
+    "/countries/", "/world/", "/methodology/", "/debt-limit/", "/41-trillion/", "/press/",
+}
+
+
+def content_changed(path):
+    """The day this URL's wording last changed, or None when lastmod stays the data date."""
+    path = _normalize_path(path)
+    if path in _CONTENT_EXACT:
+        return _CONTENT_CHANGED
+    parts = [p for p in path.split("/") if p]
+    if len(parts) == 2 and parts[0] == "countries":
+        return _CONTENT_CHANGED
+    return None
+
+
+def sitemap_lastmod(path, data_date):
+    """Data date, floored at first publish, and moved forward when the page wording changed."""
+    day = not_before_publish(path, data_date)
+    rev = content_changed(path)
+    if rev and _newer(rev, day):
+        return rev
+    return day
 
 
 def visible_lead(html, n=200):

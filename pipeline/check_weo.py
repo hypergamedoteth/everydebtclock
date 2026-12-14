@@ -138,7 +138,7 @@ def main():
             import freshness
             upd = re.search(r'data-updated="([^"]+)"', doc)
             data_day = upd.group(1) if upd else ""
-            expected = freshness.not_before_publish(f"/countries/{e['slug']}/", data_day) if data_day else ""
+            expected = freshness.sitemap_lastmod(f"/countries/{e['slug']}/", data_day) if data_day else ""
             m = re.search(rf"<loc>{re.escape(loc)}</loc><lastmod>(\d{{4}}-\d{{2}}-\d{{2}})</lastmod>", sm)
             if not m or m.group(1) != expected:
                 got = m.group(1) if m else "missing"
@@ -212,7 +212,14 @@ def _country_checks(doc, e):
     if not m:
         fail(f"{e['slug']} ticker is missing")
     got = float(m.group(1))
-    if got == 0 or abs(got - e["rate_usd_per_sec"]) / abs(e["rate_usd_per_sec"]) > 1e-4:
+    import rate_rule
+    _shown, _ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+    if held:
+        if got != 0:
+            fail(f"{e['slug']} IMF change is more than 25% and the clock is still ticking")
+        if "more than 25%" not in doc:
+            fail(f"{e['slug']} does not state the 25% hold")
+    elif got == 0 or abs(got - e["rate_usd_per_sec"]) / abs(e["rate_usd_per_sec"]) > 1e-4:
         fail(f"{e['slug']} ticker {got} does not match {e['rate_usd_per_sec']}")
     rel = re.search(r'<section class="related".*?</section>', doc, re.S)
     if not rel or len(re.findall(r"<a ", rel.group(0))) != 3:

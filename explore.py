@@ -79,23 +79,24 @@ def _unapos(name, a):
     return f"{a} {s.lower()}".strip() if s != name else a
 
 def search_index(places):
-    out = [{"n": "United States", "u": "", "k": "country", "a": "usa us u.s. america national debt federal"},
-           {"n": "World", "u": "world/", "k": "world", "a": "world debt global all countries"}]
+    out = [{"n": "United States", "u": "/", "k": "country", "a": "usa us u.s. america national debt federal"},
+           {"n": "World", "u": "/world/", "k": "world", "a": "world debt global all countries"}]
     for p in sorted(places, key=lambda x: (x["kind"], x["name"])):
         a = ALIASES.get(p["slug"], "")
         if p["kind"] == "country":      # ISO codes: "pt", "dk", "deu" jump to the right country
             a = " ".join(x for x in (p.get("country", "").lower(), (p.get("iso3") or "").lower(), a) if x)
         if p["kind"] == "state": a = (POSTAL.get(p["slug"], "").lower() + " " + a).strip()
-        out.append({"n": p["name"], "u": f'{SEC[p["kind"]]}/{p["slug"]}/', "k": p["kind"], "a": _unapos(p["name"], a)})
-    return {"_doc": "Client-side search index for the clock pages: n name, u url relative to the site root, k kind, a extra search words.", "places": out}
+        out.append({"n": p["name"], "u": f'/{SEC[p["kind"]]}/{p["slug"]}/', "k": p["kind"], "a": _unapos(p["name"], a)})
+    return {"_doc": "Client-side search index for the clock pages: n name, u root-relative url (starts with /), k kind, a extra search words.", "places": out}
 
 SEARCH_JS = """<script>(function(){var f=document.getElementById('qf'),q=document.getElementById('q'),ul=document.getElementById('qr'),up=f.dataset.up,ix=null,cur=-1,shown=[];
 function load(c){if(ix)return c();fetch(up+'api/search.json').then(function(r){return r.json()}).then(function(j){ix=j.places;c()}).catch(function(){})}
+function hrefOf(p){var u=p.u||'/';return u.charAt(0)==='/'?u:(up+u)}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\\s+/g,' ').trim()}
 function score(p,t){var n=norm(p.n),a=norm(p.a||'');if(n===t)return 0;if(n.indexOf(t)===0)return 1;if((' '+n).indexOf(' '+t)>=0)return 2;if((' '+a).indexOf(' '+t)>=0)return 3;if(n.indexOf(t)>=0)return 4;return 9}
 function render(){var t=norm(q.value);ul.innerHTML='';shown=[];cur=-1;if(!t){ul.hidden=true;q.setAttribute('aria-expanded','false');return}
 shown=ix.map(function(p){return[score(p,t),p]}).filter(function(x){return x[0]<9}).sort(function(a,b){return a[0]-b[0]||a[1].n.localeCompare(b[1].n)}).slice(0,8).map(function(x){return x[1]});
-if(!shown.length){ul.innerHTML='<li class="none">No clock for that yet</li>'}else shown.forEach(function(p,i){var li=document.createElement('li'),a=document.createElement('a');a.href=up+p.u;a.setAttribute('role','option');a.id='qr'+i;
+if(!shown.length){ul.innerHTML='<li class="none">No clock for that yet</li>'}else shown.forEach(function(p,i){var li=document.createElement('li'),a=document.createElement('a');a.href=hrefOf(p);a.setAttribute('role','option');a.id='qr'+i;
 a.innerHTML='<span></span><em></em>';a.firstChild.textContent=p.n;a.lastChild.textContent=p.k==='state'?'US state':p.k==='world'?'Best-source world total':p.k==='worldgov'?'IMF world total':'Country';li.appendChild(a);ul.appendChild(li)});
 ul.hidden=false;q.setAttribute('aria-expanded','true')}
 function mark(d){var as=ul.querySelectorAll('a');if(!as.length)return;cur=(cur+d+as.length)%as.length;as.forEach(function(a,i){a.classList.toggle('on',i===cur)});q.setAttribute('aria-activedescendant',as[cur].id)}

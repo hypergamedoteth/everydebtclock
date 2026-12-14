@@ -138,9 +138,17 @@ def qpsd_choice(R, places, fx, economies):
                 trend_kind, trend_note = "official", f"QPSD change {prior[0]} to {rec['as_of']}"
                 prior_as_of, prior_local = prior[0], prior[1]
             else:
-                trend_local = e["rate_usd_per_sec"] / rec["rate"]
-                trend_kind = "imf"
-                trend_note = "IMF 2025-to-2026 interpolation; the quarterly file has no stock about a year earlier"
+                import rate_rule
+                usd_rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+                if held:
+                    trend_local = 0
+                    trend_kind = "fixed"
+                    trend_note = (f"Held fixed: the IMF end-2025 to end-2026 change is {ann:+.1%}, more than 25%, "
+                                  f"so it is not extended. The quarterly file has no stock about a year earlier.")
+                else:
+                    trend_local = usd_rate / rec["rate"]
+                    trend_kind = "imf"
+                    trend_note = "IMF 2025-to-2026 interpolation; the quarterly file has no stock about a year earlier"
                 prior_as_of, prior_local = None, None
             used[iso] = {
                 "iso3": iso, "name": e["name"], "slug": e["slug"], "sector": rec["sector"],
@@ -150,6 +158,7 @@ def qpsd_choice(R, places, fx, economies):
                 "history": [[d, v] for d, v in rec["history"] if d <= rec["as_of"]][-8:],
                 "rate": rec["rate"], "rate_date": rec["rate_date"], "rate_src": rec["rate_src"], "quote": rec["quote"],
                 "usd": rec["usd"], "trend_local": trend_local, "trend_kind": trend_kind, "trend_note": trend_note,
+                "held_reason": "imf_extreme" if trend_kind == "fixed" and "more than 25%" in trend_note else "",
                 "t0": pb._eod(rec["as_of"]), "source": QPSD_SRC, "source_url": QPSD_URL[rec["sector"]],
                 "imf_gap": rec["gap"], "region": e.get("region") or "",
             }

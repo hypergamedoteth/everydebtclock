@@ -48,7 +48,7 @@
    "prior_value": 1268100000000000,
    "prior_as_of": "2025-12-31",
    "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends (월간 재정동향), section 5 \"국가채무(중앙정부)\", KRW trillion",
-   "source_url": "https://www.mpb.go.kr/web/main/bbs/b_0005/list",
+   "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
    "source_locator": "Monthly Fiscal Trends PDF, section 5 table 국가채무(중앙정부), column 중앙정부 채무",
    "includes": "Central government debt on a cash basis at face value: government bonds (Treasury bonds, housing bonds, foreign exchange stabilisation bonds), borrowings and Treasury obligations. Excludes local governments and public corporations.",
    "facts": [
@@ -60,7 +60,7 @@
      "as_of": "2025-12-31",
      "note": "The same table's ratio to GDP at the latest year-end.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
-     "source_url": "https://www.mpb.go.kr/web/main/bbs/b_0005/list",
+     "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
      "source_locator": "section 5 table, GDP 대비 (%)"
     },
     {
@@ -71,7 +71,7 @@
      "as_of": "2025-12-31",
      "note": "The Ministry's headline national debt: central government debt plus local government debt, cash basis. Published for year-ends in the same report. The same year it was 48.8% of GDP.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
-     "source_url": "https://www.mpb.go.kr/web/main/bbs/b_0005/list",
+     "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
      "source_locator": "section on 국가채무(D1)"
     }
    ],
@@ -153,7 +153,7 @@
  "extra_sources": [
   {
    "name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
-   "url": "https://www.mpb.go.kr/web/main/bbs/b_0005/list"
+   "url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043"
   },
   {
    "name": "Bank of Korea, Economic Statistics System (ECOS)",

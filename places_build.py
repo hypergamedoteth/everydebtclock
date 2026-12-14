@@ -218,30 +218,89 @@ def comp_rate(c):
         return (c["value"] - c["prior_value"]) / (_eod(c["as_of"]) - _eod(c["prior_as_of"]))
     return None
 
-# One reporting interval. A series older than twice this is stale and must not tick.
+# One reporting interval, measured from the period-end date the figure is about.
 PERIOD_DAYS = {"weekly": 7, "monthly": 31, "quarterly": 92, "annual": 366}
 
-def freshness(p, today=None):
-    """Age of the latest official stock against two reporting intervals.
+# Days after a period ends before that period's figure is normally published.
+# Quarterly uses the Eurostat government-debt window: the Q3 2026 release
+# (quarter ending 2026-09-30) is due around 2027-01-22, 114 days after
+# quarter-end. National quarterly series that publish sooner are updated by
+# their fetcher when the new file appears; the calendar does not mark the
+# current quarter stale before this window. Monthly and weekly lags are the
+# "about six weeks" and "about a week" cadences already stated on those pages.
+RELEASE_LAG_DAYS = {"weekly": 10, "monthly": 45, "quarterly": 114, "annual": 90}
 
-    Country series past that age are stale. The clock is held (rate 0) the same way a
-    volatile state is held: the official figure stays on the page and does not tick.
+def release_lag_days(p):
+    freq = p.get("frequency") or "annual"
+    if p.get("release_lag_days"):
+        return int(p["release_lag_days"])
+    return RELEASE_LAG_DAYS.get(freq, 90)
+
+def _one_period_dominates(p):
+    """A year-over-year rate driven by one period that reverses the rest of the window.
+
+    Japan's September 2026 quarter fell by more than the three quarters before
+    it rose. Extending that year as a daily rate counts the debt down on the
+    strength of one quarter. The official stocks stay; the clock does not tick.
+    """
+    if p.get("kind") != "country":
+        return ""
+    cs = p.get("components") or []
+    if len(cs) != 1:
+        return ""
+    c = cs[0]
+    as_of, prior = c.get("as_of"), c.get("prior_as_of")
+    hist = c.get("history") or []
+    if not as_of or not prior or len(hist) < 3:
+        return ""
+    pts = sorted((d, v) for d, v in hist if prior <= d <= as_of)
+    if len(pts) < 3:
+        return ""
+    changes = [pts[i][1] - pts[i - 1][1] for i in range(1, len(pts))]
+    if len(changes) < 2:
+        return ""
+    last, earlier = changes[-1], sum(changes[:-1])
+    if earlier == 0 or last == 0 or (last > 0) == (earlier > 0) or abs(last) <= abs(earlier):
+        return ""
+    return (f"the change from {pts[-2][0]} to {pts[-1][0]} moved the opposite way from the earlier "
+            f"periods back to {pts[0][0]}, and that one period is larger than those earlier periods combined, "
+            f"so a daily rate would be dominated by that single period")
+
+def freshness(p, today=None):
+    """Whether a country clock may still project.
+
+    A series is stale only after the next reporting period's normal publication
+    date has passed: one interval after the figure's period-end, plus the
+    publisher's release lag. Counting two intervals from the period-end date,
+    with no lag, marked the current Eurostat quarter stale on 1 January 2027,
+    three weeks before the Q3 release due around 22 January 2027.
+
+    A series whose latest period reverses, and outweighs, the rest of its
+    trend window is held for the same reason an extreme IMF change is held:
+    that one period is not a pace to extend. The official figure stays.
     """
     today = today or dt.datetime.now(CT).date()
     freq = p.get("frequency") or "annual"
     period = PERIOD_DAYS.get(freq, 366)
+    lag = release_lag_days(p)
     as_of = max(c["as_of"] for c in p["components"])
     age = (today - _d(as_of)).days
-    stale = p.get("kind") == "country" and age > 2 * period
+    stale_after = period + lag
+    stale = p.get("kind") == "country" and age > stale_after
+    reversal = "" if stale else _one_period_dominates(p)
     if stale:
-        why = (f"the latest official figure is {age} days old, more than twice the stated {freq} interval "
-               f"({period} days), so the series is stale and there is no current trend to project")
+        why = (f"the latest official figure is {age} days old. The next {freq} release is normally published "
+               f"{lag} days after the period ends ({period} days), and that date has passed, so the series is "
+               f"stale and there is no current trend to project")
+    elif reversal:
+        why = reversal
     elif p.get("hold_trend"):
         why = p.get("hold_why") or ""
     else:
         why = ""
-    return {"stale": stale, "age": age, "period": period, "freq": freq,
-            "held": bool(p.get("hold_trend") or stale), "hold_why": why}
+    return {"stale": stale, "age": age, "period": period, "lag": lag, "stale_after": stale_after,
+            "freq": freq, "reversal": bool(reversal),
+            "held": bool(p.get("hold_trend") or stale or reversal), "hold_why": why}
 
 # Shown wherever a held clock (stale, hold_trend, or no rate) would otherwise say it projects or ticks.
 HELD_FIXED = "The figure is shown fixed at the last official value until a newer official release."
@@ -385,11 +444,19 @@ def index(places, now):
                     "demonym": p.get("demonym", "resident"), "label": p.get("headline", "state + local debt" if p["kind"] == "state" else "government debt"),
                     "currency": (p.get("currency") or {}).get("code", "USD"), "sym": (p.get("currency") or {}).get("symbol", "$"), "frequency": p.get("frequency", "annual"),
                     "base": c["total"], "base_date": c["as_of"], "t0": c["t0"], "rate": c["rate"] or 0,
-                    "population": p["population"]["value"], "publisher": p.get("publisher"), "url": f'{sec[p["kind"]]}/{p["slug"]}/',
+                    "population": p["population"]["value"], "publisher": p.get("publisher"), "url": f'/{sec[p["kind"]]}/{p["slug"]}/',
                     "tier": source_tier(p) if p["kind"] == "country" else "", "stale": bool(c["stale"])})
     default = DEFAULT_PLACE if any(x["slug"] == DEFAULT_PLACE for x in out) else (out[0]["slug"] if out else None)
-    return {"_doc": "Live place clocks on everydebtclock.com. value(t) = base + rate * (t - t0), t in Unix seconds; rate 0 = official figure, not projected. url is relative to https://everydebtclock.com/.",
-            "generated": dt.datetime.fromtimestamp(now, CT).isoformat(timespec="seconds"), "default": default, "hub": "states/", "hub_label": "All " + hub_label(places), "places": out}
+    return {"_doc": "Live place clocks on everydebtclock.com. value(t) = base + rate * (t - t0), t in Unix seconds; rate 0 = official figure, not projected. url is root-relative (starts with /) so a crawler does not join it onto the page it was found on.",
+            "generated": dt.datetime.fromtimestamp(now, CT).isoformat(timespec="seconds"), "default": default, "hub": "/states/", "hub_label": "All " + hub_label(places), "places": out}
+
+def site_href(url, up=""):
+    """A root-relative url is used as written. A path without a leading slash is joined under `up`."""
+    if not url:
+        return up or "./"
+    if url.startswith("/"):
+        return url
+    return f"{up}{url}"
 
 def _site_footer(prefix, lead="Every Debt Clock"):
     """The shared footer (terms, privacy, do-not-sell). prefix is '../' or '../../'."""
@@ -901,14 +968,14 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
         for x in items:
             if x["kind"] == "country":
                 stock_label = ("STALE · as of " if x.get("stale") else "Official as of ") + _fd(x["base_date"])
-                tiles += hub_tile(f'{up}{x["url"]}', x["name"], x["label"], x["sym"], x["base"], x["rate"], x["t0"], x["population"],
+                tiles += hub_tile(site_href(x["url"], up), x["name"], x["label"], x["sym"], x["base"], x["rate"], x["t0"], x["population"],
                                   x["demonym"], now, stock_label, _src_short(x.get("publisher") or ""), x.get("tier") or "", stale=bool(x.get("stale")))
                 continue
             _cur({"currency": {"symbol": x["sym"]}})
             coarse = coarse_series(x.get("frequency"))
             v = x["base"] if coarse or not x["rate"] else x["base"] + x["rate"] * (now - x["t0"])
             coarse_attr = ' data-coarse="1"' if coarse else ""
-            tiles += (f'<a class="tile hubt" href="{up}{x["url"]}" style="--acc:var(--red);display:block;color:inherit" data-name="{E(x["name"])}" data-b="{x["base"]}" data-r="{x["rate"]}" data-t="{x["t0"]}" data-pop="{x["population"]}" data-sym="{E(x["sym"])}"{coarse_attr}>'
+            tiles += (f'<a class="tile hubt" href="{site_href(x["url"], up)}" style="--acc:var(--red);display:block;color:inherit" data-name="{E(x["name"])}" data-b="{x["base"]}" data-r="{x["rate"]}" data-t="{x["t0"]}" data-pop="{x["population"]}" data-sym="{E(x["sym"])}"{coarse_attr}>'
                       f'<div class="lab"><span>{E(x["name"])}</span><span>{E(x["label"])}</span></div>'
                       f'<div class="val num">{_usd0(v)}</div><div class="pp"><div><span class="l">Per {E(x["demonym"])}</span><span class="num hpp">{_usd2(v / x["population"])}</span></div>'
                       f'<div><span class="l">As of {_fd(x["base_date"])}</span><span class="num">{_short(x["base"])}</span></div></div>'
@@ -972,6 +1039,7 @@ if(window.IntersectionObserver){const io=new IntersectionObserver(function(es){e
     if kind == "country" and WEO:
         lead_p = (f'Debt clocks for {n_all} countries. The headline on each country card is a projection from a published figure, and it is labelled as a projection. '
                   f'The published figure, its date, and its source are on the card. A series that is too old, or whose trend is held, stays on the published figure and does not tick. '
+                  f'The Checked date on this page is the newest source check among the country pages. Each country page keeps its own Checked date. '
                   f'State cards show the Census figure and tick only where that trend is reliable. Countries are shown in their own currency.{WTXT}')
     else:
         lead_p = (f'Every place with a debt clock, built from figures its own government publishes. A clock ticks only where the official trend is reliable; otherwise the official figure is shown as published. Each clock shows who publishes the numbers and how often, '

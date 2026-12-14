@@ -690,6 +690,10 @@ def build_api():
     if _slope <= 0 and _subj and _subj.get("rate_trend"):
         _slope = float(_subj["rate_trend"])
     api.update(debt_limit_page.debt_limit.api_fields(_sum, _slope or None, (_subj or {}).get("t0")))
+    import projections
+    _td = T.get("debt_total") or {}
+    api["total_debt_41t_crossing"] = projections.total_debt_41t(
+        _td.get("base"), _td.get("rate"), _td.get("t0"), _td.get("freeze_t")) if _td.get("status") == "ok" else None
     os.makedirs(f"{R}/api", exist_ok=True)
     json.dump(api, open(f"{R}/api/daily.json", "w"), indent=1)
     # one plain-English, nonpartisan line
@@ -704,6 +708,15 @@ def build_api():
         if c:
             word = "Up" if c["amount"] > 0 else "Down" if c["amount"] < 0 else "Unchanged"
             line += f" {word}{' ' + big(c['amount']) if c['amount'] else ''} since the prior record ({fdate(c['from_date'])})."
+        cross = api.get("total_debt_41t_crossing") or {}
+        if cross.get("date_label"):
+            line += (f" Estimate: total debt reaches $41 trillion on {cross['date_label']} "
+                     f"(90-day Debt to the Penny pace; a projection, not a Treasury forecast).")
+        est = api.get("days_to_limit_estimate") or {}
+        if est.get("date_label") and est.get("days") is not None:
+            line += (f" Estimate: debt subject to the limit reaches the statutory limit in {est['days']} days, "
+                     f"on {est['date_label']} (Table III-C headroom divided by that series' 90-day pace; "
+                     f"not an X-date, and not the $41 trillion date).")
         line += f" {SITE.replace('https://', '')}"
     open(f"{R}/api/daily.txt", "w").write(line + "\n")
     return api
@@ -1012,7 +1025,8 @@ if OFF_V:
 <table><tr><th>Site</th><th>Figure shown</th><th>Versus Treasury's {fdate(SNAP["treasury_date"])} record</th><th>Note</th></tr>{snap_rows}</table>
 <p>We are an independent site and are not affiliated with any of the sites listed or with the U.S. government.</p>
 <h2>What this page does not claim</h2>
-<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series that is too old, or whose trend is held, stays on the published figure. World country rows show the published stock and do not tick. A ticking number is labelled a projection.</li>
+<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series goes stale only after the next release's normal publication date, one reporting interval plus the publisher's usual lag (114 days for a quarterly series, the Eurostat window that puts the Q3 2026 release around January 22, 2027). It does not go stale on a calendar anniversary of the period end while that release is still ahead. A country series whose latest period reverses, and outweighs, the rest of its year stays on the official figure. An IMF clock ticks only when the change from the end-2025 stock to the end-2026 estimate is 25% or less. A larger IMF change stays on the end-2025 stock, and both stocks are labelled estimates. No capped rate is substituted. World country rows show the published stock. A ticking number is labelled a projection.</li>
+<li>Two US dates are computed once and are not the same measure. The $41 trillion date is total public debt on the homepage clock (Debt to the Penny, 90-day pace). The days-to-limit date is debt subject to the limit (Daily Treasury Statement Table III-C) divided by that series' own 90-day pace. The second is not an X-date. Both are in /api/daily.json as total_debt_41t_crossing and days_to_limit_estimate.</li>
 <li>Per-person figures divide by a population count that Census publishes once a year, so they use a different date than the debt figure.</li>
 <li>Nothing here is financial advice.</li></ul>
 {src_links([SRC_DTP, SRC_DSL, SRC_POP, SRC_HH, SRC_IRS, ("Census, State and Local Government Finances", "https://www.census.gov/data/datasets/2024/econ/local/public-use-datasets.html")])}"""
@@ -1215,8 +1229,9 @@ def _lastmod(url):
     found = freshness.lookup(DATES, path)
     if not found:
         raise SystemExit(f"no data date for {url}")
-    # The data as-of can predate the page. lastmod is not earlier than first publish.
-    return freshness.not_before_publish(path, found)
+    # The data as-of can predate the page. lastmod is not earlier than first
+    # publish, and it moves forward when the page wording changed.
+    return freshness.sitemap_lastmod(path, found)
 # /t/ ticker pages are noindex. Drop them here even if a later list starts offering them.
 urls = [row for row in urls if "/t/" not in row[0]]
 _sitemap_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -1288,7 +1303,7 @@ def _clock_inventory(R):
             "rate": float(rate.group(1)),
             "population": int(pop.group(1).replace(",", "")),
             "publisher": "World Bank and IMF Quarterly Public Sector Debt" if harmonized else "IMF World Economic Outlook",
-            "url": f"countries/{name}/",
+            "url": f"/countries/{name}/",
         })
     doc["places"].extend(extra)
     doc["places"].sort(key=lambda p: (p["kind"], p["name"].casefold()))
@@ -1296,7 +1311,7 @@ def _clock_inventory(R):
     doc["_doc"] = (
         f"Every published state and country clock: {n_countries} countries and {n_states} states. "
         "value(t) = base + rate * (t - t0), t in Unix seconds; rate 0 means the figure is not projected. "
-        "url is relative to https://everydebtclock.com/."
+        "url is root-relative and starts with /."
     )
     with open(path, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
@@ -1596,7 +1611,7 @@ def check_quotable():
     added = {"debt_subject_to_limit", "statutory_limit", "dts_record_date", "debt_limit_headroom",
              "debt_limit_reported_status", "days_to_limit_estimate", "extraordinary_measures",
              "per_person_basis_code", "displayed_per_person", "displayed_per_person_note",
-             "currency", "as_of_utc", "attribution", "next_expected_update"}
+             "currency", "as_of_utc", "attribution", "next_expected_update", "total_debt_41t_crossing"}
     extra = set(api) - expect - added
     missing = expect - set(api)
     if missing or extra or api.get("schema_version") != 2:
@@ -1625,6 +1640,25 @@ def check_quotable():
             raise SystemExit("api/daily.json next_expected_update is not labelled as an expectation")
     if api.get("debt_limit_reported_status") == "in_force" and (api.get("statutory_limit") is None or api.get("debt_limit_headroom") is None):
         raise SystemExit("in-force debt limit is missing a ceiling or headroom")
+    cross = api.get("total_debt_41t_crossing") or {}
+    est = api.get("days_to_limit_estimate") or {}
+    if not cross.get("date_label") or not est.get("date_label"):
+        raise SystemExit("api/daily.json is missing one of the two crossing dates")
+    if cross["date_label"] == est["date_label"]:
+        raise SystemExit("the $41 trillion date and the debt-limit date collapsed into one label")
+    faq = open(f"{R}/index.html", encoding="utf-8").read().split('id="faq"', 1)[-1]
+    if cross["date_label"] not in faq:
+        raise SystemExit("homepage FAQ does not use total_debt_41t_crossing.date_label")
+    daily_txt = open(f"{R}/api/daily.txt", encoding="utf-8").read()
+    if cross["date_label"] not in daily_txt or est["date_label"] not in daily_txt or str(est["days"]) not in daily_txt:
+        raise SystemExit("api/daily.txt does not quote both crossing estimates from daily.json")
+    # /debt-limit/, /41-trillion/, and /press/ are refresh stubs during the freeze.
+    # The two dates are shown on the homepage FAQ, the daily feed, and the methodology.
+    method = open(f"{R}/methodology/index.html", encoding="utf-8").read()
+    if "total_debt_41t_crossing" not in method or "days_to_limit_estimate" not in method:
+        raise SystemExit("methodology does not name the two crossing fields")
+    if "25% or less" not in method or "114 days" not in method:
+        raise SystemExit("methodology is missing the rate rule or the quarterly release lag")
     print("quotable pages ok")
 
 def check_crossing():
