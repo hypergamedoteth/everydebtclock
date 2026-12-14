@@ -1427,8 +1427,6 @@ print("asset versions:", AV)
 
 site_chrome.finalize(R)
 site_chrome.check_methodology_footers(R)
-if os.environ.get("DEBTCLOCK_SHIP") == "1":
-    site_chrome.assert_editor_can_ship(R)
 CHECKED = freshness.collect_checked(R, DATES)
 freshness.stamp_tree(R, SITE, DATES, CHECKED)
 freshness.write_urls(os.path.join(R, "pipeline", "indexnow-urls.txt"), freshness.changed_urls(SITE, DATES, OLD_LASTMOD, urls))

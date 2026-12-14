@@ -49,6 +49,19 @@ def _money(x):
     if ax >= 1e6: return s + f"${ax/1e6:,.2f} million"
     return _money0(x)
 
+def _formula_rate(rate):
+    """The per-second term in `projected = stock + rate × seconds`.
+
+    A negative rate is written `- 0.519525`, not `+ -0.519525`. Six decimal
+    places, with trailing zeros removed.
+    """
+    shown = abs(float(rate))
+    body = f"{shown:.6f}".rstrip("0").rstrip(".")
+    if body in ("", "0"):
+        body = f"{shown:.8f}".rstrip("0").rstrip(".") or "0"
+    return f"{'-' if rate < 0 else '+'} {body}"
+
+
 def _signed(x):
     """Signed amount with the sign before the dollar symbol. Small rates keep extra digits so a tiny clock is not shown as zero."""
     if x == 0: return "$0"
@@ -512,17 +525,17 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
             f'{_pp_html(profile, projected, held)}'
             f'<div class="stockline"><span class="l">IMF end-2025 stock</span> <b class="num">{_money0(e["debt_2025_usd"])}</b> '
             f'<span class="note">As of Dec 31, 2025. Source: IMF World Economic Outlook, October 2026. {E(clock_note)}</span></div>'
-            + (f'<div class="sub"><span>Shown fixed</span> <span class="note">{E(clock_note)}</span></div>' if held else
+            + (f'<div class="sub"><span>Shown fixed</span></div>' if held else
                f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span></div>')
             + f'<div class="meta" style="margin-top:10px"><span class="badge proj">{"IMF ESTIMATE · held" if held else "IMF ESTIMATE"}</span><span class="badge">not a live ledger</span></div></div>')
     jump = _jump_note(e)
     kosovo = ("Kosovo is in this IMF vintage. The DataMapper code is UVK and the World Bank mirror uses XKX."
               if e["iso3"] == "XKX" else "")
     if held:
-        formula = (f"projected = {e['debt_2025_usd']:,} + {raw_rate:.6f} × (seconds since 2026-01-01 00:00 UTC). "
+        formula = (f"projected = {e['debt_2025_usd']:,} {_formula_rate(raw_rate)} × (seconds since 2026-01-01 00:00 UTC). "
                    f"That straight line is not drawn. The change is more than 25%.")
     else:
-        formula = f"projected = {e['debt_2025_usd']:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)."
+        formula = f"projected = {e['debt_2025_usd']:,} {_formula_rate(rate)} × (seconds since 2026-01-01 00:00 UTC)."
     intro = (f'<section class="intro" id="intro"><h1>{E(name)} National Debt Clock</h1>'
              f'<p class="quote asof">{E(name)}\'s IMF estimate for 2026 is {_money(e["debt_2026_usd"])}.</p>'
              f'<p class="answer">{E(imf_slim.lead(profile, peers, outside))}</p>'

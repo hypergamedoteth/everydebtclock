@@ -47,7 +47,7 @@ jobs:
       - name: Check accuracy guards
         run: python3 pipeline/check_guards.py
 
-      - name: Check the about-page editor slot
+      - name: Check the about page
         run: python3 pipeline/check_editor.py
 
       - name: Guard against placeholder URLs

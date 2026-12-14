@@ -159,8 +159,6 @@ jobs:
       - name: Build site
         env:
           DEBTCLOCK_SITE_URL: https://everydebtclock.com
-          # Refuse to publish while the about-page editor is still a placeholder.
-          DEBTCLOCK_SHIP: "1"
         run: python3 build.py
 
       - name: Check IMF world government debt totals and new clocks

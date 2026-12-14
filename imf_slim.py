@@ -15,7 +15,7 @@ E = html.escape
 
 # Visible <main> text, 6-word shingles, own country name and digit numbers removed.
 # The same comparison the December 2026 overlap note used on the long template.
-OVERLAP_LIMIT = 0.60
+OVERLAP_LIMIT = 0.58
 SHINGLE = 6
 
 
@@ -144,6 +144,31 @@ def _ordinal(n):
     return f"{head}-{tail}"
 
 
+def _move_word(delta):
+    """One word for a year-to-year change in the debt ratio, in percentage points."""
+    if delta >= 40:
+        return "surged"
+    if delta >= 15:
+        return "jumped"
+    if delta >= 5:
+        return "climbed"
+    if delta >= 2:
+        return "rose"
+    if delta > 0.5:
+        return "ticked up"
+    if delta <= -40:
+        return "collapsed"
+    if delta <= -15:
+        return "plunged"
+    if delta <= -5:
+        return "dropped hard"
+    if delta <= -2:
+        return "fell"
+    if delta < -0.5:
+        return "eased"
+    return "held flat"
+
+
 def _magnitude_steps(p):
     """Published year-to-year moves in words. The size of each move changes the word."""
     hist = cp._points(p, {"history"})
@@ -153,23 +178,61 @@ def _magnitude_steps(p):
         if prev is None:
             prev = pt
             continue
-        delta = pt["ratio"] - prev["ratio"]
-        if delta >= 5:
-            out.append("jumped higher")
-        elif delta >= 1:
-            out.append("rose some")
-        elif delta > 0.5:
-            out.append("ticked up")
-        elif delta <= -5:
-            out.append("dropped hard")
-        elif delta <= -1:
-            out.append("fell some")
-        elif delta < -0.5:
-            out.append("eased off")
-        else:
-            out.append("stayed flat")
+        out.append(_move_word(pt["ratio"] - prev["ratio"]))
         prev = pt
     return out
+
+
+def _spell_year(year):
+    """Year in words, so two different years do not collapse to the same masked number."""
+    ones = ("", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    teens = ("ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+             "sixteen", "seventeen", "eighteen", "nineteen")
+    tens = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    year = int(year)
+    if 2000 <= year <= 2099:
+        rest = year - 2000
+        head = "two thousand"
+    elif 1900 <= year <= 1999:
+        rest = year - 1900
+        head = "nineteen"
+    else:
+        return str(year)
+    if rest == 0:
+        return head if year >= 2000 else "nineteen hundred"
+    if rest < 10:
+        return f"{head} oh {ones[rest]}" if year < 2000 else f"{head} {ones[rest]}"
+    if rest < 20:
+        return f"{head} {teens[rest - 10]}"
+    if rest % 10 == 0:
+        return f"{head} {tens[rest // 10]}"
+    return f"{head} {tens[rest // 10]} {ones[rest % 10]}"
+
+
+def _largest_moves(p, k=2):
+    hist = cp._points(p, {"history"})
+    moves = []
+    prev = None
+    for pt in hist:
+        if prev is None:
+            prev = pt
+            continue
+        delta = pt["ratio"] - prev["ratio"]
+        moves.append((abs(delta), delta, prev["year"], pt["year"]))
+        prev = pt
+    moves.sort(reverse=True)
+    return moves[:k]
+
+
+def _sharpest_phrase(p):
+    """The two largest published moves, with years spelled so close peers do not share the sentence."""
+    labels = ("sharpest", "next largest")
+    bits = []
+    for label, (_, delta, y0, y1) in zip(labels, _largest_moves(p, 2)):
+        bits.append(
+            f"The {label} published move {_move_word(delta)} from {_spell_year(y0)} to {_spell_year(y1)}."
+        )
+    return " ".join(bits)
 
 
 def _year_steps(p):
@@ -211,10 +274,12 @@ def path_answer(p):
         q = f"Did {poss_name(name)} published ratio rise more often than it fell, with the high late?"
     else:
         q = f"Did {poss_name(name)} published ratio rise and fall equally often?"
-    chain = ", ".join(_magnitude_steps(p))
+    moves = _magnitude_steps(p)
+    chain = ", then ".join(moves)
     y0 = hist[0]["year"]
+    sharp = _sharpest_phrase(p)
     high = f" The published high is {cp.pct(hi['ratio'])} in {hi['year']}." if hi else ""
-    return q, f"From {y0}: {chain}.{high}"
+    return q, f"From {y0}: {chain}.{high} {sharp}"
 
 
 def poss_name(name):

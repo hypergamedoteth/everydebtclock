@@ -383,26 +383,6 @@ def privacy_body() -> str:
 """
 
 
-# One value. Replace both tokens before a production deploy. The deploy build
-# refuses to publish while either token is still here or in a built page.
-EDITOR = "TODO-EDITOR-NAME / TODO-EDITOR-BIO"
-
-
-def editor_parts() -> tuple[str, str]:
-    if " / " not in EDITOR:
-        raise SystemExit("EDITOR must be one value: Name / short bio")
-    name, bio = EDITOR.split(" / ", 1)
-    name, bio = name.strip(), bio.strip()
-    if not name or not bio:
-        raise SystemExit("EDITOR needs both a name and a bio")
-    return name, bio
-
-
-def editor_is_placeholder() -> bool:
-    name, bio = editor_parts()
-    return "TODO-EDITOR-NAME" in name or "TODO-EDITOR-BIO" in bio or "TODO-EDITOR" in name or "TODO-EDITOR" in bio
-
-
 def dataset_license(site: str = "") -> str:
     """CC BY 4.0 for the site's data. The terms page states the credit line and the source caveat."""
     return "https://creativecommons.org/licenses/by/4.0/"
@@ -441,17 +421,12 @@ def _about_dates(R: str) -> dict:
 
 
 def about_body(R: str) -> str:
-    name, bio = editor_parts()
     d = _about_dates(R)
     return f"""
 <h1>About Every Debt Clock</h1>
 <p class="eff">Run by Hypergame LLC, a Texas limited liability company.</p>
 
 <p>Every Debt Clock is an independent site with live clocks for US federal debt, US state and local debt, and government debt in other countries. The US clock starts from Treasury's official close and ticks forward at the recent official pace. Official figures are labelled as official; anything projected is labelled as a projection.</p>
-
-<h2>Editor</h2>
-<p><b>{htmlmod.escape(name)}</b></p>
-<p>{htmlmod.escape(bio)}</p>
 
 <h2>Where the numbers come from</h2>
 <ul>
@@ -606,7 +581,7 @@ def sitemap_entries(site: str) -> list[tuple[str, str, str]]:
 
 def llms_lines() -> list[str]:
     return [
-        "- /about/ : Who runs the site (Hypergame LLC), the editor, the corrections log, the main data sources, and the update schedule.",
+        "- /about/ : Who runs the site (Hypergame LLC), the corrections log, the main data sources, and the update schedule.",
         "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
         "- /terms/ : Terms of use. The site is information only, operated by Hypergame LLC, a Texas limited liability company.",
         "- /contact/ : Email hello@everydebtclock.com.",
@@ -711,18 +686,3 @@ def check_methodology_footers(R: str) -> None:
     if missing:
         raise SystemExit("footer missing methodology link: " + ", ".join(missing[:12]))
 
-
-def assert_editor_can_ship(R: str) -> None:
-    """Production build fails while the editor placeholder would be published."""
-    if editor_is_placeholder():
-        raise SystemExit("EDITOR is still TODO-EDITOR-NAME / TODO-EDITOR-BIO. Fill site_chrome.EDITOR before deploy.")
-    hits = []
-    for path in _iter_html(R):
-        rel = os.path.relpath(path, R).replace("\\", "/")
-        if rel.startswith("dist/"):
-            continue
-        text = open(path, encoding="utf-8", errors="replace").read()
-        if "TODO-EDITOR-NAME" in text or "TODO-EDITOR-BIO" in text:
-            hits.append(rel)
-    if hits:
-        raise SystemExit("editor placeholder would ship in: " + ", ".join(hits[:12]))
