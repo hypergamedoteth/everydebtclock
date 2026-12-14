@@ -309,22 +309,6 @@
       "type": "number",
       "nullable": true
      },
-     "debt_per_household_official": {
-      "type": "number",
-      "nullable": true
-     },
-     "debt_per_household_projected_now": {
-      "type": "number",
-      "nullable": true
-     },
-     "households_official": {
-      "type": "integer",
-      "nullable": true
-     },
-     "households_source": {
-      "type": "string",
-      "nullable": true
-     },
      "per_person_basis": {
       "type": "string"
      },

@@ -50,7 +50,6 @@ def ia(t=NOW):
 DER = {
     "debt_gdp_now": lambda: val("debt_total") / val("gdp") * 100,
     "deficit_gdp_now": lambda: (T["spending"]["ttm"] - T["revenue"]["ttm"]) / val("gdp") * 100,
-    "debt_per_household": lambda: val("debt_total") / T["households"]["base"],
     "interest_annual": ia, "interest_per_day": lambda: ia() / 365.25, "interest_per_sec": lambda: ia() / 31557600,
     "interest_since_open": lambda: ia() / 31557600 * 60,   # card shows "per minute"
     "limit_headroom": lambda: T["debt_limit"]["base"] - val("debt_subject_limit"),
@@ -64,7 +63,6 @@ ALL = {k: v for k, v in T.items() if v.get("status") in ("ok", "stale")}
 ALL.update({k: dict(v, derived=True, status="ok") for k, v in DV.items() if k in DER})
 POP = val("population"); TAX = T["tax_returns"]["base"]
 POP_OFF = T["population"]["base"]; POP_OFF_DATE = T["population"]["as_of"]   # official Census Vintage 2025, Jul 1, 2025
-HH = T["households"]["base"]
 DLS = M.get("debt_limit_status") or {}
 HIST = {k for k, v in ALL.items() if v.get("historical")}      # fixed OMB ratios: folded into /national-debt-by-year/, no own pages
 def official_close():
@@ -641,7 +639,7 @@ def build_api():
     proj = val("debt_total")
     fe = M.get("debt_fetched_epoch") if "debt_fetched_epoch" in M else M.get("generated_epoch")   # older data.json: fetch-run time
     fetched_ct = dt.datetime.fromtimestamp(fe, ZoneInfo("America/Chicago")) if fe else None
-    hh = (T.get("households") or {}).get("base")
+    # Per person only. Debt per household is not published.
     api = {
         "schema_version": 2,
         "as_of": build_ct.isoformat(timespec="seconds"),
@@ -669,10 +667,6 @@ def build_api():
         "census_population_date": POP_OFF_DATE if POP_OFF else None,
         "debt_per_person_projected_now": round(proj / POP, 2) if proj and POP else None,
         "population_projected_now": round(POP) if POP else None,
-        "debt_per_household_official": round(official / hh, 2) if official is not None and hh else None,
-        "debt_per_household_projected_now": round(proj / hh, 2) if proj and hh else None,
-        "households_official": int(hh) if hh else None,
-        "households_source": "Census CPS ASEC 2025" if hh else None,
         "per_person_basis": "_official = Treasury close / official Census estimate (no projection); _projected_now = projected debt / population projected at Census's stated rate. Pages quote _official.",
         "per_person_basis_code": "official_census",
         "displayed_per_person": "debt_per_person_official",
@@ -1595,8 +1589,7 @@ def check_quotable():
               "clock_daily_change_90d",
               "debt_per_person_official", "census_population_official", "census_population_vintage",
               "census_population_date", "debt_per_person_projected_now", "population_projected_now",
-              "debt_per_household_official", "debt_per_household_projected_now", "households_official",
-              "households_source", "per_person_basis", "stale", "source_url", "source_api", "site_url"}
+              "per_person_basis", "stale", "source_url", "source_api", "site_url"}
     added = {"debt_subject_to_limit", "statutory_limit", "dts_record_date", "debt_limit_headroom",
              "debt_limit_reported_status", "days_to_limit_estimate", "extraordinary_measures",
              "per_person_basis_code", "displayed_per_person", "displayed_per_person_note",

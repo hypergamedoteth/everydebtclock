@@ -399,8 +399,86 @@ def check_jsonld():
     return
 
 
+# Debt is published per person. These names are the per-household debt fields and the
+# daily-feed denominator fields that existed only to publish that figure.
+HOUSEHOLD_DEBT_KEYS = (
+    "debt_per_household",
+    "debt_per_household_official",
+    "debt_per_household_projected_now",
+    "debt_per_household_usd",
+    "households_official",
+    "households_source",
+)
+PER_PERSON_KEYS = (
+    "debt_per_person_official",
+    "census_population_official",
+    "census_population_vintage",
+    "census_population_date",
+    "debt_per_person_projected_now",
+    "population_projected_now",
+    "per_person_basis",
+    "per_person_basis_code",
+    "displayed_per_person",
+    "displayed_per_person_note",
+)
+_HH_NEEDLES = (
+    "debt_per_household",
+    "households_official",
+    "households_source",
+)
+_PUBLISHED = {".html", ".js", ".json", ".csv", ".txt", ".md"}
+
+
+def check_no_household_debt():
+    """Fail if a public file still carries a per-household debt field.
+
+    Per-person fields stay, and debt_per_person_official must still be the
+    Treasury close divided by the official Census count.
+    """
+    api = load("api/daily.json")
+    present = [k for k in HOUSEHOLD_DEBT_KEYS if k in api]
+    if present:
+        fail("api/daily.json still has per-household fields: " + " ".join(present))
+    missing = [k for k in PER_PERSON_KEYS if k not in api]
+    if missing:
+        fail("api/daily.json is missing per-person fields: " + " ".join(missing))
+    official = api.get("debt_per_person_official")
+    total = api.get("total_debt_official")
+    pop = api.get("census_population_official")
+    if isinstance(official, (int, float)) and isinstance(total, (int, float)) and isinstance(pop, (int, float)) and pop:
+        if abs(official - round(total / pop, 2)) > 0.011:
+            fail(f"debt_per_person_official {official} is not total_debt_official / census_population_official")
+    else:
+        fail("api/daily.json per-person official figure is not a number")
+    if api.get("displayed_per_person") != "debt_per_person_official":
+        fail("displayed_per_person changed")
+    header = open(os.path.join(ROOT, "data", "us-debt-per-person.csv"), encoding="utf-8").readline()
+    for col in ("households", "households_as_of", "debt_per_household_usd"):
+        if col in header.split(","):
+            fail(f"data/us-debt-per-person.csv still has column {col}")
+    if "debt_per_person_usd" not in header.split(","):
+        fail("data/us-debt-per-person.csv is missing debt_per_person_usd")
+    for dirpath, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in SKIP_WALK and not d.startswith(".")]
+        for name in files:
+            ext = os.path.splitext(name)[1]
+            if ext not in _PUBLISHED:
+                continue
+            path = os.path.join(dirpath, name)
+            # The old /t/debt_per_household URL stays as a redirect. Its path is not a figure.
+            rel = os.path.relpath(path, ROOT)
+            if rel.startswith("t/debt_per_household"):
+                continue
+            text = open(path, encoding="utf-8", errors="replace").read()
+            hit = next((n for n in _HH_NEEDLES if n in text), None)
+            if hit:
+                fail(f"{rel}: per-household field reappeared ({hit})")
+                return
+
+
 def main():
     places_api = load("api/places.json")
+    check_no_household_debt()
     check_awards()
     check_stale_and_holds(places_api)
     check_world_review()

@@ -194,10 +194,9 @@ def build_per_person(M, H, T, off_d, off_v):
     by = {int(r[0]): (r[1], float(r[2])) for r in (M.get("debt_by_fy") or [])}
     pops = {p["year"]: p for p in H["population_by_year"]}
     pop = T.get("population") or {}
-    hh = T.get("households") or {}
     tax = T.get("tax_returns") or {}
     rows = []
-    if off_v is not None and pop.get("base") and hh.get("base") and tax.get("base"):
+    if off_v is not None and pop.get("base") and tax.get("base"):
         rows.append({
             "row_type": "official_close",
             "fiscal_year": "",
@@ -206,14 +205,11 @@ def build_per_person(M, H, T, off_d, off_v):
             "population_as_of": pop.get("as_of") or "",
             "population_series": "Vintage 2025",
             "debt_per_person_usd": _num(off_v / pop["base"]),
-            "households": int(hh["base"]),
-            "households_as_of": hh.get("as_of") or "",
-            "debt_per_household_usd": _num(off_v / hh["base"]),
             "tax_returns_filed": int(tax["base"]),
             "tax_returns_period": tax.get("as_of") or "",
             "debt_per_tax_return_usd": _num(off_v / tax["base"]),
             "source": _src_join([DTP_NAME, pop.get("source_name") or "Census Bureau, Vintage 2025",
-                                 hh.get("source_name") or "", tax.get("source_name") or ""]),
+                                 tax.get("source_name") or ""]),
             "source_url": DTP_URL,
             "as_of": off_d or "",
         })
@@ -241,9 +237,6 @@ def build_per_person(M, H, T, off_d, off_v):
             "population_as_of": pdate,
             "population_series": series,
             "debt_per_person_usd": per,
-            "households": "",
-            "households_as_of": "",
-            "debt_per_household_usd": "",
             "tax_returns_filed": "",
             "tax_returns_period": "",
             "debt_per_tax_return_usd": "",
@@ -252,7 +245,7 @@ def build_per_person(M, H, T, off_d, off_v):
             "as_of": debt[0],
         })
     fields = ["row_type", "fiscal_year", "total_debt_usd", "population", "population_as_of", "population_series",
-              "debt_per_person_usd", "households", "households_as_of", "debt_per_household_usd",
+              "debt_per_person_usd",
               "tax_returns_filed", "tax_returns_period", "debt_per_tax_return_usd", "source", "source_url", "as_of"]
     return fields, rows
 
@@ -946,8 +939,8 @@ def build(R, SITE, with_analytics, D, places, world):
         ("us-debt-by-president.csv", "US national debt by president",
          "Debt at the start and end of each term. Daily closes from 1993; annual Historical Debt Outstanding before that. The open term ends at the latest Debt to the Penny close.",
          p_fields, p_rows, DTP_URL),
-        ("us-debt-per-person.csv", "US debt per person, household, and tax return",
-         "One row for the latest Treasury close divided by Census population, Census households, and IRS returns filed, then one row per fiscal year of debt divided by the July 1 population.",
+        ("us-debt-per-person.csv", "US debt per person and tax return",
+         "One row for the latest Treasury close divided by Census population and IRS returns filed, then one row per fiscal year of debt divided by the July 1 population.",
          pp_fields, pp_rows, DTP_URL),
         ("us-interest.csv", "Interest on the US debt",
          "Official Daily Treasury Statement cash interest, MTS net interest by fiscal year, and Treasury's interest-expense dataset by fiscal year.",

@@ -873,8 +873,6 @@ DERIVED = {
     "fed_share_public": {"label": "Share of public debt held by the Fed", "kind": "pct", "group": "money",
                          "method": "Fed Treasury holdings (NY Fed SOMA) ÷ live debt held by the public."},
     "m2_debt_ratio": {"label": "National debt as % of M2", "kind": "pct", "group": "money", "method": "Live national debt ÷ live M2 money supply."},
-    "debt_per_household": {"label": "Debt per household", "num": "debt_total", "den": "households", "kind": "usd", "group": "ratios",
-                           "method": "Live national debt ÷ 134.79M households (Census CPS ASEC 2025)."},
 }
 
 # ---------------------------------------------------------------- validation (daily)

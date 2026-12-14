@@ -4164,14 +4164,6 @@
    "kind": "pct",
    "group": "money",
    "method": "Live national debt \u00f7 live M2 money supply."
-  },
-  "debt_per_household": {
-   "label": "Debt per household",
-   "num": "debt_total",
-   "den": "households",
-   "kind": "usd",
-   "group": "ratios",
-   "method": "Live national debt \u00f7 134.79M households (Census CPS ASEC 2025)."
   }
  }
 }
