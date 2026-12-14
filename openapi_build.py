@@ -233,7 +233,7 @@ def document(site):
                 "Null means that input was not available. Do not treat a null as zero."
             ),
             "contact": {"email": "hello@everydebtclock.com", "url": site + "/contact/"},
-            "license": {"name": "Free to use with attribution", "url": site + "/terms/"},
+            "license": {"name": "CC BY 4.0", "url": __import__("site_chrome").dataset_license()},
             "x-attribution": ATTRIBUTION,
         },
         "servers": [{"url": site}],

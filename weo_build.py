@@ -74,7 +74,7 @@ def _faq_ld(pairs):
 def _dataset_ld(name, desc, url):
     ld = {"@context": "https://schema.org", "@type": "Dataset", "name": name, "description": desc, "url": url,
           "isAccessibleForFree": True,
-          "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": "https://everydebtclock.com/terms/"},
+          "license": __import__("site_chrome").dataset_license(),
           "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": "https://everydebtclock.com/"},
           "isBasedOn": [RATIO_URL, GDP_URL], "temporalCoverage": "2025/2026"}
     return '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + "</script>"

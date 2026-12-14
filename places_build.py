@@ -611,7 +611,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     ld = '<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "Dataset", "name": f"{name} {T['head_long']}", "description": desc, "url": url,
         "isAccessibleForFree": True,
-        "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": SITE + "/terms/"},
+        "license": __import__("site_chrome").dataset_license(),
         "creator": [{"@type": "Organization", "name": pub, "url": _src_url},
                     {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"}],
         "publisher": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},

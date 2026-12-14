@@ -403,17 +403,9 @@ def editor_is_placeholder() -> bool:
     return "TODO-EDITOR-NAME" in name or "TODO-EDITOR-BIO" in bio or "TODO-EDITOR" in name or "TODO-EDITOR" in bio
 
 
-def dataset_license(site: str) -> dict:
-    """Reuse rule the site already states. Not a Creative Commons or other named license.
-
-    Terms: credit Every Debt Clock and link back when embedding or displaying a clock.
-    Data files: free to use, with the citation named on the data page.
-    """
-    return {
-        "@type": "CreativeWork",
-        "name": "Free to use with credit",
-        "url": site.rstrip("/") + "/terms/",
-    }
+def dataset_license(site: str = "") -> str:
+    """CC BY 4.0 for the site's data. The terms page states the credit line and the source caveat."""
+    return "https://creativecommons.org/licenses/by/4.0/"
 
 
 def _about_dates(R: str) -> dict:
@@ -491,7 +483,7 @@ def about_body(R: str) -> str:
 def terms_body() -> str:
     return """
 <h1>Terms of Use</h1>
-<p class="eff">Last updated November 22, 2026.</p>
+<p class="eff">Last updated December 14, 2026.</p>
 
 <p>Every Debt Clock at <a href="https://everydebtclock.com/">everydebtclock.com</a> is operated by Hypergame LLC, a Texas limited liability company. By using the site you agree to these terms.</p>
 
@@ -500,6 +492,10 @@ def terms_body() -> str:
 
 <h2>Where the numbers come from</h2>
 <p>Figures come from official sources, including the U.S. Treasury's <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny" rel="noopener">Debt to the Penny</a> dataset, and from other official series named on each page. A source can update after we do, so a figure may lag. Figures can also contain errors. A live clock is a projection from the latest official number we have, not a new official release.</p>
+
+<h2>Data license</h2>
+<p>The site's data is <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Credit Every Debt Clock and link back to the page you used.</p>
+<p>The figures come from public sources (US Treasury, Census, Eurostat, IMF, national treasuries), which keep their own terms; IMF data reuse is subject to the IMF's terms.</p>
 
 <h2>Ads and other sites</h2>
 <p>Pages may show third-party ads, including Google AdSense, and they link to other websites. We don't control those ads or sites, and we aren't responsible for them.</p>

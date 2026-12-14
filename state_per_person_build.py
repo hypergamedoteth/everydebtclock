@@ -116,7 +116,7 @@ def build(R, SITE, with_analytics, stamp):
     ]
     ld = {"@context": "https://schema.org", "@type": "Dataset", "name": "Debt per person by state",
           "description": desc, "url": url, "isAccessibleForFree": True,
-          "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": SITE + "/terms/"},
+          "license": __import__("site_chrome").dataset_license(),
           "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
           "dateModified": debt_as_of, "spatialCoverage": {"@type": "Place", "name": "United States"},
           "isBasedOn": sorted({r["debt_source"] for r in data} | {r["pop_source"] for r in data if r["pop_source"]}),

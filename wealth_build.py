@@ -264,7 +264,8 @@ def fund_page(R, SITE, with_analytics, og, places, f, funds, place_url):
     ld_name = title if cmp else f"{f['name']}: assets, assets per citizen and holdings"
     ld = '<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "Dataset", "name": ld_name, "description": desc, "url": url,
-        "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
+        "isAccessibleForFree": True, "license": __import__("site_chrome").dataset_license(),
+        "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "spatialCoverage": {"@type": "Place", "name": f["country"]}, "temporalCoverage": a["as_of"], "isBasedOn": [s["url"] for s in srcs]}).replace("</", "<\\/") + "</script>"
     # ---- hero
     if cmp and est:
@@ -421,7 +422,8 @@ def hub_page(R, SITE, with_analytics, og, places, funds, d, place_urls):
            "RANKING", "#38d39f", "The opposite of the debt clocks\nsources linked per fund")
     ld = '<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "Dataset", "name": f"{n} sovereign wealth funds ranked: assets and assets per citizen", "description": desc, "url": url,
-        "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
+        "isAccessibleForFree": True, "license": __import__("site_chrome").dataset_license(),
+        "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "isBasedOn": [d["ranking"]["url"]] + [f"{SITE}/{f['url']}" for f in list(funds) + list(comps)]}).replace("</", "<\\/") + "</script>"
     jump = [("table", "Ranking")] + ([("comparison", "Comparison")] if comps else []) + [("method", "How it works"), ("funds", "All funds")]
     pending = {}
