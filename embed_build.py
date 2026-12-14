@@ -213,29 +213,31 @@ def _clock_html(c, now, embed_home):
     sym, rate = c["sym"], c["rate"] or 0
     frozen = c["freeze"] is not None and now > c["freeze"]
     hold = bool(c.get("hold"))
-    shown_rate = 0 if frozen or hold else rate
-    cfg = {"b": c["base"], "r": 0 if hold else rate, "t0": c["t0"], "sym": sym}
-    if c.get("shown_fixed"):
+    fixed = bool(c.get("shown_fixed"))
+    # The big number moves only when a rate is applied from now. A held, fixed,
+    # or coarse stock stays on its published figure, so it gets no per-second rate.
+    value_ticks = bool(rate) and not hold and not fixed and not frozen
+    cfg = {"b": c["base"], "r": rate if value_ticks else 0, "t0": c["t0"], "sym": sym}
+    if not value_ticks:
         cfg["fixed"] = True
-        cfg["r"] = 0
     if c["freeze"] is not None:
         cfg["fz"] = c["freeze"]
     if c["steps"]:
         cfg["steps"] = [[q[0], q[1], q[2]] for q in c["steps"]]
     blob = json.dumps(cfg, separators=(",", ":")).replace("<", "\\u003c")
-    klass = "r dn" if shown_rate < 0 else "r" if shown_rate > 0 else "r z"
-    rate_line = _rate(sym, shown_rate)
-    fixed = bool(c.get("shown_fixed"))
+    klass = "r dn" if value_ticks and rate < 0 else "r" if value_ticks else "r z"
     if fixed:
         rate_line = "Shown fixed"
-    elif hold and rate:
-        rate_line = f"As of {c.get('as_of') or 'published stock'} · projection {_rate(sym, rate)}"
+    elif not value_ticks:
+        rate_line = f"As of {c.get('as_of') or 'the published stock'}"
+    else:
+        rate_line = _rate(sym, rate)
     label, source = c["label"], c["source"]
     page_url = c["page_url"]
     plain_source = f"Source: {source}"
     if fixed:
         plain_source = f"Shown fixed · {plain_source}"
-    elif not hold and rate:
+    elif value_ticks:
         plain_source = f"Projection · {plain_source}"
     source_line = E(plain_source)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -262,15 +264,22 @@ a.get{{color:var(--link);font-size:11px;text-decoration:underline;text-underline
 <div class="s" title="{E(plain_source, quote=True)}">{source_line}</div>
 <div class="cr"><a class="by" href="{E(page_url, quote=True)}" target="_top">{BYLINE}</a><a class="get" href="{E(embed_home, quote=True)}" target="_blank" rel="noopener">{GET}</a></div>
 </div><script type="application/json" id="c">{blob}</script>
-<script>(function(){{var C=JSON.parse(document.getElementById("c").textContent);
-var nf=new Intl.NumberFormat("en-US",{{maximumFractionDigits:0}}),nf2=new Intl.NumberFormat("en-US",{{minimumFractionDigits:2,maximumFractionDigits:2}});
+{tick_script if value_ticks else still_script}</body></html>"""
+
+
+# A stock that does not move has no per-second text anywhere in the file, including the script.
+still_script = """<script>(function(){var v=document.getElementById("v");
+function fit(){if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){s--;v.style.fontSize=s+"px"}}
+fit()})();</script>"""
+tick_script = """<script>(function(){var C=JSON.parse(document.getElementById("c").textContent);
+var nf=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}),nf2=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 var v=document.getElementById("v"),r=document.getElementById("r");
-function val(t){{if(C.fz&&t>C.fz)t=C.fz;var s=C.b+C.r*(t-C.t0),i,q;for(i=0;i<(C.steps||[]).length;i++){{q=C.steps[i];if(q[1]!==q[0])s+=q[2]*Math.min(1,Math.max(0,(t-q[0])/(q[1]-q[0])))}}return s}}
-function fit(){{if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){{s--;v.style.fontSize=s+"px"}}}}
-function paint(){{if(C.fixed){{fit();return}}var t=Date.now()/1000,held=C.fz&&t>C.fz,x=val(t),rate=held?0:C.r;
+function val(t){if(C.fz&&t>C.fz)t=C.fz;var s=C.b+C.r*(t-C.t0),i,q;for(i=0;i<(C.steps||[]).length;i++){q=C.steps[i];if(q[1]!==q[0])s+=q[2]*Math.min(1,Math.max(0,(t-q[0])/(q[1]-q[0])))}return s}
+function fit(){if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){s--;v.style.fontSize=s+"px"}}
+function paint(){var t=Date.now()/1000,held=C.fz&&t>C.fz,x=val(t),rate=held?0:C.r;
 v.textContent=(x<0?"−":"")+C.sym+nf.format(Math.abs(x));r.className="r"+(rate<0?" dn":rate?"":" z");
-r.textContent=rate?(rate<0?"−":"+")+C.sym+nf2.format(Math.abs(rate))+"/sec":C.sym+"0.00/sec";fit()}}
-(function loop(){{paint();requestAnimationFrame(loop)}})()}})();</script></body></html>"""
+r.textContent=rate?(rate<0?"−":"+")+C.sym+nf2.format(Math.abs(rate))+"/sec":C.sym+"0.00/sec";fit()}
+(function loop(){paint();requestAnimationFrame(loop)})()})();</script>"""
 
 def _entry(**kw):
     kw.setdefault("freeze", None)
@@ -685,11 +694,16 @@ def _check(R, site, clocks, now, require_pages, milestones):
             raise RuntimeError(f"{c['embed_path']} is missing the directory link")
         if 'get("theme")==="light"' not in text:
             raise RuntimeError(f"{c['embed_path']} missing the light theme")
-        if c.get("shown_fixed"):
-            if "Shown fixed" not in text or E(c["label"]) not in text:
+        ticks = bool(c.get("rate")) and not c.get("hold") and not c.get("shown_fixed") and not (c.get("freeze") is not None and now > c["freeze"])
+        if not ticks:
+            if "/sec" in text or "projection +" in text:
+                raise RuntimeError(f"{c['embed_path']} does not tick but shows a per-second rate")
+            if c.get("shown_fixed") and ("Shown fixed" not in text or E(c["label"]) not in text):
                 raise RuntimeError(f"{c['embed_path']} held clock is missing the shown-fixed label")
+            if E(c["label"]) not in text:
+                raise RuntimeError(f"{c['embed_path']} missing label")
         else:
-            rate = 0 if c["freeze"] is not None and now > c["freeze"] else (c["rate"] or 0)
+            rate = c["rate"] or 0
             if _rate(c["sym"], rate) not in text or E(c["label"]) not in text:
                 raise RuntimeError(f"{c['embed_path']} missing label or per-second rate")
         host_path = os.path.join(R, c["file"])

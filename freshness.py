@@ -660,8 +660,9 @@ def not_before_publish(path, lastmod):
     return lastmod
 
 
-# Check dates that stamp_html writes as dateModified. Sitemap lastmod uses the same
-# day for every URL except the homepage, whose lastmod stays the Treasury record.
+# Check dates that stamp_html writes as dateModified. Sitemap lastmod uses that
+# same day for every URL, including the homepage. Data as of on the homepage
+# stays the Treasury record date; lastmod does not.
 _EXTRA_LASTMOD = None
 
 
@@ -689,32 +690,25 @@ def _check_map():
 
 
 def content_changed(path):
-    """The day this page was last checked, which is also its dateModified.
-
-    The homepage is not included: its sitemap lastmod stays the Treasury record date.
-    """
+    """The day this page was last checked, which is also its dateModified."""
     path = _normalize_path(path)
-    if path == "/":
-        return None
     return _check_map().get(path)
 
 
 def modified_day(data_date, checked):
-    """dateModified, and the sitemap lastmod of every URL except the homepage."""
+    """The dateModified written on a page, and the sitemap lastmod of that URL."""
     if checked and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(checked)):
         return checked
     return data_date
 
 
 def sitemap_lastmod(path, data_date):
-    """Sitemap lastmod. The homepage stays the data date.
+    """Sitemap lastmod: the page's dateModified, and not a day before first publish.
 
-    Every other URL uses the page's dateModified (the check day, or the data
-    date when there is no check), and not a day before the page was first published.
+    The homepage uses the same day as its JSON-LD dateModified, the day the
+    page was checked, not the Treasury record date printed as Data as of.
     """
     path = _normalize_path(path)
-    if path == "/":
-        return data_date
     return not_before_publish(path, modified_day(data_date, content_changed(path)))
 
 
@@ -745,8 +739,9 @@ def check(R, site, dates, urls, off_d, checked=None):
     if home != off_d:
         raise SystemExit(f"homepage lastmod {home} is not the Treasury record date {off_d}")
     sm = open(os.path.join(R, "sitemap.xml"), encoding="utf-8").read()
-    if f"<loc>{site}/</loc><lastmod>{off_d}</lastmod>" not in sm:
-        raise SystemExit("sitemap homepage lastmod is not the Treasury record date")
+    home_last = sitemap_lastmod("/", off_d)
+    if f"<loc>{site}/</loc><lastmod>{home_last}</lastmod>" not in sm:
+        raise SystemExit(f"sitemap homepage lastmod is not {home_last}")
     # One state and one country must not share the homepage's date unless that is really their as-of.
     tx = dates.get("/states/texas/")
     if tx == off_d:
@@ -781,9 +776,7 @@ def check(R, site, dates, urls, off_d, checked=None):
     for loc, last in re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", sm):
         path = loc[len(site):] if loc.startswith(site) else loc
         path = _normalize_path(path)
-        if path == "/":
-            continue
-        rel = path.lstrip("/") if path.endswith(".html") else path.strip("/") + "/index.html"
+        rel = "index.html" if path == "/" else (path.lstrip("/") if path.endswith(".html") else path.strip("/") + "/index.html")
         fp = os.path.join(R, rel)
         if not os.path.exists(fp):
             continue
