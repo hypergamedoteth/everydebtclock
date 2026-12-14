@@ -196,7 +196,7 @@
       if (!p) return; cur = p; how = why;
       $('pck').textContent = why === 'default' ? 'Featured ' + kindWord(p) : 'Your ' + kindWord(p);
       $('pcn').textContent = p.name; $('pclab').textContent = p.label; $('pcd').textContent = p.demonym; $('pcg').textContent = p.name;
-      const coarse = p.frequency !== 'daily' && p.frequency !== 'weekly';
+      const coarse = p.kind !== 'country' && p.frequency !== 'daily' && p.frequency !== 'weekly';
       $('pcb').textContent = (!p.rate || coarse) ? 'as of ' + fmtDate(p.base_date) : 'projection from ' + fmtDate(p.base_date);
       $('pcl').href = p.url; sel.value = p.slug;
     }
@@ -206,7 +206,7 @@
     sel.onchange = () => { const p = by(sel.value); if (!p) return; try { localStorage.setItem(KEY, p.slug); } catch (e) {} show(p, 'saved'); };
     const pv = $('pcv'), pp = $('pcp');
     const cu = (v, d) => { const s = usd(v, d), c = cur.sym || '$'; return c === '$' ? s : s.replace('$', c); };
-    live.push(t => { if (!cur) return; const coarse = cur.frequency !== 'daily' && cur.frequency !== 'weekly'; const x = (!cur.rate || coarse) ? cur.base : cur.base + cur.rate * (t - cur.t0); pv.textContent = cu(x); pp.textContent = cu(x / cur.population, 2); });
+    live.push(t => { if (!cur) return; const coarse = cur.kind !== 'country' && cur.frequency !== 'daily' && cur.frequency !== 'weekly'; const x = (!cur.rate || coarse) ? cur.base : cur.base + cur.rate * (t - cur.t0); pv.textContent = cu(x); pp.textContent = cu(x / cur.population, 2); });
   }
 
   // secondary hero: debt-limit headroom (below the national debt)

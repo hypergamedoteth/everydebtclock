@@ -97,6 +97,77 @@ def coarse_series(freq):
     """Annual, quarterly, and monthly stocks are not a daily or weekly ledger."""
     return (freq or "annual") not in ("daily", "weekly")
 
+TIER_LABEL = {"official": "Official", "harmonized": "Harmonized", "imf": "IMF estimate"}
+
+def source_tier(p):
+    """National release, or a harmonized official dataset (Eurostat or an explicit tier)."""
+    if p.get("source_tier") in ("official", "harmonized"):
+        return p["source_tier"]
+    if "Eurostat" in (p.get("publisher") or ""):
+        return "harmonized"
+    return "official"
+
+def _src_short(pub, limit=72):
+    s = (pub or "").split(" (")[0].strip()
+    if len(s) > limit:
+        s = s[:limit - 1].rsplit(" ", 1)[0]
+    return s
+
+def headline_live(kind, rate, coarse):
+    """Whether the big number uses base + rate × elapsed.
+
+    A country ticks whenever a rate exists. Stale and held series have no rate, so they stay
+    on the published figure. A state ticks only for a daily or weekly series.
+    """
+    if not rate:
+        return False
+    if kind == "state":
+        return not coarse
+    return True
+
+def country_clock_counts(R, places):
+    """Official country pages, plus IMF-panel economies that do not already have one. The US is the homepage."""
+    official = [p for p in places if p.get("kind") == "country"]
+    path = os.path.join(R, "data", "world_weo_debt.json")
+    if not os.path.exists(path):
+        return len(official), 0
+    import world_build
+    D = json.load(open(path))
+    live = set()
+    for p in official:
+        iso = p.get("iso3") or world_build.ISO3.get(p.get("country") or "")
+        if iso:
+            live.add(iso)
+    rest = sum(1 for e in (D.get("economies") or []) if e.get("iso3") not in live and e.get("iso3") != "USA")
+    return len(official), rest
+
+def hub_tile(href, name, label, sym, base, rate, t0, pop, demonym, now, stock_label, source="", tier="", stale=False, freeze=False):
+    """One hub card. freeze keeps a nonzero rate on the published stock (state cards). A zero rate never ticks."""
+    _cur({"currency": {"symbol": sym}})
+    live = bool(rate) and not freeze
+    shown_rate = rate if live else 0
+    v = base + shown_rate * (now - t0) if live else base
+    coarse_attr = ' data-coarse="1"' if freeze else ""
+    rate_cls = " up" if live and rate > 0 else " dn" if live and rate < 0 else ""
+    if stale:
+        badge, badge_cls, rate_txt = "STALE", "ann", "shown fixed"
+    elif live:
+        badge, badge_cls, rate_txt = "PROJECTION", "proj", _rate_txt(rate)
+    else:
+        badge, badge_cls, rate_txt = "AS OF", "fix", stock_label
+    tier_html = f'<span class="badge tier">{E(TIER_LABEL[tier])}</span>' if tier in TIER_LABEL else ""
+    pp_html = ""
+    if pop:
+        pp_html = (f'<div class="pp"><div><span class="l">Per {E(demonym)}</span><span class="num hpp">{_usd2(v / pop)}</span></div>'
+                   f'<div><span class="l">{E(stock_label)}</span><span class="num">{_short(base)}</span></div></div>')
+    off = f'<div class="off">{E(stock_label)} · {_usd0(base)} · {E(source)}</div>' if source else ""
+    return (f'<a class="tile hubt" href="{E(href)}" style="--acc:var(--red);display:block;color:inherit" data-name="{E(name)}" '
+            f'data-b="{base}" data-r="{shown_rate}" data-t="{t0}" data-pop="{pop or 0}" data-sym="{E(sym)}"{coarse_attr}>'
+            f'<div class="lab"><span>{E(name)}</span><span>{E(label)}</span></div>'
+            f'<div class="val num">{_usd0(v)}</div>{pp_html}{off}'
+            f'<div class="meta"><span class="rate{rate_cls}">{E(rate_txt)}</span>'
+            f'<span class="badge {badge_cls}">{E(badge)}</span>{tier_html}</div></a>')
+
 def _rate_txt(r):
     if not r: return "fixed"
     sg = "+" if r > 0 else "−"
@@ -314,7 +385,8 @@ def index(places, now):
                     "demonym": p.get("demonym", "resident"), "label": p.get("headline", "state + local debt" if p["kind"] == "state" else "government debt"),
                     "currency": (p.get("currency") or {}).get("code", "USD"), "sym": (p.get("currency") or {}).get("symbol", "$"), "frequency": p.get("frequency", "annual"),
                     "base": c["total"], "base_date": c["as_of"], "t0": c["t0"], "rate": c["rate"] or 0,
-                    "population": p["population"]["value"], "publisher": p.get("publisher"), "url": f'{sec[p["kind"]]}/{p["slug"]}/'})
+                    "population": p["population"]["value"], "publisher": p.get("publisher"), "url": f'{sec[p["kind"]]}/{p["slug"]}/',
+                    "tier": source_tier(p) if p["kind"] == "country" else "", "stale": bool(c["stale"])})
     default = DEFAULT_PLACE if any(x["slug"] == DEFAULT_PLACE for x in out) else (out[0]["slug"] if out else None)
     return {"_doc": "Live place clocks on everydebtclock.com. value(t) = base + rate * (t - t0), t in Unix seconds; rate 0 = official figure, not projected. url is relative to https://everydebtclock.com/.",
             "generated": dt.datetime.fromtimestamp(now, CT).isoformat(timespec="seconds"), "default": default, "hub": "states/", "hub_label": "All " + hub_label(places), "places": out}
@@ -372,7 +444,8 @@ def meta_head(SITE, url, title, desc, img, depth, extra_css="", ld="", css_link=
 {ld}</head><body>"""
 
 # small additions on top of style.css (kept here so the US homepage is untouched)
-PL_CSS = """.ppbig{margin:8px 0 2px}.ppbig .l{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+PL_CSS = """.hero .stockline{margin:8px 0 2px;font-size:14px;color:var(--mut);line-height:1.45}.hero .stockline .l{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.hero .stockline b{color:#fff;font-weight:750;font-size:clamp(18px,4vw,26px)}
+.ppbig{margin:8px 0 2px}.ppbig .l{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .ppbig .num{display:block;font-weight:750;font-size:clamp(26px,7vw,40px);line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
 .ppbig .note{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .funds{margin:8px 0 22px}.fundclock{border:1px solid var(--line);border-radius:14px;background:#121925;padding:12px 14px;margin:0 0 10px}
@@ -425,8 +498,9 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     # "<name> debt clock"; states match "<state> debt", "<state> state debt" and "<state> debt clock".
     is_state = p["kind"] == "state"
     coarse = coarse_series(p.get("frequency", "annual"))
-    # A daily or weekly series may tick. Anything coarser keeps the official stock as the headline.
+    # States keep a coarse official stock as the headline. A country with a rate shows the projection there.
     ticks = bool(rate) and not coarse
+    live_head = headline_live(p["kind"], rate, coarse)
     lv = "" if coarse else ("Live " if ticks else "")
     title = (f"{name} State & Local Debt Clock: {lv}Debt, Official Census Data" if is_state else f"{name} National Debt Clock: {lv}Debt, Official Data")
     if p.get("seo_title"): title = p["seo_title"].format(lv=lv)  # optional per-place override (District of Columbia: no state level)
@@ -458,11 +532,11 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
         desc = f"{lead}: {_b(c['total'])} as of {as_of}."
     img = f"og/places/{p['slug']}.png"
     if og:
-        og_total = proj if ticks else c["total"]
-        og(f"{R}/{img}", f"{name} {T['head']} · {'projection' if ticks else 'as of ' + as_of}", _usd0(og_total),
-           [(f"Per {dem} ({T['pop_tag']} pop.)", _usd2((proj if ticks else c['total']) / pop["value"])), (f"Official, {as_of}", _usd0(c["total"]))],
-           (f"{_sg(rate)}{_short(abs(rate) * 86400)}/day" if ticks else "AS OF"), "#ff4d5e",
-           f"{pub}, {_when(p, c['as_of'])} official\nprojected at {T['pace']} · {T['freq']} data" if ticks else f"{pub}, as of {as_of}")
+        og_total = proj if live_head else c["total"]
+        og(f"{R}/{img}", f"{name} {T['head']} · {'projection' if live_head else 'as of ' + as_of}", _usd0(og_total),
+           [(f"Per {dem} ({T['pop_tag']} pop.)", _usd2((proj if live_head else c['total']) / pop["value"])), (f"Official, {as_of}", _usd0(c["total"]))],
+           (f"{_sg(rate)}{_short(abs(rate) * 86400)}/day" if live_head else "AS OF"), "#ff4d5e",
+           f"{pub}, {_when(p, c['as_of'])} official\nprojected at {T['pace']} · {T['freq']} data" if live_head else f"{pub}, as of {as_of}")
     _based = sorted({x["source_url"] for x in cs} | {pop["source_url"]})
     ld = '<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "Dataset", "name": f"{name} {T['head_long']}", "description": desc, "url": url,
@@ -519,7 +593,14 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
                     _sd = lambda v: ("+" if v >= 0 else "−") + _short(abs(v) * 86400)   # signed amount per day
                     recent = (f"Recent pace differs: over the latest {_g} days ({_fd(_p)} → {as_of}) the official figure changed {'+' if _r >= 0 else '−'}{_short(abs(_r) * _g * 86400)} "
                               f"({_sd(_r)}/day), while the clock runs at {_sd(rate)}/day, the trend over the latest {T['period']}, so the ticking number {'is moving against the latest change' if _r * rate < 0 else 'may run ahead of the latest change'}.")
-    if rate and coarse:
+    if rate and not is_state:
+        proj_txt = (f"The large figure is a projection from the official {as_of} stock at {T['pace']} "
+                    f"(about {_short(abs(rate) * 86400)} a day{'' if up_ else ' less'}), "
+                    f"the official change from {_fd(cs[0]['prior_as_of'])} to {as_of}. "
+                    f"It is not a new official total. {E(rep)} reports {E(rep_its)} debt {T['once']}, not daily. "
+                    f"The official figure is {_usd0(c['total'])} as of {as_of}. Source: {E(pub)}."
+                    + (" " + E(recent) if recent else ""))
+    elif rate and coarse:
         proj_txt = (f"The large figure is the official {as_of} stock and does not tick. "
                     f"The projection beside it continues {T['pace']} (about {_short(abs(rate) * 86400)} a day{'' if up_ else ' less'}), "
                     f"the official change from {_fd(cs[0]['prior_as_of'])} to {as_of}. "
@@ -538,8 +619,12 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
              f'<a href="../../{sec_dir}/">All {"US state" if is_state else "country"} debt clocks</a>' + ('<span>·</span><a href="../../world/">World debt clock</a>' if WORLD else "") + '</div>')
 
     # ---- hero (same block and labels as the US hero)
-    hero_d = dlg(f'{name} {T["head"]}', T["sum_note"], pub, cs[0]['source_url'], cs[0].get("source_locator", "") if len(cs) == 1 else "", base=c['total'], r=rate if ticks else None, official=f"{_usd0(c['total'])} as of {as_of}")
-    if coarse:
+    hero_d = dlg(f'{name} {T["head"]}', T["sum_note"], pub, cs[0]['source_url'], cs[0].get("source_locator", "") if len(cs) == 1 else "", base=c['total'], r=rate if live_head else None, official=f"{_usd0(c['total'])} as of {as_of}")
+    country_head = live_head and not is_state
+    if country_head:
+        kicker = "Projection"
+        live_attr = f' data-live="{E(kicker)}"'
+    elif coarse:
         kicker = f"As of {as_of}"
         live_attr = ""
     elif rate:
@@ -551,16 +636,28 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
     else:
         kicker = f"As of {as_of}"
         live_attr = ""
-    coarse_attr = ' data-coarse="1"' if coarse else ""
-    pp_live = bool(rate) and not coarse
+    coarse_attr = "" if country_head else (' data-coarse="1"' if coarse else "")
+    pp_live = live_head
     pp_now = (proj if pp_live else c["total"]) / pop["value"]
     pp_attr = f' data-pp="{pop["value"]}"' if pp_live else ""
-    pp_basis = "Live total" if pp_live else "Official total"
+    pp_basis = "Projection" if country_head else ("Live total" if pp_live else "Official total")
+    pp_note = (f'Projection ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}). '
+               f'The official stock ÷ the same population is {_usd2(pp_off)}.' if country_head else
+               f'{pp_basis} ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}).')
     hero = (f'<div class="hero lead" id="t-total" data-b="{c["total"]}" data-r="{rate or 0}" data-t="{t0}"{coarse_attr} data-d=\'{_json_attr(hero_d)}\'>'
-            f'<div class="k"{live_attr}>{E(kicker)}</div><div class="big num" id="hv">{_usd0(c["total"] if coarse or not rate else proj)}</div>'
-            f'<div class="ppbig"><span class="l">Per {E(dem)}</span><span class="num" id="pp-person"{pp_attr}>{_usd2(pp_now)}</span>'
-            f'<span class="note">{pp_basis} ÷ {pop["value"]:,} {E(T["noun"])} ({E(T["pop_tag"])}, {_fd(pop["as_of"])}).</span></div>')
-    if coarse and rate:
+            f'<div class="k"{live_attr}>{E(kicker)}</div><div class="big num" id="hv">{_usd0(proj if live_head else c["total"])}</div>')
+    if country_head:
+        hero += (f'<div class="stockline"><span class="l">Official figure</span> <b class="num">{_usd0(c["total"])}</b> '
+                 f'<span class="note">as of {E(as_of)}. Source: {E(pub)}. '
+                 f'The headline is a projection from that stock ({_rate_txt(rate)}), not a new official total.</span></div>')
+    hero += (f'<div class="ppbig"><span class="l">Per {E(dem)}</span><span class="num" id="pp-person"{pp_attr}>{_usd2(pp_now)}</span>'
+             f'<span class="note">{pp_note}</span></div>')
+    if country_head:
+        hero += (f'<div class="sub"><span>{_rate_txt(rate)}</span> <span class="note">projection from the official change over the latest {T["period"]} '
+                 f'({_fd(cs[0]["prior_as_of"])} → {as_of}, {days} days); {E(rep)} reports {T["once"]}</span>'
+                 + (f' <span class="note">{E(recent)}</span>' if recent else "")
+                 + f' <span>Since you opened this page: <span class="num" id="hs">{CUR}0</span> {"more" if up_ else "less"} debt</span></div>')
+    elif coarse and rate:
         hero += (f'<div class="sub"><span class="badge proj">PROJECTION</span> <span class="num" id="hp">{_usd0(proj)}</span> '
                  f'<span class="note">This smaller figure is a straight line from the {E(as_of)} stock ({_rate_txt(rate)}). '
                  f'The large figure above is the official stock and does not tick. {E(rep)} reports {T["once"]}, so the projection is not an official total.</span></div>')
@@ -577,7 +674,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
              + "".join(f'<div><span class="l">{E(l)}</span><span class="num">{E(v)}</span></div>' for l, v in trio_x[:2]) + "</div>"
              + (f'<div class="sec2"><span class="l">{E(sec2["label"])} · official {E(_fd(sec2["as_of"]))}</span> <b class="num">{_usd0(sec2["value"])}</b> '
                 f'<span class="note">{E(sec2["publisher"])}. {E(prose_for_clock(sec2["scope"], bool(rate)))}</span></div>' if sec2 else "")
-             + f'<div class="meta" style="margin-top:10px">{proj_badge if ticks else fix_badge(c["as_of"])}{ann_badge}'
+             + f'<div class="meta" style="margin-top:10px">{proj_badge if live_head else fix_badge(c["as_of"])}{ann_badge}'
              + ('<span class="badge ann">STALE</span>' if c.get("stale") else "")
              + f'<span class="badge">source: {E(pub)}</span></div>'
              + sampling_note(p)
@@ -640,7 +737,7 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
                                pp=[(f"Per {T['period']} (official)", _sg(yr_change) + _short(abs(yr_change)), None), (f"Per {dem} per {T['period']}", _sg(yr_change) + _usd2(abs(yr_change) / pop["value"]), None)],
                                dlg=dlg("Projected " + ("growth" if up_ else "decline") + " per day", f"Latest official {T['period']}'s change ÷ {days} days. This is the rate the clock ticks at; it is not an official daily figure.", pub, cs[0]["source_url"])))
     debt_sec = (f'<section id="debt"><div class="sh"><span class="bar" style="background:var(--red)"></span><h2>{E(p.get('debt_heading', name + ' government debt'))}</h2>'
-                f'<span class="h2n">{E(pub)} · as of {as_of} · {("projection labelled" if coarse else "projected at " + T["pace"].replace("'", "&#39;") + " between " + T["report"]) if rate else "fixed until the next report"}</span></div>'
+                f'<span class="h2n">{E(pub)} · as of {as_of} · {("headline is a projection from the official stock" if country_head else "projection labelled" if coarse else "projected at " + T["pace"].replace("'", "&#39;") + " between " + T["report"]) if rate else "fixed until the next report"}</span></div>'
                 f'<div class="grid">{"".join(tiles)}</div></section>')
 
     # ---- one section per component: its breakdown and facts as fixed tiles (dense grid, like the US detail grids)
@@ -691,7 +788,13 @@ def place_page(R, SITE, with_analytics, og, stamp, now, p, sec_dir, places):
 
     # ---- How it works (mirrors the US method panel)
     if rate:
-        lead = ("<p><b>The large figure is the official stock and does not tick.</b> The projection beside it is a straight line. The projection method is unchanged.</p>" if coarse else "")
+        if country_head:
+            lead = ("<p><b>The large figure is a projection from the official stock.</b> It is not an official daily total. "
+                    "The published figure, its date, and its source are under the clock.</p>")
+        elif coarse:
+            lead = "<p><b>The large figure is the official stock and does not tick.</b> The projection beside it is a straight line. The projection method is unchanged.</p>"
+        else:
+            lead = ""
         meth = (lead + f'<p><b>The live number</b> = latest official total + ({T["rate_phrase"]} × seconds since that total). '
                 f'{E(rep)} publishes {E(rep_its)} debt {T["once"]}, not daily, so this is a projection between {T["report"]}, not an official figure.</p>'
                 f'<p><code>projected = {c["total"]:,.0f} + {rate:,.4f} × (seconds since {as_of} 11:59:59 PM CT)</code></p>'
@@ -796,6 +899,11 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
         items = [x for x in ix if x["kind"] == k]
         tiles = ""
         for x in items:
+            if x["kind"] == "country":
+                stock_label = ("STALE · as of " if x.get("stale") else "Official as of ") + _fd(x["base_date"])
+                tiles += hub_tile(f'{up}{x["url"]}', x["name"], x["label"], x["sym"], x["base"], x["rate"], x["t0"], x["population"],
+                                  x["demonym"], now, stock_label, _src_short(x.get("publisher") or ""), x.get("tier") or "", stale=bool(x.get("stale")))
+                continue
             _cur({"currency": {"symbol": x["sym"]}})
             coarse = coarse_series(x.get("frequency"))
             v = x["base"] if coarse or not x["rate"] else x["base"] + x["rate"] * (now - x["t0"])
@@ -808,8 +916,13 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
                       f'<span class="badge {"proj" if x["rate"] and not coarse else "fix"}">{"PROJECTION" if x["rate"] and not coarse else "AS OF " + _fd(x["base_date"])}</span></div></a>')
         _cur({})
         if not items: continue
-        secs += (f'<section id="{d}"><div class="sh"><span class="bar" style="background:var(--red)"></span><h2>{E(lab_)}</h2>'
-                 f'<span class="h2n">{len(items)}</span></div><div class="grid hub">{tiles}</div></section>')
+        heading, blurb = lab_, ""
+        if kind == "country" and k == "country":
+            heading = "Official sources"
+            blurb = ('<p class="dnote">National releases and Eurostat. The large number is a projection from the published stock. '
+                     'The stock, its date, and its source are on the card. A STALE card stays on that stock.</p>')
+        secs += (f'<section id="{d}"><div class="sh"><span class="bar" style="background:var(--red)"></span><h2>{E(heading)}</h2>'
+                 f'<span class="h2n">{len(items)}</span></div>{blurb}<div class="grid hub">{tiles}</div></section>')
     state_ld = ""
     state_faq = ""
     per_person = ""
@@ -818,11 +931,13 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
         blurb, state_faq, state_ld = state_facts.index_parts(R)
         per_person = blurb
     ns, nc = sum(1 for x in ix if x["kind"] == "state"), sum(1 for x in ix if x["kind"] == "country")
+    n_off, n_rest = country_clock_counts(R, places)
+    n_all = n_off + n_rest
     if kind == "state":
-        title, h1, desc = "US State Debt Clocks: Debt of Every State, Official Data", "US State Debt Clocks", f"State and local debt of {ns - 1} US states and DC, from official Census figures, with sources. Each state ticks forward only where its trend is reliable; otherwise the official figure is shown as published. Also {nc} country national debt clocks."
+        title, h1, desc = "US State Debt Clocks: Debt of Every State, Official Data", "US State Debt Clocks", f"State and local debt of {ns - 1} US states and DC, from official Census figures, with sources. Each state ticks forward only where its trend is reliable; otherwise the official figure is shown as published. Also {n_all} country debt clocks."
     else:
         if WEO:
-            title, h1, desc = "Country Debt Clocks: National Debt by Country", "Country Debt Clocks: National Debt by Country", f"National debt of {nc} countries from official sources, plus IMF World Economic Outlook estimates for economies without an official clock here. Also {ns} US state debt clocks."
+            title, h1, desc = "Country Debt Clocks: National Debt by Country", "Country Debt Clocks: National Debt by Country", f"Debt clocks for {n_all} countries. {n_off} use an official or Eurostat figure. {n_rest} use a harmonized quarterly stock or an IMF estimate. A ticking headline is a projection, with the published figure and its source underneath. Also {ns} US state debt clocks."
         else:
             title, h1, desc = "Country Debt Clocks: National Debt by Country, Official Data", "Country Debt Clocks: National Debt by Country", f"National debt of {nc} countries: a live debt clock for each, projected from official government and central-bank figures, with sources and as-of dates. Also {ns} US state debt clocks."
     header = (f'<header class="top"><div class="topin"><a class="brand" href="../">EVERY <b>DEBT</b> CLOCK</a>{nav_html(places, 1, kind, "plnav")}'
@@ -830,10 +945,13 @@ def index_page(R, SITE, with_analytics, PAGE_CSS, ANS_CSS, kind, sec_dir, lab, d
     sort = ('<div class="hubsort"><label>Sort <select id="hsort"><option value="name">A–Z</option><option value="total">Total debt</option>'
             '<option value="pp">Debt per resident</option></select></label></div>')
     script = """<script>(function(){const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const usd=(v,d,c)=>(v<0?'−':'')+(c||'$')+(d?nf2:nf0).format(Math.abs(v)),T=[...document.querySelectorAll('.hubt')].map(e=>({e,v:e.querySelector('.val'),p:e.querySelector('.hpp'),b:+e.dataset.b,r:+e.dataset.r,t:+e.dataset.t,pop:+e.dataset.pop,c:e.dataset.sym}));
-const val=k=>k.b+k.r*(Date.now()/1000-k.t);document.getElementById('hsort').onchange=ev=>{const m=ev.target.value;document.querySelectorAll('.grid.hub').forEach(g=>{const ts=T.filter(k=>k.e.parentNode===g);
-ts.sort((a,b)=>m==='name'?a.e.dataset.name.localeCompare(b.e.dataset.name):m==='total'?val(b)-val(a):val(b)/b.pop-val(a)/a.pop);ts.forEach(k=>g.appendChild(k.e))})};
-(function f(){T.forEach(k=>{if(!k.r||k.e.dataset.coarse)return;const v=val(k);k.v.textContent=usd(v,0,k.c);k.p.textContent=usd(v/k.pop,2,k.c)});requestAnimationFrame(f)})()})()</script>"""
+const usd=(v,d,c)=>(v<0?'−':'')+(c||'$')+(d?nf2:nf0).format(Math.abs(v)),T=[...document.querySelectorAll('.hubt')].map(e=>({e,v:e.querySelector('.val'),p:e.querySelector('.hpp'),b:+e.dataset.b,r:+e.dataset.r,t:+e.dataset.t,pop:+e.dataset.pop,c:e.dataset.sym,on:true}));
+const val=k=>k.b+k.r*(Date.now()/1000-k.t);
+document.getElementById('hsort').onchange=function(ev){const m=ev.target.value;document.querySelectorAll('.grid.hub').forEach(function(g){const ts=T.filter(function(k){return k.e.parentNode===g});
+ts.sort(function(a,b){if(m==='name')return a.e.dataset.name.localeCompare(b.e.dataset.name);if(m==='total')return val(b)-val(a);const ap=a.pop?val(a)/a.pop:0,bp=b.pop?val(b)/b.pop:0;return bp-ap});
+ts.forEach(function(k){g.appendChild(k.e)})})};
+if(window.IntersectionObserver){const io=new IntersectionObserver(function(es){es.forEach(function(x){const k=T.find(function(t){return t.e===x.target});if(k)k.on=x.isIntersecting})},{rootMargin:'300px'});T.forEach(function(k){io.observe(k.e)})}
+;(function f(){const t=Date.now()/1000;T.forEach(function(k){if(!k.r||k.e.dataset.coarse||!k.on)return;const v=k.b+k.r*(t-k.t);if(k.v)k.v.textContent=usd(v,0,k.c);if(k.p&&k.pop)k.p.textContent=usd(v/k.pop,2,k.c)});requestAnimationFrame(f)})()})()</script>"""
     WL1 = '<li><a href="../world/">World debt clock</a> (general government gross debt)</li>' if WORLD else ""
     if kind == "country" and WORLD and WEO:
         WTXT = (' What this list counts: the first section is each country\'s own published figure, in its own currency. '
@@ -851,8 +969,14 @@ ts.sort((a,b)=>m==='name'?a.e.dataset.name.localeCompare(b.e.dataset.name):m==='
         if len(dates) == 1:
             sum_html = f'<p class="quote asof">{E(quotable.states_sum(sum(calc(p)["total"] for p in live), dates.pop()))}</p>'
     h1_html = f'<h1>{E(h1)}</h1>'
-    intro_html = (f'<section class="intro">{h1_html}{sum_html}<div class="crumb"><a href="../">← US national debt clock</a></div><p>Every place with a debt clock, built from figures its own government publishes. A clock ticks only where the official trend is reliable; otherwise the official figure is shown as published. Each clock shows who publishes the numbers and how often, '
-            f'with every number linked to its source. Most of these governments report their debt once a year or once a month, so the ticking numbers are labelled projections from the latest official figures. Each tile says what it counts: state clocks count state and local government debt (cities, counties, school and special districts included), and countries are shown in their own currency.{WTXT}</p>{per_person}</section>')
+    if kind == "country" and WEO:
+        lead_p = (f'Debt clocks for {n_all} countries. The headline on each country card is a projection from a published figure, and it is labelled as a projection. '
+                  f'The published figure, its date, and its source are on the card. A series that is too old, or whose trend is held, stays on the published figure and does not tick. '
+                  f'State cards show the Census figure and tick only where that trend is reliable. Countries are shown in their own currency.{WTXT}')
+    else:
+        lead_p = (f'Every place with a debt clock, built from figures its own government publishes. A clock ticks only where the official trend is reliable; otherwise the official figure is shown as published. Each clock shows who publishes the numbers and how often, '
+                  f'with every number linked to its source. Most of these governments report their debt once a year or once a month, so the ticking numbers are labelled projections from the latest official figures. Each tile says what it counts: state clocks count state and local government debt (cities, counties, school and special districts included), and countries are shown in their own currency.{WTXT}')
+    intro_html = (f'<section class="intro">{h1_html}{sum_html}<div class="crumb"><a href="../">← US national debt clock</a></div><p>{lead_p}</p>{per_person}</section>')
     rest = (f'<main id="app">{sort}{secs}' + ('<!--WEOCOUNTRIES-->' if WEO and kind == "country" else '') + '</main>'
             + explore_html +
             f'<section class="answers"><ul><li><a href="../">US national debt clock</a></li>{WL1}<li><a href="../api/places.json">All places as JSON</a></li></ul></section>{state_faq}{_site_footer("../")}{script}</body></html>')
@@ -860,7 +984,7 @@ ts.sort((a,b)=>m==='name'?a.e.dataset.name.localeCompare(b.e.dataset.name):m==='
         body = intro_html + header + ex.search_box("../") + rest
     else:
         body = header + ex.search_box("../") + intro_html + rest
-    hub_css = PL_CSS + ".hubsort{display:flex;justify-content:flex-end;margin:4px 2px -14px;font-size:12px;color:var(--mut)}.hubsort select{margin-left:6px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}.tile.hubt .lab span:last-child{font-size:11px;color:var(--dim)}"
+    hub_css = PL_CSS + ".hubsort{display:flex;justify-content:flex-end;margin:4px 2px -14px;font-size:12px;color:var(--mut)}.hubsort select{margin-left:6px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}.tile.hubt .lab span:last-child{font-size:11px;color:var(--dim)}.tile.hubt .off{font-size:11px;color:var(--dim);line-height:1.35;margin-top:6px}.tile.hubt .badge.tier{color:var(--mut)}"
     head = meta_head(SITE, url, title, desc, "og/home.png", 1, hub_css, state_ld)
     if kind == "state":
         head = head.replace("<body>", '<body class="srclead">', 1)

@@ -406,8 +406,11 @@ HOME_FAQ_HTML = faq_section(HOME_FAQS, [
     ("Treasury, Average Interest Rates on U.S. Treasury Securities", (T.get("rate_all") or {}).get("source") or "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/average-interest-rates-on-u-s-treasury-securities"),
     ("Treasury, Interest Expense on the Public Debt Outstanding", (T.get("interest_gross") or {}).get("source") or "https://fiscaldata.treasury.gov/datasets/interest-expense-debt-outstanding/interest-expense"),
 ])
+import weo_build
+_weo_home = weo_build.home_links(R, PLACES_LIVE) if PLACES_LIVE else ""
 links = (f"""<!--LINKS-->""" + HOME_FAQ_HTML + HOME_EXPLORE + ("" if not PLACES_LIVE else '<div class="sh"><h2>Debt by place</h2></div><ul>' + "".join(
          f'<li><a href="{d}/{p["slug"]}/">{html.escape(p["name"])} debt clock</a> ({html.escape(p.get("link_label", "state + local"))})</li>' for k, d, _, _ in places_build.SECTIONS for p in PLACES_LIVE if p["kind"] == k)
+         + _weo_home
          + "".join(f'<li><a href="{d}/">All {lab.lower()}</a></li>' for k, d, lab, _ in places_build.SECTIONS if any(p["kind"] == k for p in PLACES_LIVE)) + ('<li><a href="world/">World debt clock</a> (general government gross debt of every IMF economy)</li>' if WORLD else "") + "</ul>") + f"""<div class="sh"><h2>Quick answers</h2></div><ul>{''.join(f'<li><a href="{a}/">{html.escape(t_)}</a></li>' for a, t_ in ANSWERS)}</ul>
 <div class="sh"><h2>Popular counters</h2></div><ul>{''.join(f'<li><a href="t/{k}.html">{html.escape(label(k, ALL[k]))}</a></li>' for k in KEY_TICKERS if k in ALL)}</ul><!--/LINKS-->""")
 if "<!--INTRO-->" in idx: idx = re.sub(r"<!--INTRO-->.*?<!--/INTRO-->", lambda m: intro, idx, flags=re.S)
@@ -1015,7 +1018,7 @@ if OFF_V:
 <table><tr><th>Site</th><th>Figure shown</th><th>Versus Treasury's {fdate(SNAP["treasury_date"])} record</th><th>Note</th></tr>{snap_rows}</table>
 <p>We are an independent site and are not affiliated with any of the sites listed or with the U.S. government.</p>
 <h2>What this page does not claim</h2>
-<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages and on world country rows, the headline is the official stock as of its date. A ticking number on an annual, quarterly, monthly, or IMF series is labelled a projection.</li>
+<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series that is too old, or whose trend is held, stays on the published figure. World country rows show the published stock and do not tick. A ticking number is labelled a projection.</li>
 <li>Per-person figures divide by a population count that Census publishes once a year, so they use a different date than the debt figure.</li>
 <li>Nothing here is financial advice.</li></ul>
 {src_links([SRC_DTP, SRC_DSL, SRC_POP, SRC_HH, SRC_IRS, ("Census, State and Local Government Finances", "https://www.census.gov/data/datasets/2024/econ/local/public-use-datasets.html")])}"""
@@ -1269,7 +1272,7 @@ def _clock_inventory(R):
         t0 = re.search(r'data-t="([0-9.eE+-]+)"', text)
         pop = re.search(r"÷ ([0-9,]+) people", text)
         title = re.search(r"<h1>([^<]+)</h1>", text)
-        asof = re.search(r'class="k">As of ([^<]+)</div>', text)
+        asof = re.search(r'data-asof="([^"]+)"', text) or re.search(r'class="k">As of ([^<]+)</div>', text)
         if not (b and rate and t0 and pop and title):
             raise SystemExit(f"places.json: {name} is a country clock and its hero could not be read")
         harmonized = "HARMONIZED" in text[:4000]
