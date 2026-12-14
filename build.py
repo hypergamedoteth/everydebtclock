@@ -362,8 +362,8 @@ if _chart:
                     f'Term dates are the constitutional dates already stored with this site.</p></section>')
 _home_more = _interest_html + _limit_html + _growth_html
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
-<div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
-<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks, and per person ticks with it.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
+<div class="ppbig"><span class="l" title="Treasury's {fdate(OFF_D)} close divided by the Census Vintage 2025 population. The population is not projected, and this per-person figure stays on that record.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Treasury {fdate(OFF_D)} close ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
+<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks. Per person stays the Treasury record.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
 <div class="meta" style="margin-top:10px"><span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span><span class="badge">source: Treasury Debt to the Penny</span></div></div>
 <section class="intro" id="intro">{intro}</section>
 {_home_more}</div>
@@ -379,11 +379,11 @@ places_build.WEO = os.path.exists(f"{R}/data/world_weo_debt.json")
 places_build.HEADLINE_BY_SLUG = {x["slug"]: x for x in WORLD["rows"]} if WORLD else {}
 if WORLD:
     _us = next(x for x in WORLD["rows"] if x["iso3"] == "USA")
-    _us_note = (f'<p><b>World Debt Clock.</b> The United States row there starts at the IMF end-2025 general-government stock, '
-                f'{usd0(_us["usd"])} as of {fdate(_us["as_of"]) if len(_us["as_of"]) == 10 else _us["as_of"]}, '
-                f'and projects toward the IMF end-2026 estimate of {usd0(_us.get("imf_debt_2026") or 0)}. '
-                f'This page is Treasury Debt to the Penny, federal debt, gross, as of {fdate(OFF_D)}. '
-                f'It is a later close, so it is higher by the borrowing since that year-end. It is not in the world total.</p>')
+    _gap_months = round((dt.date.fromisoformat(OFF_D) - dt.date(2025, 12, 31)).days / 30.437) if OFF_D else 11
+    _us_note = (f'<p><b>World Debt Clock.</b> The United States row there is the IMF general-government stock at end-2025, '
+                f'{usd0(_us["usd"])}. This page is Treasury Debt to the Penny on {fdate(OFF_D)}, {usd2(OFF_V) if OFF_V else ""}. '
+                f'The gap is mostly about {_gap_months} months of new borrowing: the Treasury figure is for {fdate(OFF_D)} and the IMF figure is for end-2025. '
+                f'The Treasury total is not in the world sum.</p>')
     intro = intro.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
     ssr = ssr.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
 import explore

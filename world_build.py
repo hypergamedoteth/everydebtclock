@@ -624,6 +624,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
             f'<div class="meta" style="margin-top:10px"><span class="badge fix">AS OF PUBLISHED STOCKS</span><span class="badge">{c["official"]} official · {c["harmonized"]} harmonized · {c["imf"]} IMF</span></div></div>')
     # ---- table
     body = ""
+    us_borrow_months = None
     for x in rows:
         ratio = f'{x["ratio"]:.1f}%' if x.get("ratio") is not None else "—"
         # The country name is the row's link. The US clock is the homepage (/countries/united-states/ is only a redirect).
@@ -639,10 +640,12 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
                 gap = ol["usd"] - imf
                 pct = abs(eoy - imf) / eoy * 100
                 months = round((dt.date.fromisoformat(ol["as_of"]) - dt.date(2025, 12, 31)).days / 30.437)
+                us_borrow_months = months
                 nat = (f'<span class="nat">Treasury federal gross debt on {E(_fd(ol["as_of"]))} is ${ol["usd"]/1e12:,.3f}tn. '
-                       f'That is the homepage figure. Treasury\'s {E(_fd("2025-12-31"))} close was ${eoy/1e12:,.3f}tn, '
-                       f'{pct:.2f}% from this column\'s IMF end-2025 stock of ${imf/1e12:,.3f}tn. '
-                       f'The homepage is ${gap/1e12:,.1f}tn higher. That gap is about {months} months of new borrowing since the year-end close.</span>')
+                       f'That is the homepage figure. This column is the IMF general-government stock at end-2025, ${imf/1e12:,.3f}tn. '
+                       f'Treasury\'s {E(_fd("2025-12-31"))} close was ${eoy/1e12:,.3f}tn, {pct:.2f}% from that IMF stock. '
+                       f'The homepage is ${gap/1e12:,.1f}tn higher. The gap is mostly about {months} months of new borrowing: '
+                       f'the Treasury figure is for {E(_fd(ol["as_of"]))} and the IMF figure is for end-2025.</span>')
             else:
                 nat = (f'<span class="nat">Treasury federal gross debt, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn. '
                        f'This is the homepage figure. The column is the IMF general-government stock at end-2025.</span>')
@@ -733,7 +736,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
               f'{E(held_fixed_sentence(rows))} '
               f'The United States debt column is the IMF general-government stock at end-2025, not Treasury\'s federal total. '
               f'Treasury\'s December 31, 2025 close and today\'s homepage figure are printed under the United States name. '
-              f'At that year-end the two stocks are a fraction of a percent apart. The gap from the IMF end-2025 stock to today\'s Treasury total is later borrowing, not a narrower IMF perimeter. '
+              f'At that year-end the two stocks are a fraction of a percent apart. The gap from the IMF end-2025 stock to today\'s Treasury total is mostly about {us_borrow_months or 11} months of new borrowing: the Treasury figure is later than the IMF end-2025 stock. '
               f'The US row uses the IMF pace from the end-2025 stock, not Treasury\'s 90-day trend.</p>'
               + (f'<p><b>GDP.</b> The economies in this table account for {cv["pct"]:.1f}% of IMF {cv["year"]} world GDP. Debt / GDP on an official or harmonized row is the USD stock divided by that economy\'s IMF 2026 GDP, not a national ratio.</p>' if cv else '')
               + review
