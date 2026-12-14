@@ -85,6 +85,7 @@ def dataset_ld(name, desc, url, based=None, temporal=None, kw=None, source=None,
     based = based or [DTP_URL]
     cite_url = based[0] if isinstance(based[0], str) else DTP_URL
     ld = {"@context": "https://schema.org", "@type": "Dataset", "name": name, "description": desc, "url": url, "isAccessibleForFree": True,
+          "license": site_chrome.dataset_license(SITE),
           "creator": [{"@type": "Organization", "name": org, "url": org_url},
                       {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"}],
           "publisher": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
@@ -1258,6 +1259,8 @@ _SIGNAL = "Content-Signal: search=yes, ai-input=yes\n"
 _DISALLOW = "Disallow: /cache/\nDisallow: /pipeline/\nDisallow: /widget.html\n"
 robots = "".join(f"User-agent: {b}\nAllow: /\n{_DISALLOW}{_SIGNAL}\n" for b in AI_BOTS)
 robots += f"User-agent: *\nAllow: /\n{_DISALLOW}{_SIGNAL}\nSitemap: {SITE}/sitemap.xml\n"
+if robots.count("\nSitemap:") != 1:
+    raise SystemExit(f"robots.txt has {robots.count(chr(10) + 'Sitemap:')} Sitemap lines; expected 1")
 open(f"{R}/robots.txt", "w").write(robots)
 def _clock_inventory(R):
     """Count the published clocks and list every one in api/places.json.
@@ -1423,6 +1426,9 @@ for f in _pages:
 print("asset versions:", AV)
 
 site_chrome.finalize(R)
+site_chrome.check_methodology_footers(R)
+if os.environ.get("DEBTCLOCK_SHIP") == "1":
+    site_chrome.assert_editor_can_ship(R)
 CHECKED = freshness.collect_checked(R, DATES)
 freshness.stamp_tree(R, SITE, DATES, CHECKED)
 freshness.write_urls(os.path.join(R, "pipeline", "indexnow-urls.txt"), freshness.changed_urls(SITE, DATES, OLD_LASTMOD, urls))

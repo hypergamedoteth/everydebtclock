@@ -237,6 +237,7 @@ def _page(R, SITE, with_analytics, stamp, p, H):
         "@context": "https://schema.org", "@type": "Dataset",
         "name": f"National debt under {name}", "description": desc, "url": url,
         "isAccessibleForFree": True,
+        "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": SITE + "/terms/"},
         "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
         "dateModified": last["date"],
         "temporalCoverage": f"{first['date'][:4]}/{last['date'][:4]}",

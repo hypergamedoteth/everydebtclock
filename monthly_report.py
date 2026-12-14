@@ -243,6 +243,7 @@ def _page(site, prefix, fact, clock, with_analytics):
         "name": f"U.S. national debt in {fact['label']}",
         "description": sentence, "url": url, "dateModified": end_iso,
         "isAccessibleForFree": True,
+        "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": site + "/terms/"},
         "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": site + "/"},
         "isBasedOn": [DTP],
         "temporalCoverage": f"{start_iso}/{end_iso}",

@@ -462,6 +462,7 @@ def _page(R, SITE, with_analytics, stamp, modified, m, models_all):
     ld_ds = {"@context": "https://schema.org", "@type": "Dataset",
              "name": f"{m['name']} debt by year",
              "description": desc, "url": url, "isAccessibleForFree": True,
+             "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": SITE + "/terms/"},
              "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},
              "dateModified": modified or __import__("clocktime").chicago_today().isoformat(),
              "spatialCoverage": {"@type": "Place", "name": m["name"]},

@@ -670,7 +670,7 @@ def faqs(p, us, peers, outside):
     return out[:5]
 
 
-def chart_svg(p):
+def chart_svg(p, axis_labels=True):
     series = p["series"]
     if len(series) < 2:
         return ""
@@ -693,13 +693,15 @@ def chart_svg(p):
     proj_i = [i for i, pt in enumerate(series) if pt["status"] == "projection"]
     if hist_i and proj_i:
         proj_i = [hist_i[-1]] + proj_i
-    parts = [f'<svg id="path" class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">',
-             f'<title>{E(p["name"])} debt to GDP, {series[0]["year"]}–{series[-1]["year"]}</title>']
+    parts = [f'<svg id="path" class="dchart" viewBox="0 0 {w} {h}" role="img" aria-label="{E(p["name"])} general government debt to GDP, {series[0]["year"]} to {series[-1]["year"]}, IMF World Economic Outlook October 2026. Dashed segment is the projection.">']
+    if axis_labels:
+        parts.append(f'<title>{E(p["name"])} debt to GDP, {series[0]["year"]}–{series[-1]["year"]}</title>')
     for level, lab in ((60, "60%"), (100, "100% of GDP")):
         if lo2 < level < hi2:
             y = xy(0, level)[1]
             parts.append(f'<line x1="{pl}" y1="{y:.1f}" x2="{pr}" y2="{y:.1f}" stroke="#2a3548" stroke-dasharray="3 4"/>')
-            parts.append(f'<text x="{pl + 4}" y="{y - 3:.1f}" fill="#8a97ab" font-size="11">{lab}</text>')
+            if axis_labels:
+                parts.append(f'<text x="{pl + 4}" y="{y - 3:.1f}" fill="#8a97ab" font-size="11">{lab}</text>')
     if hist_i:
         parts.append(f'<polyline fill="none" stroke="#ffb547" stroke-width="2.5" points="{poly(hist_i)}"/>')
     if proj_i:
@@ -709,10 +711,11 @@ def chart_svg(p):
     for i, pt in enumerate(series):
         if pt["year"] in (2000, p["estimate_year"], p["projection_from"]):
             labels.add(i)
-    for i in sorted(labels):
-        x, _ = xy(i, series[i]["ratio"])
-        anchor = "start" if i == 0 else "end" if i == len(series) - 1 else "middle"
-        parts.append(f'<text x="{x:.1f}" y="{h - 8}" fill="#8a97ab" font-size="11" text-anchor="{anchor}">{series[i]["year"]}</text>')
+    if axis_labels:
+        for i in sorted(labels):
+            x, _ = xy(i, series[i]["ratio"])
+            anchor = "start" if i == 0 else "end" if i == len(series) - 1 else "middle"
+            parts.append(f'<text x="{x:.1f}" y="{h - 8}" fill="#8a97ab" font-size="11" text-anchor="{anchor}">{series[i]["year"]}</text>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -842,6 +845,7 @@ def dataset_ld(p, url, desc):
           "name": f"{p['name']} general government gross debt, IMF World Economic Outlook October 2026",
           "description": desc, "url": url, "dateModified": p["published"],
           "temporalCoverage": f"{y0}/{y1}", "isAccessibleForFree": True,
+          "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": "https://everydebtclock.com/terms/"},
           "creator": [{"@type": "Organization", "name": "International Monetary Fund", "url": "https://www.imf.org/"},
                       {"@type": "Organization", "name": "Every Debt Clock", "url": "https://everydebtclock.com/"}],
           "publisher": {"@type": "Organization", "name": "Every Debt Clock", "url": "https://everydebtclock.com/"},

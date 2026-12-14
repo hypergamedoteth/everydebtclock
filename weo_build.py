@@ -73,7 +73,9 @@ def _faq_ld(pairs):
 
 def _dataset_ld(name, desc, url):
     ld = {"@context": "https://schema.org", "@type": "Dataset", "name": name, "description": desc, "url": url,
-          "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": "https://everydebtclock.com/"},
+          "isAccessibleForFree": True,
+          "license": {"@type": "CreativeWork", "name": "Free to use with credit", "url": "https://everydebtclock.com/terms/"},
+          "creator": {"@type": "Organization", "name": "Every Debt Clock", "url": "https://everydebtclock.com/"},
           "isBasedOn": [RATIO_URL, GDP_URL], "temporalCoverage": "2025/2026"}
     return '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + "</script>"
 
@@ -299,6 +301,18 @@ def _pp_under_clock(profile, shown_dollars, year, what, basis="", live=False):
             f'{basis_html}</div>')
 
 
+def _pp_html(profile, projected, held):
+    """Per person under the clock. Held clocks do not tick the per-person figure."""
+    pop = (profile.get("pop") or {}).get(2025)
+    if not pop:
+        return _pp_under_clock(profile, projected, 2025, "Projection", live=not held)
+    shown = _shown_dollars(projected)
+    attr = "" if held else f' data-pp="{pop}"'
+    return (f'<div class="ppbig"><span class="l">Per person</span>'
+            f'<span class="num" id="pp-person"{attr}>{cp.per_person(shown, pop)}</span>'
+            f'<span class="note">÷ {pop:,} people, IMF population, 2025.</span></div>')
+
+
 def _fund_section(name, iso, profile):
     """Fixed fund disclosures under the debt sections. Empty when this economy has none."""
     import fund_data
@@ -446,7 +460,7 @@ def _redirects(R, target):
         os.makedirs(f"{R}/{folder}", exist_ok=True)
         open(f"{R}/{folder}/index.html", "w").write(html)
 
-def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, profile, us_profile):
+def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, profile, us_profile, profiles):
     t0 = _t0(D)
     t0_i = float(f"{t0:.0f}")
     name, slug = e["name"], e["slug"]
@@ -465,7 +479,8 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
         [("IMF World Economic Outlook, published Oct 13, 2026", RATIO_URL)])
     h1 = _plain
     peers, outside = _peers(e, D["economies"])
-    faqs = cp.faqs(profile, us_profile, peers, outside)
+    import imf_slim
+    faqs = imf_slim.questions(profile, peers, profiles)
     if held:
         desc = h1 + f" The headline stays on the end-2025 stock because {_d['because']}. Shown fixed. Not a live ledger."
     else:
@@ -475,7 +490,6 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
         og(f"{R}/{img}", f"{name} national debt · IMF estimate", _money0(projected),
            [("Debt / GDP, 2026", f"{e['ratio_2026']:.2f}%"), ("End-2026 stock", _money(e["debt_2026_usd"]))],
            _signed(rate * 86400) + "/day", "#ff4d5e", "IMF WEO October 2026\ninterpolated estimate, not a live ledger")
-    up = rate >= 0
     header = (f'<header class="top"><div class="topin"><a class="brand" href="../../">EVERY <b>DEBT</b> CLOCK</a>{pb.nav_html(places, 2, "country", "plnav")}'
               f'<span class="live"><span class="dot"></span><span>IMF estimate</span></span></div></header>')
     crumb = ('<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../../countries/">All country debt clocks</a>'
@@ -491,72 +505,53 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     else:
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. Not a balance already recorded, and not a live ledger."
         kicker = "IMF estimate · projection"
+    up = rate >= 0
     hero = (f'<div class="hero lead" id="t-total" data-b="{e["debt_2025_usd"]}" data-r="{rate:.12g}" data-t="{t0_i:.0f}" data-asof="Dec 31, 2025">'
             f'<div class="k" data-live="{E(kicker)}">{E(kicker)}</div>'
             f'<div class="big num" id="hv">{_money0(projected)}</div>'
+            f'{_pp_html(profile, projected, held)}'
             f'<div class="stockline"><span class="l">IMF end-2025 stock</span> <b class="num">{_money0(e["debt_2025_usd"])}</b> '
             f'<span class="note">As of Dec 31, 2025. Source: IMF World Economic Outlook, October 2026. {E(clock_note)}</span></div>'
-            f'{_pp_under_clock(profile, projected, 2025, "IMF end-2025 stock" if held else "Projection", live=not held)}'
             + (f'<div class="sub"><span>Shown fixed</span> <span class="note">{E(clock_note)}</span></div>' if held else
-               f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span> '
-               f'<span>{_signed(projected - e["debt_2025_usd"])} versus the end-2025 stock</span></div>')
-            + f'<div class="trio"><div><span class="l">End-2025 stock</span><span class="num">{_money0(e["debt_2025_usd"])}</span></div>'
-            f'<div><span class="l">2026 estimate, year-end target</span><span class="num">{_money0(e["debt_2026_usd"])}</span></div>'
-            f'<div><span class="l">Debt / GDP, 2026</span><span class="num">{e["ratio_2026"]:.2f}%</span></div></div>'
-            f'<div class="meta" style="margin-top:10px"><span class="badge proj">IMF ESTIMATE · from the end-2025 stock</span><span class="badge">not a live ledger</span></div></div>')
+               f'<div class="sub"><span>Since you opened this page: <span class="num" id="hs">$0</span> {"more" if up else "less"} debt</span></div>')
+            + f'<div class="meta" style="margin-top:10px"><span class="badge proj">{"IMF ESTIMATE · held" if held else "IMF ESTIMATE"}</span><span class="badge">not a live ledger</span></div></div>')
     jump = _jump_note(e)
-    kosovo = (" The IMF World Economic Outlook includes Kosovo in this vintage. The DataMapper code is UVK and the World Bank mirror uses XKX."
+    kosovo = ("Kosovo is in this IMF vintage. The DataMapper code is UVK and the World Bank mirror uses XKX."
               if e["iso3"] == "XKX" else "")
-    intro = (f'<section class="intro" id="intro"><p class="quote asof">{_html}</p><h1>{E(name)} National Debt Clock</h1>'
-             f'{cp.lead_html(profile, us_profile, peers, outside)}'
-             f'{crumb}'
-             f'<p class="answer"><b>What this page counts.</b> {E(name)}\'s general government gross debt, from the IMF World Economic Outlook, October 2026: '
-             f'the debt ratio (GGXWDG_NGDP) times GDP in current US dollars (NGDPD). '
-             f'The 2026 estimate is <b>{_money0(e["debt_2026_usd"])}</b> ({_money(e["debt_2026_usd"])}), {e["ratio_2026"]:.2f}% of GDP. '
-             f'The end-2025 figure was {_money0(e["debt_2025_usd"])} ({e["ratio_2025"]:.2f}% of GDP). '
-             f'Years through 2025 are the published series. 2026 is the current-year estimate, based on information through September 30, 2026. '
-             f'2027–2031 are IMF projections. '
-             + (f'The headline stays on the end-2025 stock because {_d["because"]}, so it is not drawn as a daily pace. Shown fixed. ' if held else
-                f'The live number above starts at the end-2025 stock on 1 January 2026 and reaches the 2026 estimate on 1 January 2027. '
-                + (f'{_d["because"][:1].upper() + _d["because"][1:]}, so that interpolation is drawn. ' if _d["because"] else "")
-                + f'It is below the end-2025 stock only when the IMF series from 2025 to 2026 is a decline. ')
-             + f'It is not a live ledger. The dollar change includes exchange-rate effects, not only new borrowing. '
-             f'This site has no official-source clock for {E(name)} yet, so this page uses IMF estimates.</p>'
-             f'<p>This estimate is the general-government headline for {E(name)} on the <a href="../../world/">World Debt Clock</a>. '
-             f'The <a href="../../world/#imf">IMF comparison</a> on that page adds the same measure for every economy. '
-             f'The series file is <a href="../../country-series/{E(slug)}.json">{E(name)} debt-to-GDP data</a>.</p>'
+    if held:
+        formula = (f"projected = {e['debt_2025_usd']:,} + {raw_rate:.6f} × (seconds since 2026-01-01 00:00 UTC). "
+                   f"That straight line is not drawn. The change is more than 25%.")
+    else:
+        formula = f"projected = {e['debt_2025_usd']:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)."
+    intro = (f'<section class="intro" id="intro"><h1>{E(name)} National Debt Clock</h1>'
+             f'<p class="quote asof">{E(name)}\'s IMF estimate for 2026 is {_money(e["debt_2026_usd"])}.</p>'
+             f'<p class="answer">{E(imf_slim.lead(profile, peers, outside))}</p>'
+             f'<p>2026 is the current-year estimate, based on information through September 30, 2026.</p>'
+             f'<p><code>{formula}</code></p>'
+             f'<p>This site has no official-source clock for {E(name)} yet. '
+             f'<a href="../../country-series/{E(slug)}.json">Series</a>.</p>'
              + (f'<p class="wnote"><b>Large one-year move in the IMF series.</b> {E(jump)}</p>' if jump else "")
-             + (f"<p>{kosovo.strip()}</p>" if kosovo else "")
-             + f'{_src_html()}</section>')
-    compare = cp.compare_section(profile, peers, outside)
-    path = cp.history_section(profile)
-    meth = (f'<section id="method"><div class="sh"><span class="bar" style="background:var(--mut)"></span><h2>How the clock is drawn</h2>'
-            f'<span class="h2n">IMF figures · interpolation labelled · source linked</span></div><div class="sk foot">'
-            f'<p><b>The stock.</b> End-year general government gross debt in US dollars = GGXWDG_NGDP ÷ 100 × NGDPD. '
-            f'The 2026 estimate is {_money0(e["debt_2026_usd"])}. End-2025 is {_money0(e["debt_2025_usd"])}.</p>'
-            + (f'<p><b>The headline</b> stays on the end-2025 stock. Shown fixed. The IMF change is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ the end-2025 stock = {ann:+.1%}. '
-               f'{_d["because"][:1].upper() + _d["because"][1:]}. The clock does not extend it. The uncut interpolation would have been {_signed(raw_rate)} per second. '
-               f'{E(rate_rule.PRIOR)}</p>' if held else
-               f'<p><b>The live number</b> starts at the end-2025 stock on 1 January 2026, 00:00 UTC, and reaches the 2026 estimate on 1 January 2027, 00:00 UTC. '
-               f'2026 has {D["seconds_2026"]:,} seconds. The rate is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ {D["seconds_2026"]:,} = {_signed(rate)} per second. '
-               f'The clock shows that interpolation. It is below the end-2025 stock only when this rate is negative. '
-               + (f'{_d["because"][:1].upper() + _d["because"][1:]}. ' if _d["because"] else "")
-               + f'</p>'
-               f'<p><code>projected = {e["debt_2025_usd"]:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)</code></p>')
-            + f'<p>The dollar change includes exchange-rate effects, because both stocks are current US dollars. This is not a live ledger of auctions and repayments.</p>'
-            f'{_src_html()}<p>Page built from IMF data read {E(_stable_stamp(D))}. The World Economic Outlook edition was published {cp.PUBLISHED}.</p></div></section>')
+             + (f"<p>{E(kosovo)}</p>" if kosovo else "")
+             + f'<p class="src">Source: IMF World Economic Outlook, October 2026. '
+             f'<a href="{RATIO_URL}" rel="noopener">GGXWDG_NGDP</a> times '
+             f'<a href="{GDP_URL}" rel="noopener">NGDPD</a>.</p></section>')
+    chart = (f'<section id="history"><div class="sh"><span class="bar" style="background:var(--violet)"></span>'
+             f'<h2>Debt to GDP</h2></div>'
+             f'{cp.chart_svg(profile, axis_labels=False)}</section>')
+    compare = (f'<section id="compare"><div class="sh"><span class="bar" style="background:var(--teal)"></span>'
+               f'<h2>Five economies</h2></div>'
+               f'<div class="tw">{cp.peer_table(profile, peers)}</div></section>')
     faq_html = '<section class="faq" id="faq"><div class="sh"><h2>Questions</h2></div>' + "".join(f"<h3>{E(q)}</h3><p>{E(a)}</p>" for q, a in faqs) + "</section>"
     links = ('<section class="answers" id="answers"><div class="sh"><h2>More clocks</h2></div><ul>'
-             '<li><a href="../../world/#imf">World government debt clock</a> (this estimate is included)</li>'
-             '<li><a href="../../world/">World debt clock</a> (best source for every economy, including this IMF estimate)</li>'
-             '<li><a href="../../">US national debt clock</a> (Treasury, a different measure)</li>'
+             '<li><a href="../../world/">World debt clock</a></li>'
+             '<li><a href="../../">US national debt clock</a></li>'
              '<li><a href="../../countries/">All country debt clocks</a></li></ul></section>')
     cur = {"slug": slug, "kind": "country", "name": name, "weo": True, "region": e.get("region") or ""}
     head = pb.meta_head(SITE, url, title, desc, img, 2, pb.PL_CSS + world_build.CSS + CSS, cp.faq_ld(faqs) + cp.dataset_ld(profile, url, desc))
     if e.get("noindex"):
         head = head.replace("</head>", '<meta name="robots" content="noindex"></head>', 1)
     head = head.replace("<body>", '<body class="srclead">', 1)
-    page = (head + '<main id="app">' + hero + intro + path + compare + meth + faq_html + _fund_section(name, e["iso3"], profile) + '</main>' + header + ex.search_box("../../")
+    page = (head + '<main id="app">' + hero + intro + chart + compare + faq_html + _fund_section(name, e["iso3"], profile) + '</main>' + header + crumb + ex.search_box("../../")
             + _related(pool, gdp, cur) + links
             + '<footer class="site-foot">Every Debt Clock · IMF estimate, interpolation labelled · <a href="../../methodology/">Methodology</a> · <a href="../../privacy/">Privacy</a> · Independent site, not affiliated with any government. Not financial advice.</footer>'
             + TICK + "</body></html>")
@@ -767,7 +762,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places):
         if e["iso3"] in upgrades:
             url = _qpsd_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, upgrades[e["iso3"]], profile, us_profile)
         else:
-            url = _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, profile, us_profile)
+            url = _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, gdp, profile, us_profile, profiles)
         if url:
             urls.append(url)
     _patch_countries(R, economies, upgrades, profiles, now, D)

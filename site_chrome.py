@@ -383,12 +383,83 @@ def privacy_body() -> str:
 """
 
 
-def about_body() -> str:
-    return """
+# One value. Replace both tokens before a production deploy. The deploy build
+# refuses to publish while either token is still here or in a built page.
+EDITOR = "TODO-EDITOR-NAME / TODO-EDITOR-BIO"
+
+
+def editor_parts() -> tuple[str, str]:
+    if " / " not in EDITOR:
+        raise SystemExit("EDITOR must be one value: Name / short bio")
+    name, bio = EDITOR.split(" / ", 1)
+    name, bio = name.strip(), bio.strip()
+    if not name or not bio:
+        raise SystemExit("EDITOR needs both a name and a bio")
+    return name, bio
+
+
+def editor_is_placeholder() -> bool:
+    name, bio = editor_parts()
+    return "TODO-EDITOR-NAME" in name or "TODO-EDITOR-BIO" in bio or "TODO-EDITOR" in name or "TODO-EDITOR" in bio
+
+
+def dataset_license(site: str) -> dict:
+    """Reuse rule the site already states. Not a Creative Commons or other named license.
+
+    Terms: credit Every Debt Clock and link back when embedding or displaying a clock.
+    Data files: free to use, with the citation named on the data page.
+    """
+    return {
+        "@type": "CreativeWork",
+        "name": "Free to use with credit",
+        "url": site.rstrip("/") + "/terms/",
+    }
+
+
+def _about_dates(R: str) -> dict:
+    """Real source dates named on the about page. Not the day the page was drafted."""
+    import datetime as dt
+    import json
+
+    data = json.load(open(os.path.join(R, "data", "data.json"), encoding="utf-8"))
+    treasury = (data.get("tickers") or {}).get("debt_total") or {}
+    meta = data.get("meta") or {}
+    weo = json.load(open(os.path.join(R, "data", "world_weo_history.json"), encoding="utf-8"))
+    import places_build
+    places = places_build.load(R)
+    texas = next(p for p in places if p.get("slug") == "texas")
+    state_as_of = places_build.calc(texas)["as_of"]
+    fetched = str(meta.get("generated_iso") or "")[:10]
+    weo_fetched = str(weo.get("fetched") or "")[:10]
+
+    def show(iso):
+        return dt.date.fromisoformat(iso[:10]).strftime("%b %-d, %Y")
+
+    return {
+        "treasury": treasury.get("as_of") or "",
+        "treasury_show": show(treasury["as_of"]) if treasury.get("as_of") else "",
+        "checked": fetched,
+        "checked_show": show(fetched) if fetched else "",
+        "weo_published": weo.get("published") or "",
+        "weo_show": show(weo["published"]) if weo.get("published") else "",
+        "weo_fetched_show": show(weo_fetched) if weo_fetched else "",
+        "state_as_of": state_as_of,
+        "state_show": show(state_as_of) if state_as_of and len(str(state_as_of)) >= 10 else str(state_as_of),
+    }
+
+
+def about_body(R: str) -> str:
+    name, bio = editor_parts()
+    d = _about_dates(R)
+    return f"""
 <h1>About Every Debt Clock</h1>
 <p class="eff">Run by Hypergame LLC, a Texas limited liability company.</p>
 
 <p>Every Debt Clock is an independent site with live clocks for US federal debt, US state and local debt, and government debt in other countries. The US clock starts from Treasury's official close and ticks forward at the recent official pace. Official figures are labelled as official; anything projected is labelled as a projection.</p>
+
+<h2>Editor</h2>
+<p><b>{htmlmod.escape(name)}</b></p>
+<p>{htmlmod.escape(bio)}</p>
 
 <h2>Where the numbers come from</h2>
 <ul>
@@ -400,11 +471,18 @@ def about_body() -> str:
 </ul>
 <p>The full method, including how the ticker is checked against the next Treasury close, is on the <a href="/methodology/">methodology</a> page.</p>
 
+<h2>Data dates</h2>
+<p>US federal debt on this site is the Treasury Debt to the Penny close of <b>{htmlmod.escape(d["treasury_show"])}</b>. IMF country estimates are the World Economic Outlook published {htmlmod.escape(d["weo_show"])} (the file was read {htmlmod.escape(d["weo_fetched_show"])}). State and local debt is the Census figure for {htmlmod.escape(d["state_show"])}.</p>
+
 <h2>How often it updates</h2>
 <p>US federal figures are rebuilt after Treasury publishes a new Debt to the Penny close, on business days. State, country and IMF pages are updated when those sources publish.</p>
 
 <h2>Independence</h2>
 <p>We are not affiliated with the US government or any other government. Nothing on this site is financial, investment or legal advice.</p>
+
+<h2>Corrections</h2>
+<p>This log lists a figure that was changed after it was published on the site. Each entry will name the date, the page, what was wrong, the replacement, and the source.</p>
+<p>No correction has been posted here yet. To ask for a figure to be checked, use the <a href="/contact/">contact page</a>.</p>
 
 <p>Questions, corrections, the free embed, or advertising: <!--email_off--><a href="mailto:hello@everydebtclock.com">hello@everydebtclock.com</a><!--/email_off-->.</p>
 """
@@ -499,7 +577,7 @@ def write_legal_pages(R: str, site: str, with_analytics=None) -> None:
         "about": (
             "About Every Debt Clock",
             "Every Debt Clock is an independent site run by Hypergame LLC. US figures come from Treasury's Debt to the Penny; countries use official sources or the IMF; states use Census figures.",
-            about_body(),
+            about_body(R),
         ),
         "contact": (
             "Contact | Every Debt Clock",
@@ -532,7 +610,7 @@ def sitemap_entries(site: str) -> list[tuple[str, str, str]]:
 
 def llms_lines() -> list[str]:
     return [
-        "- /about/ : Who runs the site (Hypergame LLC), the main data sources, and the update schedule.",
+        "- /about/ : Who runs the site (Hypergame LLC), the editor, the corrections log, the main data sources, and the update schedule.",
         "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
         "- /terms/ : Terms of use. The site is information only, operated by Hypergame LLC, a Texas limited liability company.",
         "- /contact/ : Email hello@everydebtclock.com.",
@@ -615,3 +693,40 @@ def finalize(R: str, extra: tuple[tuple[str, str], ...] = ()) -> None:
         page = protect_emails(page)
         if page != raw:
             open(path, "w", encoding="utf-8").write(page)
+
+
+def check_methodology_footers(R: str) -> None:
+    """Every site footer links to the methodology page. Embed clocks have no footer."""
+    missing = []
+    for path in _iter_html(R):
+        rel = os.path.relpath(path, R).replace("\\", "/")
+        if rel.startswith("embed/") and rel != "embed/index.html":
+            continue
+        if rel.startswith("dist/"):
+            continue
+        text = open(path, encoding="utf-8", errors="replace").read()
+        if 'http-equiv="refresh"' in text[:1200]:
+            continue
+        m = _FOOTER_RE.search(text)
+        if not m:
+            continue
+        if "methodology/" not in m.group(0):
+            missing.append(rel)
+    if missing:
+        raise SystemExit("footer missing methodology link: " + ", ".join(missing[:12]))
+
+
+def assert_editor_can_ship(R: str) -> None:
+    """Production build fails while the editor placeholder would be published."""
+    if editor_is_placeholder():
+        raise SystemExit("EDITOR is still TODO-EDITOR-NAME / TODO-EDITOR-BIO. Fill site_chrome.EDITOR before deploy.")
+    hits = []
+    for path in _iter_html(R):
+        rel = os.path.relpath(path, R).replace("\\", "/")
+        if rel.startswith("dist/"):
+            continue
+        text = open(path, encoding="utf-8", errors="replace").read()
+        if "TODO-EDITOR-NAME" in text or "TODO-EDITOR-BIO" in text:
+            hits.append(rel)
+    if hits:
+        raise SystemExit("editor placeholder would ship in: " + ", ".join(hits[:12]))

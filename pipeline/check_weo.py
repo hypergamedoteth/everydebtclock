@@ -124,9 +124,12 @@ def main():
     if n_clock != 186:
         fail(f"clock labels cover {n_clock} economies, expected 186")
     noindex = []
+    imf_only = {}
     for e in weo_pages:
         doc = open(os.path.join(ROOT, "countries", e["slug"], "index.html")).read()
         _country_checks(doc, e)
+        if "source tier: harmonized" not in doc:
+            imf_only[e["slug"]] = e["name"]
         loc = f"https://everydebtclock.com/countries/{e['slug']}/"
         if 'name="robots" content="noindex"' in doc:
             noindex.append(e["slug"])
@@ -152,6 +155,10 @@ def main():
             elif data_day != "2026-10-13":
                 fail(f"{e['slug']} data-as-of is not the IMF publication date")
     print("noindex:", ", ".join(noindex) if noindex else "none")
+    import imf_slim
+    if len(imf_only) < 90:
+        fail(f"expected about 97 IMF-only pages, found {len(imf_only)}")
+    imf_slim.assert_overlap(ROOT, imf_only)
     import country_profile
     country_profile.assert_country_pages_differ(ROOT)
     print(f"pages ok: world government debt, {len(weo_pages)} new country clocks, redirect, sitemap, llms.txt")
@@ -198,14 +205,25 @@ def _country_checks(doc, e):
         if not rel or len(re.findall(r"<a ", rel.group(0))) != 3:
             fail(f"{e['slug']} does not have exactly 3 related links")
         return
-    for phrase in ("This site has no official-source clock", 'id="path"', 'id="peers"', "ranks "):
+    for phrase in ("This site has no official-source clock", 'id="path"', 'id="peers"', "Five economies"):
         if phrase not in doc:
             fail(f"{e['slug']} is missing {phrase!r}")
+    peer_rows = re.search(r'<table class="wt" id="peers".*?</table>', doc, re.S)
+    if not peer_rows or peer_rows.group(0).count("</tr>") != 6:
+        fail(f"{e['slug']} peer table is not 5 economies plus a header")
+    qn = doc.split('id="faq"', 1)[-1].split("</section>", 1)[0].count("<h3>")
+    if not 2 <= qn <= 3:
+        fail(f"{e['slug']} has {qn} questions; IMF-only pages keep 2 or 3")
     if f"<title>{html.escape(e['name'])} National Debt Clock</title>" not in doc:
         fail(f"{e['slug']} title is not the search title")
-    for phrase in ("not a live ledger", "exchange-rate effects", "IMF World Economic Outlook", "GGXWDG_NGDP", 'class="src"', "FAQPage"):
-        if phrase not in doc:
+    for phrase in ("not a live ledger", "exchange-rate effects", "IMF World Economic Outlook", "GGXWDG_NGDP", 'class="src"', "FAQPage",
+                   "information through September 30, 2026", "projected =", "straight line"):
+        if phrase not in doc and phrase.lower() not in doc.lower():
             fail(f"{e['slug']} is missing {phrase!r}")
+    import weo_build
+    jump = weo_build._jump_note(e)
+    if jump and "The IMF series jumps" not in doc:
+        fail(f"{e['slug']} is missing the IMF series jump caveat")
     if 'id="qf"' not in doc:
         fail(f"{e['slug']} is missing the search box")
     m = re.search(r'id="t-total"[^>]*data-r="([^"]+)"', doc)
@@ -219,8 +237,11 @@ def _country_checks(doc, e):
             fail(f"{e['slug']} IMF change breaks the prior trend and the clock is still ticking")
         if "more than 25%" not in doc or "prior trend" not in doc or "Shown fixed" not in doc:
             fail(f"{e['slug']} does not state the 25% hold, the prior trend, or shown fixed")
-    elif got == 0 or abs(got - e["rate_usd_per_sec"]) / abs(e["rate_usd_per_sec"]) > 1e-4:
-        fail(f"{e['slug']} ticker {got} does not match {e['rate_usd_per_sec']}")
+    else:
+        if "Since you opened this page" not in doc:
+            fail(f"{e['slug']} is missing the since-you-opened label")
+        if got == 0 or abs(got - e["rate_usd_per_sec"]) / abs(e["rate_usd_per_sec"]) > 1e-4:
+            fail(f"{e['slug']} ticker {got} does not match {e['rate_usd_per_sec']}")
     rel = re.search(r'<section class="related".*?</section>', doc, re.S)
     if not rel or len(re.findall(r"<a ", rel.group(0))) != 3:
         fail(f"{e['slug']} does not have exactly 3 related links")
