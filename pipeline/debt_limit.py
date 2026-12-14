@@ -14,6 +14,7 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
+CT = ZoneInfo("America/Chicago")
 MILLION = 1_000_000.0
 
 CAT_PUBLIC = "Debt Held by the Public"
@@ -172,9 +173,12 @@ def summarize(rows):
 def days_to_limit(headroom, rate_per_second, as_of, t0=None):
     """Calendar days from the record's close until headroom hits zero at `rate_per_second`.
 
-    `t0` is the Unix time of that close (end of the record date, ET). The date
-    returned is the America/New_York calendar date of the crossing. None when
-    the trend is flat or down, or there is no headroom to divide.
+    `t0` is the Unix time of that close (end of the record date, ET). The days
+    count is from that statement date, not from the moment a page is opened.
+    The date returned is the America/Chicago calendar day of the crossing.
+    That instant falls on the same calendar day in Eastern time, so one zone
+    is printed. None when the trend is flat or down, or there is no headroom
+    to divide.
     """
     if headroom is None or rate_per_second is None or rate_per_second <= 0 or headroom <= 0:
         return None
@@ -183,19 +187,22 @@ def days_to_limit(headroom, rate_per_second, as_of, t0=None):
     if t0 is None:
         d = dt.date.fromisoformat(as_of)
         t0 = dt.datetime(d.year, d.month, d.day, 23, 59, 59, tzinfo=ET).timestamp()
-    hit = dt.datetime.fromtimestamp(t0 + days * 86400.0, ET)
+    hit = dt.datetime.fromtimestamp(t0 + days * 86400.0, CT)
     return {
         "days": round(days, 1),
         "projected_date": hit.date().isoformat(),
-        "date_label": hit.strftime("%B %-d, %Y"),
-        "timezone": "America/New_York",
+        "date_label": hit.strftime("%B %-d, %Y") + ", Central time",
+        "timezone": "America/Chicago",
         "per_day": round(per_day, 2),
         "from_date": as_of,
         "method": (
-            "Estimate, not a Treasury forecast. Headroom (statutory limit minus debt subject to the limit) "
-            "divided by the 90-day least-squares daily change in debt subject to the limit, from Daily Treasury "
-            "Statement Table III-C. Debt does not rise in a straight line. This ignores the Treasury cash balance, "
-            "tax season, and extraordinary measures, so it is not an X-date."
+            "Estimate, not a Treasury forecast. The days count is from the Daily Treasury Statement date "
+            "(from_date), not from the moment a visitor opens the page. The homepage counts the same crossing "
+            "from now. Headroom (statutory limit minus debt subject to the limit) divided by the 90-day "
+            "least-squares daily change in debt subject to the limit, from Daily Treasury Statement Table III-C. "
+            "The date is the America/Chicago calendar day. That instant is the same calendar day in Eastern time. "
+            "Debt does not rise in a straight line. This ignores the Treasury cash balance, tax season, and "
+            "extraordinary measures, so it is not an X-date."
         ),
     }
 

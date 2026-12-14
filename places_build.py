@@ -228,6 +228,9 @@ PERIOD_DAYS = {"weekly": 7, "monthly": 31, "quarterly": 92, "annual": 366}
 # their fetcher when the new file appears; the calendar does not mark the
 # current quarter stale before this window. Monthly and weekly lags are the
 # "about six weeks" and "about a week" cadences already stated on those pages.
+# A place file may set release_lag_days when its publisher is slower than that
+# default. Mexico's monthly file sets 60, matching Banco de México's "about
+# two months". Argentina stays on the 45-day monthly lag.
 RELEASE_LAG_DAYS = {"weekly": 10, "monthly": 45, "quarterly": 114, "annual": 90}
 
 def release_lag_days(p):

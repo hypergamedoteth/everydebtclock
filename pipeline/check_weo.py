@@ -213,12 +213,12 @@ def _country_checks(doc, e):
         fail(f"{e['slug']} ticker is missing")
     got = float(m.group(1))
     import rate_rule
-    _shown, _ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+    _shown, _ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"], e.get("debt_2024_usd"))
     if held:
         if got != 0:
-            fail(f"{e['slug']} IMF change is more than 25% and the clock is still ticking")
-        if "more than 25%" not in doc:
-            fail(f"{e['slug']} does not state the 25% hold")
+            fail(f"{e['slug']} IMF change breaks the prior trend and the clock is still ticking")
+        if "more than 25%" not in doc or "prior trend" not in doc or "Shown fixed" not in doc:
+            fail(f"{e['slug']} does not state the 25% hold, the prior trend, or shown fixed")
     elif got == 0 or abs(got - e["rate_usd_per_sec"]) / abs(e["rate_usd_per_sec"]) > 1e-4:
         fail(f"{e['slug']} ticker {got} does not match {e['rate_usd_per_sec']}")
     rel = re.search(r'<section class="related".*?</section>', doc, re.S)

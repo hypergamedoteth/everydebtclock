@@ -337,7 +337,9 @@ def _assemble(rows, source, world=None):
             "aliases": ALIASES.get(code, ""),
             "ratio_2025": r["2025"], "ratio_2026": r["2026"],
             "gdp_2025_usd": int(round(g["2025"])), "gdp_2026_usd": int(round(g["2026"])),
-            "debt_2025_usd": d25, "debt_2026_usd": d26, "rate_usd_per_sec": rate,
+            "debt_2025_usd": d25, "debt_2026_usd": d26,
+            "debt_2024_usd": _debt(r.get("2024"), g.get("2024")),
+            "rate_usd_per_sec": rate,
             "ratio_path": {y: round(v, 6) for y, v in sorted((r or {}).items()) if v is not None and y in PATH_YEARS},
         })
     if len(economies) < 170: raise RuntimeError(f"only {len(economies)} economies with both years; not trusted")

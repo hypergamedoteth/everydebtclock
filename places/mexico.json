@@ -13,6 +13,7 @@
   "symbol": "MX$"
  },
  "frequency": "monthly",
+ "release_lag_days": 60,
  "title": "Mexico Debt Clock: Live Public Sector Net Debt, Official Data",
  "headline": "public sector net debt",
  "headline_long": "public sector net debt",

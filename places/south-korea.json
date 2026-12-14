@@ -25,7 +25,7 @@
  "legend": "South Korea's central government debt is reported monthly, at month-end. Issuance happens in lumps at auctions and maturities, so the live number is a straight-line projection between official figures, shown here next to them.",
  "cadence": "Monthly. The Ministry publishes the Monthly Fiscal Trends about six weeks after the month ends.",
  "after_text": ", about six weeks after each month-end",
- "next_update": "The November 2026 month-end figure is expected in the Ministry's Monthly Fiscal Trends about six weeks after the month ends; this page re-bases to it automatically on the next daily build after it appears.",
+ "next_update": "The September 2026 month-end figure is expected in the Ministry's Monthly Fiscal Trends about six weeks after the month ends; this page re-bases to it automatically on the next daily build after it appears.",
  "population": {
   "value": 51820000,
   "noun": "people",
@@ -43,13 +43,13 @@
    "key": "cgdebt",
    "label": "South Korea central government debt",
    "short": "Central government debt",
-   "value": 1380500000000000,
-   "as_of": "2026-10-31",
+   "value": 1372100000000000,
+   "as_of": "2026-08-31",
    "prior_value": 1268100000000000,
    "prior_as_of": "2025-12-31",
    "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends (월간 재정동향), section 5 \"국가채무(중앙정부)\", KRW trillion",
-   "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
-   "source_locator": "Monthly Fiscal Trends PDF, section 5 table 국가채무(중앙정부), column 중앙정부 채무",
+   "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
+   "source_locator": "월간 재정동향 2026년 10월호, section 5 table 국가채무(중앙정부), row 2026.8 (August 31)",
    "includes": "Central government debt on a cash basis at face value: government bonds (Treasury bonds, housing bonds, foreign exchange stabilisation bonds), borrowings and Treasury obligations. Excludes local governments and public corporations.",
    "facts": [
     {
@@ -60,8 +60,8 @@
      "as_of": "2025-12-31",
      "note": "The same table's ratio to GDP at the latest year-end.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
-     "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
-     "source_locator": "section 5 table, GDP 대비 (%)"
+     "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
+     "source_locator": "월간 재정동향 2026년 10월호, section 5 table, GDP 대비 (%)"
     },
     {
      "key": "d1",
@@ -71,8 +71,8 @@
      "as_of": "2025-12-31",
      "note": "The Ministry's headline national debt: central government debt plus local government debt, cash basis. Published for year-ends in the same report. The same year it was 48.8% of GDP.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
-     "source_url": "https://www.mpb.go.kr/bbs/list.do?key=2607150044&bbsCtgrySn=2607130043",
-     "source_locator": "section on 국가채무(D1)"
+     "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
+     "source_locator": "월간 재정동향 2026년 10월호, section on 국가채무(D1)"
     }
    ],
    "history": [
@@ -111,35 +111,27 @@
     [
      "2026-08-31",
      1372100000000000
-    ],
-    [
-     "2026-09-30",
-     1369400000000000
-    ],
-    [
-     "2026-10-31",
-     1380500000000000
     ]
    ],
    "breakdown": [
     {
      "label": "Treasury bonds (국고채권)",
-     "value": 1275000000000000,
+     "value": 1263500000000000,
      "group": "Government bonds"
     },
     {
      "label": "National housing bonds (국민주택채권)",
-     "value": 72300000000000,
+     "value": 72800000000000,
      "group": "Government bonds"
     },
     {
      "label": "Foreign exchange stabilisation bonds (외평채권)",
-     "value": 31800000000000,
+     "value": 34200000000000,
      "group": "Government bonds"
     },
     {
      "label": "Borrowings (차입금)",
-     "value": 1300000000000,
+     "value": 1500000000000,
      "group": "Borrowings and obligations"
     },
     {

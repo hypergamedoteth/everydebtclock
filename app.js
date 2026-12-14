@@ -131,8 +131,8 @@
     });
     if (slug === 'limit_headroom') { const h = el.querySelector('#htl'), r = T.debt_subject_limit?.rate;
       live.push(t => { const x = get(slug, t); if (!(x > 0 && r > 0)) { h.textContent = x <= 0 ? 'Projected at or above the limit' : ''; return; }
-        const when = new Date((t + x / r) * 1000).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York'});
-        h.textContent = `Debt subject to the limit reaches the statutory limit on ${when} (about ${Math.round(x / r / 86400)} days from now). Same crossing as days_to_limit_estimate. Not the $41 trillion total-debt date. Projection, not a Treasury estimate.`; }); }
+        const when = new Date((t + x / r) * 1000).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago'});
+        h.textContent = `Debt subject to the limit reaches the statutory limit on ${when}, Central time (about ${Math.round(x / r / 86400)} days from now). days_to_limit_estimate counts the same crossing from the Daily Treasury Statement date, not from now. Not the $41 trillion total-debt date. Projection, not a Treasury estimate.`; }); }
     el.onclick = () => openModal(slug);
     return el;
   }
@@ -215,11 +215,11 @@
   if (sl?.status === 'ok' && lim?.status === 'ok' && sl.rate > 0) {
     const lh = document.createElement('div'); lh.className = 'hero second'; lh.id = 't-limit_headroom_hero';
     lh.innerHTML = `<div class="k">Room left under the debt limit · live</div><div class="big num" id="lhv">—</div>
-    <div class="sub"><span>Limit hit in <b class="num" id="lhd">—</b> days · around <b id="lhx">—</b></span><span class="note">our projection, before extraordinary measures</span></div>
+    <div class="sub"><span>Limit hit in <b class="num" id="lhd">—</b> days from now · around <b id="lhx">—</b></span><span class="note">our projection, before extraordinary measures. The API days count from the statement date.</span></div>
     <div class="sub3">$${(lim.base / 1e12).toFixed(3)}T limit − debt subject to limit (${usd(sl.base, 0)} at the ${esc(fmtDate(sl.as_of))} close, rising ${rateTxt(sl.rate)} on its 90-day trend). Tap for the math.</div>`;
     const lhv = lh.querySelector('#lhv'), lhd = lh.querySelector('#lhd'), lhx = lh.querySelector('#lhx');
     live.push(t => { const h = DER.limit_headroom(t); lhv.textContent = usd(h, 0); const dd = h / sl.rate / 86400; lhd.textContent = dd.toFixed(1);
-      lhx.textContent = new Date((t + h / sl.rate) * 1000).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York'}); });
+      lhx.textContent = new Date((t + h / sl.rate) * 1000).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago'}) + ', Central time'; });
     lh.onclick = () => openModal('limit_headroom');
     app.appendChild(lh);
   }

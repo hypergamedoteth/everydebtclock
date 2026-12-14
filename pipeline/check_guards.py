@@ -504,8 +504,12 @@ def check_this_pass():
     if "nta.gov.tw/singlehtml/17" not in (tw or {}).get("components", [{}])[0].get("source_url", ""):
         fail("Taiwan source URL is not the treasury clock page")
     kr = page("countries/south-korea/index.html")
-    if "mpb.go.kr/web/main/bbs" in kr or "bbs/list.do?key=2607150044" not in kr:
-        fail("South Korea page is not on the working publications board")
+    if "mpb.go.kr/web/main/bbs" in kr or "bbs/view.do?key=2607150044&pstSn=2610150008" not in kr:
+        fail("South Korea page does not cite the October 2026 Monthly Fiscal Trends issue")
+    krp = by.get("south-korea")
+    krc = (krp or {}).get("components", [{}])[0]
+    if krc.get("as_of") != "2026-08-31" or krc.get("value") != 1372100000000000:
+        fail(f"South Korea is not the August 31, 2026 fiscal-trends total (as_of {krc.get('as_of')} value {krc.get('value')})")
     for rel in ("places/chile.json", "places/india.json", "data/debt_by_year.json"):
         text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         if "http://www.ine.gob.cl" in text or "http://dea.gov.in" in text:
@@ -519,14 +523,35 @@ def check_this_pass():
         if not str(row.get("url") or "").startswith("/"):
             fail(f"places.json url for {row.get('slug')} is not root-relative")
     standalone = page("dist/debtclock-standalone.html")
-    if 'id="pcl" href="/states/' not in standalone and 'id="pcl" href="/countries/' not in standalone:
-        fail("standalone homepage card is not a root-relative place url")
+    if 'id="pcl" href="https://everydebtclock.com/states/' not in standalone and 'id="pcl" href="https://everydebtclock.com/countries/' not in standalone:
+        fail("standalone homepage card is not an absolute place url")
+    if 'href="states/' in standalone or 'href="countries/' in standalone:
+        fail("standalone file still has a relative place link")
     world = page("world/index.html")
     if "Treasury federal gross debt" not in world or "IMF general government, end-2025" not in world:
         fail("world US row does not label the Treasury total and the IMF general-government stock")
     nauru = page("countries/nauru/index.html")
-    if 'data-r="0"' not in nauru or "more than 25%" not in nauru:
-        fail("Nauru clock is not held for an IMF change over 25%")
+    if 'data-r="0"' not in nauru or "more than 25%" not in nauru or "prior trend" not in nauru or "Shown fixed" not in nauru:
+        fail("Nauru clock is not held for an IMF change over 25% that breaks the prior trend")
+    import rate_rule
+    weo = load("data/world_weo_debt.json")
+    by_iso = {e["iso3"]: e for e in weo["economies"]}
+    for iso, should_hold in (("NRU", True), ("MHL", True), ("SDN", True), ("KWT", False), ("COD", False)):
+        e = by_iso[iso]
+        d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+        if d["held"] != should_hold:
+            fail(f"{e['name']} held={d['held']} ({d['kind']}); expected held={should_hold}")
+    mx, ar = by.get("mexico"), by.get("argentina")
+    if not mx or places_build.release_lag_days(mx) != 60:
+        fail("Mexico release lag is not 60 days")
+    if places_build.freshness(mx, dt.date(2026, 12, 16))["stale"]:
+        fail("Mexico is stale on 2026-12-16; the 60-day lag should still cover September")
+    if not ar or places_build.freshness(ar, dt.date(2026, 12, 16))["stale"] is not True:
+        fail("Argentina is not stale on 2026-12-16 under the 45-day monthly lag")
+    for slug in ("japan", "denmark", "ireland", "portugal", "slovenia", "switzerland", "peru"):
+        p = by.get(slug)
+        if not p or not places_build.freshness(p)["reversal"]:
+            fail(f"{slug} is no longer held because one period dominates")
     jp_page = page("countries/japan/index.html")
     if "single period" not in jp_page:
         fail("Japan page does not say the rate is dominated by one period")

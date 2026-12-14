@@ -452,7 +452,8 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     name, slug = e["name"], e["slug"]
     import rate_rule
     raw_rate = float(f"{e['rate_usd_per_sec']:.12g}")
-    rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], raw_rate)
+    _d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], raw_rate)
+    rate, ann, held = _d["rate"], _d["ann"], _d["held"]
     rate = float(f"{rate:.12g}")
     # Same integer anchor the page's data-t uses, so the first paint matches the ticking formula.
     projected = e["debt_2025_usd"] if held else _now(e["debt_2025_usd"], rate, now, t0_i)
@@ -466,7 +467,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     peers, outside = _peers(e, D["economies"])
     faqs = cp.faqs(profile, us_profile, peers, outside)
     if held:
-        desc = h1 + f" The headline stays on the end-2025 stock because the IMF change of {ann:+.1%} is more than 25%. Not a live ledger."
+        desc = h1 + f" The headline stays on the end-2025 stock because {_d['because']}. Shown fixed. Not a live ledger."
     else:
         desc = h1 + " The live number is interpolated from IMF year-end figures, not a live ledger."
     img = f"og/places/{slug}.png"
@@ -480,8 +481,9 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     crumb = ('<div class="crumb"><a href="../../">← US national debt clock</a><span>·</span><a href="../../countries/">All country debt clocks</a>'
              '<span>·</span><a href="../../world/">World debt clock</a></div>')
     if held:
-        clock_note = (f"Held on the end-2025 stock. The IMF change to the end-2026 estimate is {ann:+.1%}, more than 25%. "
-                      f"That change is not drawn as a daily pace. Both stocks are IMF estimates, not a live ledger.")
+        clock_note = (f"Shown fixed. Held on the end-2025 stock because {_d['because']}. "
+                      f"That change is not drawn as a daily pace. The uncut interpolation would have been {_signed(raw_rate)} per second. "
+                      f"Both stocks are IMF estimates, not a live ledger.")
         kicker = "IMF estimate · held"
     elif rate < 0:
         clock_note = "Straight line from the end-2025 stock toward the IMF 2026 estimate. The series is falling, so the projection is below that stock. Not a live ledger."
@@ -514,9 +516,10 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
              f'The end-2025 figure was {_money0(e["debt_2025_usd"])} ({e["ratio_2025"]:.2f}% of GDP). '
              f'Years through 2025 are the published series. 2026 is the current-year estimate, based on information through September 30, 2026. '
              f'2027–2031 are IMF projections. '
-             + (f'The headline stays on the end-2025 stock. The IMF change to the 2026 estimate is {ann:+.1%}, more than 25%, so it is not drawn as a daily pace. ' if held else
+             + (f'The headline stays on the end-2025 stock because {_d["because"]}, so it is not drawn as a daily pace. Shown fixed. ' if held else
                 f'The live number above starts at the end-2025 stock on 1 January 2026 and reaches the 2026 estimate on 1 January 2027. '
-                f'It is below the end-2025 stock only when the IMF series from 2025 to 2026 is a decline. ')
+                + (f'{_d["because"][:1].upper() + _d["because"][1:]}, so that interpolation is drawn. ' if _d["because"] else "")
+                + f'It is below the end-2025 stock only when the IMF series from 2025 to 2026 is a decline. ')
              + f'It is not a live ledger. The dollar change includes exchange-rate effects, not only new borrowing. '
              f'This site has no official-source clock for {E(name)} yet, so this page uses IMF estimates.</p>'
              f'<p>This estimate is the general-government headline for {E(name)} on the <a href="../../world/">World Debt Clock</a>. '
@@ -531,12 +534,14 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
             f'<span class="h2n">IMF figures · interpolation labelled · source linked</span></div><div class="sk foot">'
             f'<p><b>The stock.</b> End-year general government gross debt in US dollars = GGXWDG_NGDP ÷ 100 × NGDPD. '
             f'The 2026 estimate is {_money0(e["debt_2026_usd"])}. End-2025 is {_money0(e["debt_2025_usd"])}.</p>'
-            + (f'<p><b>The headline</b> stays on the end-2025 stock. The IMF change is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ the end-2025 stock = {ann:+.1%}. '
-               f'That is more than 25%, so the clock does not extend it. The uncut interpolation would have been {_signed(raw_rate)} per second. '
+            + (f'<p><b>The headline</b> stays on the end-2025 stock. Shown fixed. The IMF change is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ the end-2025 stock = {ann:+.1%}. '
+               f'{_d["because"][:1].upper() + _d["because"][1:]}. The clock does not extend it. The uncut interpolation would have been {_signed(raw_rate)} per second. '
                f'{E(rate_rule.RULE)}</p>' if held else
                f'<p><b>The live number</b> starts at the end-2025 stock on 1 January 2026, 00:00 UTC, and reaches the 2026 estimate on 1 January 2027, 00:00 UTC. '
                f'2026 has {D["seconds_2026"]:,} seconds. The rate is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ {D["seconds_2026"]:,} = {_signed(rate)} per second. '
-               f'The clock shows that projection. It is below the end-2025 stock only when this rate is negative.</p>'
+               f'The clock shows that interpolation. It is below the end-2025 stock only when this rate is negative. '
+               + (f'{_d["because"][:1].upper() + _d["because"][1:]}. ' if _d["because"] else "")
+               + f'</p>'
                f'<p><code>projected = {e["debt_2025_usd"]:,} + {rate:.6f} × (seconds since 2026-01-01 00:00 UTC)</code></p>')
             + f'<p>The dollar change includes exchange-rate effects, because both stocks are current US dollars. This is not a live ledger of auctions and repayments.</p>'
             f'{_src_html()}<p>Page built from IMF data read {E(_stable_stamp(D))}. The World Economic Outlook edition was published {cp.PUBLISHED}.</p></div></section>')
@@ -606,8 +611,9 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
     icards = ""
     for e in items:
         import rate_rule
-        rate, _ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
-        label = "IMF end-2025 stock · held, change over 25%" if held else "IMF stock · as of Dec 31, 2025"
+        _d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+        rate, held = _d["rate"], _d["held"]
+        label = "IMF end-2025 stock · held, breaks the prior trend" if held else "IMF stock · as of Dec 31, 2025"
         icards += pb.hub_tile(f'{e["slug"]}/', e["name"], "general government debt", "$", e["debt_2025_usd"], rate, t0_i,
                               _card_pop(profiles.get(e["iso3"]), 2025), "person", now,
                               label, "IMF World Economic Outlook", "imf")
@@ -620,7 +626,7 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
              f'<section id="imf-estimates"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>IMF estimates</h2>'
              f'<span class="h2n">{len(items)}</span></div>'
              f'<p class="dnote">What this section counts: IMF World Economic Outlook, October 2026, general government gross debt (GGXWDG_NGDP times NGDPD), in US dollars, for economies without an official or harmonized stock above. '
-             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total, unless the card says held because the year-to-year change is more than 25%. The dollar change includes exchange-rate effects. '
+             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total, unless the card says held because the year-to-year change is more than 25% and it reverses or whipsaws the prior trend. The dollar change includes exchange-rate effects. '
              f'The published end-2025 stock, its date, and the source are on the card. '
              f'The <a href="../world/">World Debt Clock</a> uses these estimates as the general-government headline. '
              f'The <a href="../world/#imf">IMF comparison</a> on that page adds the same measure for every economy.</p>'

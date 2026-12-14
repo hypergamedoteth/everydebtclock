@@ -659,28 +659,52 @@ def not_before_publish(path, lastmod):
     return lastmod
 
 
-# Wording changes that are not a new source figure. Country clock pages were
-# rewritten on 2026-12-13 and again on 2026-12-14 (rates, staleness, sources).
-# debt-by-year paths are not included: this pass does not rewrite them.
-_CONTENT_CHANGED = "2026-12-14"
-_CONTENT_EXACT = {
-    "/countries/", "/world/", "/methodology/", "/debt-limit/", "/41-trillion/", "/press/",
-}
+# Per-page lastmod extras. A country clock uses that page's own source check
+# (the WEO fetch day for an IMF-only page). /about/ uses its content date.
+# One rewrite day is not applied to every country.
+_EXTRA_LASTMOD = None
+
+
+def _extra_lastmod_map():
+    global _EXTRA_LASTMOD
+    if _EXTRA_LASTMOD is not None:
+        return _EXTRA_LASTMOD
+    import clocktime
+    today = clocktime.chicago_today()
+    root = os.path.dirname(os.path.abspath(__file__))
+    out = {}
+    checks, _wealth = _source_checks(root, today)
+    for slug, day in checks.items():
+        if day:
+            out[f"/countries/{slug}/"] = day
+    weo_day = _stamp_day(os.path.join(root, "data", "world_weo_debt.json"), today, "fetched")
+    weo = _load_json(os.path.join(root, "data", "world_weo_debt.json")) or {}
+    for e in weo.get("economies") or []:
+        slug = e.get("slug")
+        if not slug:
+            continue
+        path = f"/countries/{slug}/"
+        if path not in out and weo_day:
+            out[path] = weo_day
+    about = parse(CONTENT.get("/about/"), today)
+    if about:
+        out["/about/"] = about
+    _EXTRA_LASTMOD = out
+    return out
 
 
 def content_changed(path):
-    """The day this URL's wording last changed, or None when lastmod stays the data date."""
+    """The day this URL was last checked or its wording dated, or None.
+
+    Country pages and /about/ come from _extra_lastmod_map. Other paths stay
+    on the data date.
+    """
     path = _normalize_path(path)
-    if path in _CONTENT_EXACT:
-        return _CONTENT_CHANGED
-    parts = [p for p in path.split("/") if p]
-    if len(parts) == 2 and parts[0] == "countries":
-        return _CONTENT_CHANGED
-    return None
+    return _extra_lastmod_map().get(path)
 
 
 def sitemap_lastmod(path, data_date):
-    """Data date, floored at first publish, and moved forward when the page wording changed."""
+    """Later of the data date (not before first publish) and that page's own check or content date."""
     day = not_before_publish(path, data_date)
     rev = content_changed(path)
     if rev and _newer(rev, day):

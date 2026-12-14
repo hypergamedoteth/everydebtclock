@@ -382,7 +382,8 @@ if WORLD:
     _us_note = (f'<p><b>World Debt Clock.</b> The United States row there starts at the IMF end-2025 general-government stock, '
                 f'{usd0(_us["usd"])} as of {fdate(_us["as_of"]) if len(_us["as_of"]) == 10 else _us["as_of"]}, '
                 f'and projects toward the IMF end-2026 estimate of {usd0(_us.get("imf_debt_2026") or 0)}. '
-                f'This page\'s clock is narrower and is not in that total: federal debt, gross, Treasury Debt to the Penny, as of {fdate(OFF_D)}.</p>')
+                f'This page is Treasury Debt to the Penny, federal debt, gross, as of {fdate(OFF_D)}. '
+                f'It is a later close, so it is higher by the borrowing since that year-end. It is not in the world total.</p>')
     intro = intro.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
     ssr = ssr.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
 import explore
@@ -714,8 +715,10 @@ def build_api():
                      f"(90-day Debt to the Penny pace; a projection, not a Treasury forecast).")
         est = api.get("days_to_limit_estimate") or {}
         if est.get("date_label") and est.get("days") is not None:
-            line += (f" Estimate: debt subject to the limit reaches the statutory limit in {est['days']} days, "
+            line += (f" Estimate: debt subject to the limit reaches the statutory limit in {est['days']} days "
+                     f"from the {fdate(est.get('from_date'))} Daily Treasury Statement, "
                      f"on {est['date_label']} (Table III-C headroom divided by that series' 90-day pace; "
+                     f"the homepage counts this same crossing from now; "
                      f"not an X-date, and not the $41 trillion date).")
         line += f" {SITE.replace('https://', '')}"
     open(f"{R}/api/daily.txt", "w").write(line + "\n")
@@ -1025,8 +1028,8 @@ if OFF_V:
 <table><tr><th>Site</th><th>Figure shown</th><th>Versus Treasury's {fdate(SNAP["treasury_date"])} record</th><th>Note</th></tr>{snap_rows}</table>
 <p>We are an independent site and are not affiliated with any of the sites listed or with the U.S. government.</p>
 <h2>What this page does not claim</h2>
-<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series goes stale only after the next release's normal publication date, one reporting interval plus the publisher's usual lag (114 days for a quarterly series, the Eurostat window that puts the Q3 2026 release around January 22, 2027). It does not go stale on a calendar anniversary of the period end while that release is still ahead. A country series whose latest period reverses, and outweighs, the rest of its year stays on the official figure. An IMF clock ticks only when the change from the end-2025 stock to the end-2026 estimate is 25% or less. A larger IMF change stays on the end-2025 stock, and both stocks are labelled estimates. No capped rate is substituted. World country rows show the published stock. A ticking number is labelled a projection.</li>
-<li>Two US dates are computed once and are not the same measure. The $41 trillion date is total public debt on the homepage clock (Debt to the Penny, 90-day pace). The days-to-limit date is debt subject to the limit (Daily Treasury Statement Table III-C) divided by that series' own 90-day pace. The second is not an X-date. Both are in /api/daily.json as total_debt_41t_crossing and days_to_limit_estimate.</li>
+<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series goes stale only after the next release's normal publication date, one reporting interval plus the publisher's usual lag (114 days for a quarterly series, the Eurostat window that puts the Q3 2026 release around January 22, 2027). It does not go stale on a calendar anniversary of the period end while that release is still ahead. Mexico's monthly release lag is 60 days. A country series whose latest period reverses, and outweighs, the rest of its year stays on the official figure. An IMF clock is held only when the change from the end-2025 stock to the end-2026 estimate is more than 25% and that move reverses or whipsaws the prior trend. The prior trend is the change in the same dollar stock from end-2024 to end-2025. Opposite signs are a reversal. The same sign is a whipsaw when the new change is more than twice the prior year's change. A larger change that continues the prior trend is still drawn. A held clock stays on the end-2025 stock and is labelled shown fixed. No capped rate is substituted. World country rows show the published stock. A ticking number is labelled a projection.</li>
+<li>Two US dates are computed once and are not the same measure. The $41 trillion date is total public debt on the homepage clock (Debt to the Penny, 90-day pace), a Central time calendar day. The days-to-limit date is debt subject to the limit (Daily Treasury Statement Table III-C) divided by that series' own 90-day pace. The API days count from the statement date. The homepage counts that same crossing from now. Both dates are Central time; each instant is the same calendar day in Eastern time, so one zone is shown. The second is not an X-date. Both are in /api/daily.json as total_debt_41t_crossing and days_to_limit_estimate.</li>
 <li>Per-person figures divide by a population count that Census publishes once a year, so they use a different date than the debt figure.</li>
 <li>Nothing here is financial advice.</li></ul>
 {src_links([SRC_DTP, SRC_DSL, SRC_POP, SRC_HH, SRC_IRS, ("Census, State and Local Government Finances", "https://www.census.gov/data/datasets/2024/econ/local/public-use-datasets.html")])}"""
@@ -1436,6 +1439,16 @@ idx_ = re.sub(r'(href|src)="(style\.css|app\.js)\?v=[^"]*"', r'\1="\2"', open(f"
 single = (idx_.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
              .replace("<!--DATA-->", "<script>window.DEBTCLOCK_DATA=" + json.dumps(D, separators=(",", ":")).replace("</", "<\\/") + ";</script>")
              .replace('<script src="app.js"></script>', f"<script>{js}</script>"))
+def _abs_site_url(url):
+    # Leave script templates (href="${...}") alone. Only rewrite real site paths.
+    if "$" in url or "{" in url:
+        return url
+    if url.startswith(("#", "mailto:", "javascript:", "data:")) or url.startswith(("http://", "https://", "//")):
+        return url
+    if url.startswith("/"):
+        return SITE + url
+    return SITE + "/" + url
+single = re.sub(r'\b((?:href|src)=")([^"]+)(")', lambda m: m.group(1) + _abs_site_url(m.group(2)) + m.group(3), single)
 os.makedirs(f"{R}/dist", exist_ok=True)
 open(f"{R}/dist/debtclock-standalone.html", "w").write(single)
 print(f"standalone: {len(single)//1024} KB; share pages: {len(urls)-1}; og images: {len(os.listdir(R+'/og'))}; site={SITE}")
@@ -1657,7 +1670,7 @@ def check_quotable():
     method = open(f"{R}/methodology/index.html", encoding="utf-8").read()
     if "total_debt_41t_crossing" not in method or "days_to_limit_estimate" not in method:
         raise SystemExit("methodology does not name the two crossing fields")
-    if "25% or less" not in method or "114 days" not in method:
+    if "prior trend" not in method or "114 days" not in method or "more than twice" not in method:
         raise SystemExit("methodology is missing the rate rule or the quarterly release lag")
     print("quotable pages ok")
 

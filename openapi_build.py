@@ -28,7 +28,7 @@ def _schema():
         "properties": {
             "days": {"type": "number"},
             "projected_date": {"type": "string", "format": "date"},
-            "date_label": {"type": "string", "description": "America/New_York calendar day, the same words the pages use."},
+            "date_label": {"type": "string", "description": "America/Chicago calendar day, the same words the pages use. The days count is from from_date, not from now."},
             "timezone": {"type": "string"},
             "per_day": {"type": "number"},
             "from_date": {"type": "string", "format": "date"},
@@ -110,7 +110,7 @@ def _schema():
                     "description": "When total public debt reaches $41 trillion on the homepage clock. Not days_to_limit_estimate.",
                     "properties": {
                         "date": {"type": "string", "format": "date"},
-                        "date_label": {"type": "string"},
+                        "date_label": {"type": "string", "description": "America/Chicago calendar day, including the zone name."},
                         "timezone": {"type": "string"},
                         "target_usd": {"type": "number"},
                         "method": {"type": "string"},
