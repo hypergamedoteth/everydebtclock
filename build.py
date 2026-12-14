@@ -249,7 +249,8 @@ HOME_FAQS = [
      f"Source: U.S. Treasury, Debt to the Penny; the clock on this page projects forward from that close and is re-based every business day. "
      f"For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same Historical Debt Outstanding series is {SITE}/data/us-debt-annual.json)."),
     ("How much is the US debt per person?",
-     f"US debt per person is {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census Bureau estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. "
+     f"The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census Bureau estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. "
+     f"The clock divides the live debt by that same population, so it ticks with the total. "
      f"Source: U.S. Treasury, Debt to the Penny, and the U.S. Census Bureau."),
 ]
 if INTEREST_DAY:
@@ -313,8 +314,8 @@ intro = (f"""<!--INTRO--><p class="quote asof" id="official">{LEAD_HTML}</p>
 <h1>US Debt Clock: Live National Debt</h1>
 <p class="answer">{answer_s} The figure is from <a href="{DTP_URL}" rel="noopener">U.S. Treasury, Debt to the Penny</a>.</p>
 <p>Every Debt Clock publishes this US debt clock and national debt clock from that Treasury close. The live total is the number above.</p>
-<p>That is <b>{usd2(PP_OFF)} per person</b>: the debt divided by the Census Bureau's estimate of
-{POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}. {proj_txt}</p>
+<p>The official per-person figure is <b>{usd2(PP_OFF)}</b>, based on Treasury's {fdate(OFF_D)} total divided by the Census Bureau's estimate of
+{POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}. The figure under the clock ticks with the live total. The population does not. {proj_txt}</p>
 <!--/INTRO-->""")
 # The World Debt Clock sentence is inserted after WORLD is computed, because the IMF general-government stock is not known yet.
 def row(slug):
@@ -362,8 +363,8 @@ if _chart:
                     f'Term dates are the constitutional dates already stored with this site.</p></section>')
 _home_more = _interest_html + _limit_html + _growth_html
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
-<div class="ppbig"><span class="l" title="Treasury's {fdate(OFF_D)} close divided by the Census Vintage 2025 population. The population is not projected, and this per-person figure stays on that record.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Treasury {fdate(OFF_D)} close ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
-<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks. Per person stays the Treasury record.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
+<div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
+<div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks, and per person ticks with it.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
 <div class="meta" style="margin-top:10px"><span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span><span class="badge">source: Treasury Debt to the Penny</span></div></div>
 <section class="intro" id="intro">{intro}</section>
 {_home_more}</div>
@@ -666,6 +667,7 @@ def build_api():
                                      "method": "90-day least-squares slope of Debt to the Penny × 86,400. This is the live clock. per_second_rate is that slope rounded to the cent. avg_daily_change_90d is the straight line between the window's end points, not this slope."}
                                     if td.get("status") == "ok" and td.get("rate") is not None else None),
         "debt_per_person_official": round(official / POP_OFF, 2) if official is not None and POP_OFF else None,
+        "debt_per_person_official_label": (f"Official per-person figure, as of Treasury's {rec_date} total" if official is not None and rec_date else None),
         "census_population_official": int(POP_OFF) if POP_OFF else None,
         "census_population_vintage": "Census Vintage 2025 (NST-EST2025)" if POP_OFF else None,
         "census_population_date": POP_OFF_DATE if POP_OFF else None,
@@ -674,7 +676,7 @@ def build_api():
         "per_person_basis": "_official = Treasury close / official Census estimate (no projection); _projected_now = projected debt / population projected at Census's stated rate. Pages quote _official.",
         "per_person_basis_code": "official_census",
         "displayed_per_person": "debt_per_person_official",
-        "displayed_per_person_note": "The figure the site displays. Treasury close divided by the official Census estimate. debt_per_person_projected_now divides a debt projection by a population projection and is not shown as debt per person.",
+        "displayed_per_person_note": "Official per-person figure quoted in the FAQ and this API: Treasury close divided by the official Census estimate. The homepage clock ticks by dividing the live debt total by that same Census count. debt_per_person_projected_now divides a debt projection by a population projection and is not shown as debt per person.",
         "stale": bool(td.get("stale") or M.get("debt_closes_stale")),
         "source_url": td.get("source") or "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
         "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny",
@@ -833,10 +835,10 @@ if OFF_V:
 
     # 2) National debt per person
     pp = OFF_V / POP_OFF
-    body = f"""<p class="k">Treasury close {fdate(OFF_D)} ÷ Census population {fdate(POP_OFF_DATE)}</p><div class="v">{usd2(pp)}</div>
-<p><b>Answer.</b> The national debt per person is <b>{usd2(pp)}</b>. That is Treasury's official total public debt outstanding of {usd2(OFF_V)}
-at the close of business on {fdate(OFF_D)}, divided by the Census Bureau's official estimate of {POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}
-(Vintage 2025, the latest official estimate).</p>
+    body = f"""<p class="k">Official per-person figure · Treasury's {fdate(OFF_D)} total ÷ Census population {fdate(POP_OFF_DATE)}</p><div class="v">{usd2(pp)}</div>
+<p><b>Answer.</b> The official per-person figure is <b>{usd2(pp)}</b>, based on Treasury's {fdate(OFF_D)} total public debt outstanding of {usd2(OFF_V)},
+divided by the Census Bureau's official estimate of {POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}
+(Vintage 2025, the latest official estimate). The homepage clock divides the live debt by that same population, so that figure ticks. This page quotes the official figure.</p>
 <h2>Other ways to divide it</h2>
 <table><tr><th>Measure</th><th>Amount</th><th>Basis</th></tr>
 <tr><td>Per person</td><td class="num">{usd2(pp)}</td><td>Total debt ({fdate(OFF_D)}) ÷ {POP_OFF:,.0f} residents ({fdate(POP_OFF_DATE)})</td></tr>
@@ -1005,7 +1007,7 @@ if OFF_V:
 <tr><td>Debt subject to the limit, statutory limit</td><td><a href="{SRC_DSL[1]}" rel="noopener">Treasury, Daily Treasury Statement, Table III-C</a></td><td>Same method; headroom is the limit minus debt subject to the limit.</td></tr>
 <tr><td>Federal spending, revenue, deficit (fiscal year to date)</td><td>Treasury Monthly Treasury Statement (MTS) and Daily Treasury Statement (DTS)</td><td>Anchored to the latest MTS; days after it are added from DTS cash figures converted to budget basis with last year's MTS÷DTS ratio. Revenue is within roughly ±4% of the official total on that basis, which is why those tiles say so.</td></tr>
 <tr><td>Interest on the debt</td><td>Treasury, Average Interest Rates on Treasury Securities, and the MTS/DTS interest lines</td><td>Annual interest = live debt × the average rate on interest-bearing debt. It is a calculation, labelled as such.</td></tr>
-<tr><td>Per person</td><td><a href="{SRC_POP[1]}" rel="noopener">Census Bureau, Vintage 2025 population estimates</a></td><td>{POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}, the official estimate. Debt per person is the Treasury close divided by that count. It is not grown forward. The population clock elsewhere on the site is a separate projection of headcount.</td></tr>
+<tr><td>Per person</td><td><a href="{SRC_POP[1]}" rel="noopener">Census Bureau, Vintage 2025 population estimates</a></td><td>{POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}, the official estimate. The official per-person figure is Treasury's {fdate(OFF_D)} total divided by that count. The homepage clock ticks by dividing the live total by the same count. The population is not grown forward. The population clock elsewhere on the site is a separate projection of headcount.</td></tr>
 <tr><td>GDP, debt-to-GDP</td><td>Bureau of Economic Analysis, NIPA Table 1.1.5 (read through the DBnomics mirror)</td><td>Latest quarter, ticking at the four-quarter trend.</td></tr>
 <tr><td>Federal Reserve holdings, M2</td><td>New York Fed SOMA; Federal Reserve H.6</td><td>Latest published value, ticking at the recent trend.</td></tr>
 <tr><td>State debt clocks</td><td>Census Bureau, Annual Survey of State and Local Government Finances</td><td>Annual and about two years old when published; see each <a href="../states/">state page</a> for its method.</td></tr>
@@ -1114,7 +1116,7 @@ def write_facts():
     def add(label, text):
         rows.append(f"<li><b>{html.escape(label)}.</b> {text}</li>")
     add("US federal debt", f"As of {fdate(OFF_D)}, US federal debt is {tril(OFF_V)} ({usd2(OFF_V)}). Source: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a>.")
-    add("Debt per person", f"US debt per person is {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. Sources: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a> and <a href=\"{html.escape(SRC_POP[1])}\" rel=\"noopener\">the U.S. Census Bureau</a>.")
+    add("Debt per person", f"The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. Sources: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a> and <a href=\"{html.escape(SRC_POP[1])}\" rel=\"noopener\">the U.S. Census Bureau</a>.")
     if INTEREST_DAY and ig.get("ttm") and ig.get("as_of"):
         add("Interest per day", f"Treasury's interest-expense dataset totaled {usd0(ig['ttm'])} in the 12 months ending {fdate(ig['as_of'])}, about {bil((ig.get('rate') or 0) * 86400 if ig.get('rate') else ig['ttm'] / 365.25)} a day on an accrual basis. Source: <a href=\"{html.escape(intr_url)}\" rel=\"noopener\">U.S. Treasury, Interest Expense on the Public Debt Outstanding</a>.")
     if pub.get("base") is not None and igov.get("base") is not None:
@@ -1340,7 +1342,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "## Answers",
     "These sentences are computed at build time from the same official figures as the pages. Projected figures say so.",
     f"- How much is the US national debt right now? {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)}. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same series is {SITE}/data/us-debt-annual.json).",
-    f"- How much is the national debt per person? {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}.",
+    f"- How much is the national debt per person? The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}.",
     ("- How much interest does the US pay per day? " + INTEREST_DAY if INTEREST_DAY else "- How much interest does the US pay per day? Not available from the current interest-expense and average-rate inputs."),
     f"- When will the US national debt hit ${MILE['n']} trillion? {MILE['quote']}",
     (f"- World government debt: {world_build.lead_claim(WORLD, clocktime.chicago_today())} "
@@ -1590,9 +1592,12 @@ def check_quotable():
     for label, blob in (("homepage", home), ("llms.txt", llms)):
         if official_pp not in blob:
             raise SystemExit(f"{label} is missing the official per-person figure {official_pp}")
+    faq_blob = home.split('id="faq"', 1)[-1].split("</section>", 1)[0]
+    faq_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", faq_blob)).lower()
+    if official_pp not in faq_blob or "official per-person figure" not in faq_text or fdate(OFF_D).lower() not in faq_text:
+        raise SystemExit("homepage FAQ per-person figure is not labelled official")
     proj_pp = usd2(val("debt_total") / val("population")) if val("debt_total") and val("population") else None
     if proj_pp and proj_pp != official_pp:
-        faq_blob = home.split('id="faq"', 1)[-1].split("</section>", 1)[0]
         for label, blob in (("homepage FAQ", faq_blob), ("llms.txt", llms)):
             if proj_pp in blob:
                 raise SystemExit(f"{label} quotes the live per-person projection {proj_pp}")
@@ -1624,11 +1629,16 @@ def check_quotable():
     added = {"debt_subject_to_limit", "statutory_limit", "dts_record_date", "debt_limit_headroom",
              "debt_limit_reported_status", "days_to_limit_estimate", "extraordinary_measures",
              "per_person_basis_code", "displayed_per_person", "displayed_per_person_note",
+             "debt_per_person_official_label",
              "currency", "as_of_utc", "attribution", "next_expected_update", "total_debt_41t_crossing"}
     extra = set(api) - expect - added
     missing = expect - set(api)
     if missing or extra or api.get("schema_version") != 2:
         raise SystemExit("api/daily.json format changed: missing " + " ".join(sorted(missing)) + " extra " + " ".join(sorted(extra)))
+    pp_label = api.get("debt_per_person_official_label") or ""
+    if ("official" not in pp_label.lower() or "per-person" not in pp_label.lower()
+            or (api.get("treasury_record_date") or "") not in pp_label):
+        raise SystemExit("api/daily.json per-person figure is not labelled official")
     if "debt_subject_to_limit" not in api or "statutory_limit" not in api or "dts_record_date" not in api:
         raise SystemExit("api/daily.json is missing the debt-limit fields")
     if api.get("currency") != "USD" or api.get("attribution") != DAILY_ATTRIBUTION:

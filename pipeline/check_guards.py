@@ -171,6 +171,41 @@ def check_imf_explain():
             fail(f"{place['slug']}: page still says the IMF figure is wider only when the clock is central")
 
 
+def check_official_per_person_label():
+    """The FAQ and the API must call the Treasury-close per-person figure official.
+
+    The homepage clock ticks. This figure is the official close divided by the
+    Census count, so an unlabelled dollar amount reads as the live hero.
+    """
+    api = load("api/daily.json")
+    official = api.get("debt_per_person_official")
+    rec = api.get("treasury_record_date") or ""
+    label = api.get("debt_per_person_official_label") or ""
+    if not isinstance(official, (int, float)) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", rec):
+        fail("api/daily.json per-person official figure is missing its Treasury as-of")
+        return
+    low = label.lower()
+    if "official" not in low or "per-person" not in low and "per person" not in low or rec not in label:
+        fail("api/daily.json debt_per_person_official is not labelled as the official per-person figure")
+    import datetime as dt
+    shown = f"${official:,.2f}"
+    home = page("index.html")
+    if 'id="faq"' not in home:
+        fail("homepage FAQ missing")
+        return
+    faq = home.split('id="faq"', 1)[1].split("</section>", 1)[0]
+    text = html.unescape(re.sub(r"<[^>]+>", " ", faq))
+    text = re.sub(r"\s+", " ", text)
+    at = text.find(shown)
+    if at < 0:
+        fail(f"homepage FAQ is missing the official per-person figure {shown}")
+        return
+    window = text[max(0, at - 120):at + len(shown) + 180].lower()
+    pretty = dt.date.fromisoformat(rec).strftime("%b %-d, %Y").lower()
+    if "official" not in window or ("per-person" not in window and "per person" not in window) or pretty not in window:
+        fail("homepage FAQ per-person figure is not labelled official")
+
+
 def check_per_person():
     api = load("api/daily.json")
     if api.get("per_person_basis_code") != "official_census":
@@ -420,6 +455,7 @@ PER_PERSON_KEYS = (
     "per_person_basis_code",
     "displayed_per_person",
     "displayed_per_person_note",
+    "debt_per_person_official_label",
 )
 _HH_NEEDLES = (
     "debt_per_household",
@@ -584,6 +620,7 @@ def main():
     check_stale_and_holds(places_api)
     check_world_review()
     check_imf_explain()
+    check_official_per_person_label()
     check_per_person()
     check_sampling_and_copy(places_api)
     check_held_copy()

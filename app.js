@@ -161,7 +161,7 @@
     if (!hero.querySelector('#hv')) {
       hero.innerHTML = `<div class="k">Live estimate · US national debt${d.held_at_limit ? ' · held at the debt limit' : ''}</div>
       <div class="big num" id="hv">${usd(xNow)}</div>
-      <div class="ppbig"><span class="l" title="Treasury's ${esc(fmtDate(T.debt_total?.as_of))} close divided by the Census count. This per-person figure stays on that record.">Per person</span><span class="num" id="pp-person">${officialPp}</span><span class="note">Treasury ${esc(fmtDate(T.debt_total?.as_of))} close ÷ Census ${esc(fmtDate(T.population?.as_of))}.</span></div>
+      <div class="ppbig"><span class="l" title="${esc(PPB)}">Per person</span><span class="num" id="pp-person">${officialPp}</span><span class="note">Live total ÷ Census ${esc(fmtDate(T.population?.as_of))}.</span></div>
       <div class="sub"><span>${rateTxt(d.rate)}</span> <span class="note">rate: 90-day least-squares trend (${d.calc?.n || '—'} daily closes), backtested vs next Treasury close, avg error ${d.validation?.mean_abs_error_pct != null ? d.validation.mean_abs_error_pct.toFixed(3) + '%' : 'n/a'}</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
       <div class="meta" style="margin-top:10px">${badges(d)}<span class="badge">source: Treasury Debt to the Penny</span></div>`;
     }
@@ -170,7 +170,7 @@
     live.push(t => {
       const x = val('debt_total', t);
       if (hv) hv.textContent = usd(x, 2);
-      if (pp) pp.textContent = officialPp;
+      if (pp) pp.textContent = usd(x / popOff(), 2);
       if (hs) hs.textContent = '+' + usd(x - val('debt_total', OPENED), 0);
       if (hi) hi.textContent = usd(DER.interest_since_open(t), 0);
     });
