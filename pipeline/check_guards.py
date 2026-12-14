@@ -531,12 +531,32 @@ def check_this_pass():
     if "Treasury federal gross debt" not in world or "IMF general government, end-2025" not in world:
         fail("world US row does not label the Treasury total and the IMF general-government stock")
     nauru = page("countries/nauru/index.html")
-    if 'data-r="0"' not in nauru or "more than 25%" not in nauru or "prior trend" not in nauru or "Shown fixed" not in nauru:
-        fail("Nauru clock is not held for an IMF change over 25% that breaks the prior trend")
+    nauru_rate = re.search(r'data-r="([^"]+)"', nauru)
+    if not nauru_rate or float(nauru_rate.group(1)) == 0 or "Shown fixed" in nauru:
+        fail("Nauru is still held; a same-sign move over 25% should tick")
+    if "The IMF series jumps" not in nauru:
+        fail("Nauru is missing the large-move caveat")
+    if "whipsaw" in nauru.lower() or "whipsaw" in world.lower():
+        fail("a page still says whipsaw")
+    sudan = page("countries/sudan/index.html")
+    sudan_method = sudan.split('id="method"', 1)[-1].split("</section>", 1)[0]
+    if 'data-r="0"' not in sudan or "reverses the prior trend" not in sudan or "Shown fixed" not in sudan:
+        fail("Sudan is not held for a reversal of the prior trend")
+    if sudan_method.lower().count("more than 25%") != 1:
+        fail("Sudan's held paragraph says more than 25% more than once")
+    import fetch_korea
+    fetch_korea.test_citation_idempotent()
+    daily = open(os.path.join(ROOT, "api", "daily.txt"), encoding="utf-8").read()
+    if "11:59:59 PM Eastern" not in daily or "10:59:59 PM Central" not in daily:
+        fail("daily.txt does not say when the days-to-limit count starts")
     import rate_rule
     weo = load("data/world_weo_debt.json")
     by_iso = {e["iso3"]: e for e in weo["economies"]}
-    for iso, should_hold in (("NRU", True), ("MHL", True), ("SDN", True), ("KWT", False), ("COD", False)):
+    for iso, should_hold in (
+        ("MHL", True), ("SDN", True),
+        ("NRU", False), ("BWA", False), ("NGA", False), ("KAZ", False), ("BTN", False), ("IRQ", False),
+        ("KWT", False), ("COD", False), ("SWZ", False), ("GUY", False), ("RUS", False),
+    ):
         e = by_iso[iso]
         d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
         if d["held"] != should_hold:

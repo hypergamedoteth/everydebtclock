@@ -58,7 +58,7 @@ def _imf_row(e, now, anchor_ts):
     """End-2025 stock at 2026-01-01 00:00 UTC, straight line to the end-2026 estimate at 2027-01-01 00:00 UTC.
 
     The stock in the sum is the end-2025 figure. The end-2026 estimate is the target, not today's balance.
-    A change of more than 25% is not extended when it reverses or whipsaws the prior trend.
+    A change of more than 25% is not extended when it reverses the prior trend.
     The row then stays on the end-2025 stock.
     """
     import rate_rule
@@ -397,7 +397,7 @@ def held_fixed_sentence(rows):
         n = len(extreme)
         verb = "is" if n == 1 else "are"
         noun = "IMF estimate" if n == 1 else "IMF estimates"
-        parts.append(f"{n} {noun} {verb} held at the end-2025 stock because the IMF year-to-year change is more than 25% and it reverses or whipsaws the prior trend, and {verb} not projected: {', '.join(shown)}{extra}.")
+        parts.append(f"{n} {noun} {verb} held at the end-2025 stock because the IMF year-to-year change is more than 25% and it reverses the prior trend, and {verb} not projected: {', '.join(shown)}{extra}.")
     if not parts:
         return ""
     return " " + " ".join(parts)
@@ -487,7 +487,7 @@ def _faqs(W, today=None):
          "A narrower federal or central series is shown under the country name and is not added; the IMF estimate supplies the general-government stock instead."),
         ("How is the IMF figure estimated?",
          "Each IMF stock is GGXWDG_NGDP divided by 100, times NGDPD, from the October 2026 World Economic Outlook. "
-         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027, except when that change is more than 25% and it reverses or whipsaws the prior trend. Those rows stay on the end-2025 stock. "
+         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027, except when that change is more than 25% and it reverses the prior trend. Those rows stay on the end-2025 stock. "
          "The end-2026 figure is a year-end target, not a balance already recorded. The line is below the end-2025 stock only when that series is falling. It is a projection, not a live ledger."),
         ("Why does a headline differ from the IMF number?",
          f"A national, Eurostat or QPSD stock can use a different date and exchange rate from the IMF end-2026 dollars, and the pure IMF sum for these economies is {panel_s}. "

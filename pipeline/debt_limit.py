@@ -15,6 +15,11 @@ from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
 CT = ZoneInfo("America/Chicago")
+# The days count is measured from this instant on the statement's record date.
+COUNT_FROM = (
+    "11:59:59 PM Eastern on the statement date, the end of that record day "
+    "(10:59:59 PM Central)"
+)
 MILLION = 1_000_000.0
 
 CAT_PUBLIC = "Debt Held by the Public"
@@ -196,9 +201,9 @@ def days_to_limit(headroom, rate_per_second, as_of, t0=None):
         "per_day": round(per_day, 2),
         "from_date": as_of,
         "method": (
-            "Estimate, not a Treasury forecast. The days count is from the Daily Treasury Statement date "
-            "(from_date), not from the moment a visitor opens the page. The homepage counts the same crossing "
-            "from now. Headroom (statutory limit minus debt subject to the limit) divided by the 90-day "
+            "Estimate, not a Treasury forecast. The days count starts at " + COUNT_FROM + ", "
+            "the Daily Treasury Statement close on from_date, not from the moment a visitor opens the page. "
+            "The homepage counts the same crossing from now. Headroom (statutory limit minus debt subject to the limit) divided by the 90-day "
             "least-squares daily change in debt subject to the limit, from Daily Treasury Statement Table III-C. "
             "The date is the America/Chicago calendar day. That instant is the same calendar day in Eastern time. "
             "Debt does not rise in a straight line. This ignores the Treasury cash balance, tax season, and "

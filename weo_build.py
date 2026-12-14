@@ -536,7 +536,7 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
             f'The 2026 estimate is {_money0(e["debt_2026_usd"])}. End-2025 is {_money0(e["debt_2025_usd"])}.</p>'
             + (f'<p><b>The headline</b> stays on the end-2025 stock. Shown fixed. The IMF change is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ the end-2025 stock = {ann:+.1%}. '
                f'{_d["because"][:1].upper() + _d["because"][1:]}. The clock does not extend it. The uncut interpolation would have been {_signed(raw_rate)} per second. '
-               f'{E(rate_rule.RULE)}</p>' if held else
+               f'{E(rate_rule.PRIOR)}</p>' if held else
                f'<p><b>The live number</b> starts at the end-2025 stock on 1 January 2026, 00:00 UTC, and reaches the 2026 estimate on 1 January 2027, 00:00 UTC. '
                f'2026 has {D["seconds_2026"]:,} seconds. The rate is ({_money0(e["debt_2026_usd"])} − {_money0(e["debt_2025_usd"])}) ÷ {D["seconds_2026"]:,} = {_signed(rate)} per second. '
                f'The clock shows that interpolation. It is below the end-2025 stock only when this rate is negative. '
@@ -613,7 +613,7 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
         import rate_rule
         _d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
         rate, held = _d["rate"], _d["held"]
-        label = "IMF end-2025 stock · held, breaks the prior trend" if held else "IMF stock · as of Dec 31, 2025"
+        label = "IMF end-2025 stock · held, reverses the prior trend" if held else "IMF stock · as of Dec 31, 2025"
         icards += pb.hub_tile(f'{e["slug"]}/', e["name"], "general government debt", "$", e["debt_2025_usd"], rate, t0_i,
                               _card_pop(profiles.get(e["iso3"]), 2025), "person", now,
                               label, "IMF World Economic Outlook", "imf")
@@ -626,7 +626,7 @@ def _patch_countries(R, economies, upgrades=None, profiles=None, now=None, D=Non
              f'<section id="imf-estimates"><div class="sh"><span class="bar" style="background:var(--amber)"></span><h2>IMF estimates</h2>'
              f'<span class="h2n">{len(items)}</span></div>'
              f'<p class="dnote">What this section counts: IMF World Economic Outlook, October 2026, general government gross debt (GGXWDG_NGDP times NGDPD), in US dollars, for economies without an official or harmonized stock above. '
-             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total, unless the card says held because the year-to-year change is more than 25% and it reverses or whipsaws the prior trend. The dollar change includes exchange-rate effects. '
+             f'The headline is an estimate interpolated from IMF year-end figures, not a live ledger and not an official total, unless the card says held because the year-to-year change is more than 25% and it reverses the prior trend. The dollar change includes exchange-rate effects. '
              f'The published end-2025 stock, its date, and the source are on the card. '
              f'The <a href="../world/">World Debt Clock</a> uses these estimates as the general-government headline. '
              f'The <a href="../world/#imf">IMF comparison</a> on that page adds the same measure for every economy.</p>'

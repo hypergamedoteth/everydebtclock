@@ -4,7 +4,7 @@ section "5. 국가채무(중앙정부)": central government debt (중앙정부 �
 Cross-checks: debt = government bonds + borrowings + Treasury obligations (국채 + 차입금 + 국고채무부담행위). Needs the `pypdf` package (pip install pypdf);
 without it the file is left untouched. The trend is the official change over the closest available point to twelve months earlier (history accumulates from each report).
 Never invents a number; any error leaves the file untouched (exit 0)."""
-import re, sys, io, urllib.parse
+import json, re, sys, io, urllib.parse
 from place_util import *
 
 BASE = "https://www.mpb.go.kr"
@@ -67,6 +67,53 @@ def parse(pdf):
     if not out: raise RuntimeError("debt table not found")
     return out, d1
 
+def row_ref(last):
+    """The section 5 row label, '2026.8' for the August 31 stock."""
+    y, m, _d = last.split("-")
+    return f"{int(y)}.{int(m)}"
+
+# Fact locators are rewritten in full on every run. A prefix must not be stacked
+# onto whatever the file already says.
+_FACT_TAIL = {
+    "pctgdp": "section 5 table, GDP 대비 (%)",
+    "d1": "section on 국가채무(D1)",
+}
+
+def apply_citation(p, title, view, last):
+    """Point the component and its facts at one issue. A second call leaves the same strings."""
+    c = p["components"][0]
+    row = row_ref(last)
+    c["source_url"] = view
+    c["source_locator"] = f"{title}, section 5 table 국가채무(중앙정부), row {row}"
+    for f in c.get("facts") or []:
+        tail = _FACT_TAIL.get(f.get("key"))
+        if tail is None and "mpb.go.kr" not in (f.get("source_url") or ""):
+            continue
+        f["source_url"] = view
+        f["source_locator"] = f"{title}, {tail}" if tail else c["source_locator"]
+    return p
+
+def test_citation_idempotent():
+    """Running the citation update twice must not stack the issue title or drop the row."""
+    p = {"components": [{"source_url": "https://www.mpb.go.kr/bbs/list.do?key=1",
+                         "source_locator": "old",
+                         "facts": [
+                             {"key": "pctgdp", "source_url": "https://www.mpb.go.kr/old", "source_locator": "월간 재정동향 10월호; section 5 table, GDP 대비 (%)"},
+                             {"key": "d1", "source_url": "https://www.mpb.go.kr/old", "source_locator": "section on 국가채무(D1)"},
+                         ]}]}
+    title, view, last = "월간 재정동향 10월호", "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008", "2026-08-31"
+    apply_citation(p, title, view, last)
+    once = json.loads(json.dumps(p))
+    apply_citation(p, title, view, last)
+    c = p["components"][0]
+    if p != once:
+        raise SystemExit("korea citation changed on the second run")
+    if "row 2026.8" not in c["source_locator"]:
+        raise SystemExit("korea citation dropped the row reference")
+    if "10월호; 10월호" in json.dumps(p) or c["source_locator"].count("10월호") != 1:
+        raise SystemExit("korea citation stacked the issue title")
+    return p
+
 def build(p):
     title, view, links = latest_pdf()
     got = None
@@ -86,13 +133,8 @@ def build(p):
         c0["history"] = [pair for pair in (c0.get("history") or []) if pair[0] <= last]
         c0["as_of"] = last
     p = rebase(p, {a: v["debt"] * T for a, v in tab.items()}, tol_days=200)
+    apply_citation(p, title, view, last)
     c = p["components"][0]; v = tab[last]
-    c["source_url"] = view
-    c["source_locator"] = f"{title}, section 5 table 국가채무(중앙정부), through {last}"
-    for f in c.get("facts", []):
-        if "mpb.go.kr" in (f.get("source_url") or ""):
-            f["source_url"] = view
-            f["source_locator"] = f"{title}; " + (f.get("source_locator") or "")
     c["breakdown"] = [{"label": "Treasury bonds (국고채권)", "value": int(v["kor"] * T), "group": "Government bonds"},
                       {"label": "National housing bonds (국민주택채권)", "value": int(v["hou"] * T), "group": "Government bonds"},
                       {"label": "Foreign exchange stabilisation bonds (외평채권)", "value": int(v["fx"] * T), "group": "Government bonds"},

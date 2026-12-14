@@ -49,7 +49,7 @@
    "prior_as_of": "2025-12-31",
    "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends (월간 재정동향), section 5 \"국가채무(중앙정부)\", KRW trillion",
    "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
-   "source_locator": "월간 재정동향 2026년 10월호, section 5 table 국가채무(중앙정부), row 2026.8 (August 31)",
+   "source_locator": "월간 재정동향 10월호, section 5 table 국가채무(중앙정부), row 2026.8",
    "includes": "Central government debt on a cash basis at face value: government bonds (Treasury bonds, housing bonds, foreign exchange stabilisation bonds), borrowings and Treasury obligations. Excludes local governments and public corporations.",
    "facts": [
     {
@@ -61,7 +61,7 @@
      "note": "The same table's ratio to GDP at the latest year-end.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
      "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
-     "source_locator": "월간 재정동향 2026년 10월호, section 5 table, GDP 대비 (%)"
+     "source_locator": "월간 재정동향 10월호, section 5 table, GDP 대비 (%)"
     },
     {
      "key": "d1",
@@ -72,7 +72,7 @@
      "note": "The Ministry's headline national debt: central government debt plus local government debt, cash basis. Published for year-ends in the same report. The same year it was 48.8% of GDP.",
      "source_name": "Ministry of Planning and Budget, Monthly Fiscal Trends",
      "source_url": "https://www.mpb.go.kr/bbs/view.do?key=2607150044&pstSn=2610150008",
-     "source_locator": "월간 재정동향 2026년 10월호, section on 국가채무(D1)"
+     "source_locator": "월간 재정동향 10월호, section on 국가채무(D1)"
     }
    ],
    "history": [

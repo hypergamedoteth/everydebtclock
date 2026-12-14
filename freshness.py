@@ -662,7 +662,14 @@ def not_before_publish(path, lastmod):
 # Per-page lastmod extras. A country clock uses that page's own source check
 # (the WEO fetch day for an IMF-only page). /about/ uses its content date.
 # One rewrite day is not applied to every country.
+# Wording that changed on 2026-12-14 (the follow-up to #78): the IMF hold
+# sentence, the world US comparison, the methodology rule, and the countries
+# hub note. Official country pages are not in this set. The homepage stays
+# the Treasury record date.
+_WORDING = "2026-12-14"
+_WORDING_EXACT = {"/world/", "/methodology/", "/countries/"}
 _EXTRA_LASTMOD = None
+_IMF_WORDING = None
 
 
 def _extra_lastmod_map():
@@ -689,18 +696,28 @@ def _extra_lastmod_map():
     about = parse(CONTENT.get("/about/"), today)
     if about:
         out["/about/"] = about
+    global _IMF_WORDING
+    # IMF-only clocks are the ones filled from the WEO fetch, not a place file.
+    _IMF_WORDING = {path for path, day in out.items()
+                    if path.count("/") == 3 and path.startswith("/countries/") and path not in {f"/countries/{slug}/" for slug in checks}}
     _EXTRA_LASTMOD = out
     return out
 
 
 def content_changed(path):
-    """The day this URL was last checked or its wording dated, or None.
+    """The day this URL was last checked, or the day its wording changed, whichever is later.
 
-    Country pages and /about/ come from _extra_lastmod_map. Other paths stay
-    on the data date.
+    Country pages and /about/ come from _extra_lastmod_map. IMF-only clocks,
+    /world/, /methodology/, and /countries/ also move to the day their wording
+    changed. Other paths stay on the data date. The homepage is not listed.
     """
     path = _normalize_path(path)
-    return _extra_lastmod_map().get(path)
+    _extra_lastmod_map()
+    day = _EXTRA_LASTMOD.get(path)
+    if path in _WORDING_EXACT or path in (_IMF_WORDING or set()):
+        if not day or _newer(_WORDING, day):
+            day = _WORDING
+    return day
 
 
 def sitemap_lastmod(path, data_date):
