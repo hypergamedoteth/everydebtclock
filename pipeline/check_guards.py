@@ -516,8 +516,8 @@ def check_no_household_debt():
 # August 31, 2026 central-government stock, 월간 재정동향 10월호, ₩1,372.1 trillion.
 # Later issues may move the month forward (the 12월호 is end-October ₩1,380.5 trillion).
 # A backwards as-of, or a total outside a band of the previous point, still fails.
-KR_FLOOR_AS_OF = "2026-08-31"
-KR_FLOOR_VALUE = 1372100000000000
+KR_FLOOR_AS_OF = "2026-10-31"
+KR_FLOOR_VALUE = 1380500000000000
 
 
 def korea_plausible(component):
@@ -530,7 +530,7 @@ def korea_plausible(component):
     except ValueError:
         return f"South Korea as_of {as_of!r} is not a date"
     if as_of < KR_FLOOR_AS_OF:
-        return f"South Korea as_of {as_of} is before the August 31, 2026 floor"
+        return f"South Korea as_of {as_of} is before the October 31, 2026 floor"
     if as_of_d > dt.date.today():
         return f"South Korea as_of {as_of} is in the future"
     nxt = as_of_d.replace(day=28) + dt.timedelta(days=4)
@@ -555,7 +555,7 @@ def korea_plausible(component):
     if move > band:
         return (f"South Korea {value} moved {move:.1%} from {prev_d} {prev_v}, outside the {band:.0%} band")
     if abs(value / KR_FLOOR_VALUE - 1) > 0.20:
-        return (f"South Korea {value} is outside 20% of the August 31, 2026 stock {KR_FLOOR_VALUE}")
+        return (f"South Korea {value} is outside 20% of the October 31, 2026 stock {KR_FLOOR_VALUE}")
     return ""
 
 
