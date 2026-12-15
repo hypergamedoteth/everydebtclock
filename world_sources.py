@@ -139,11 +139,12 @@ def qpsd_choice(R, places, fx, economies):
                 prior_as_of, prior_local = prior[0], prior[1]
             else:
                 import rate_rule
-                usd_rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+                _d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+                usd_rate, ann, held = _d["rate"], _d["ann"], _d["held"]
                 if held:
                     trend_local = 0
                     trend_kind = "fixed"
-                    trend_note = (f"Held fixed: the IMF end-2025 to end-2026 change is {ann:+.1%}, more than 25%, "
+                    trend_note = (f"Held fixed: {_d['because']}, "
                                   f"so it is not extended. The quarterly file has no stock about a year earlier.")
                 else:
                     trend_local = usd_rate / rec["rate"]

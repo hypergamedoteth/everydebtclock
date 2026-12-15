@@ -8,11 +8,12 @@ provisional): https://dea.gov.in/reports-public-debt-management
   D. Total (net) Liabilities as in the Union Budget <- fact
 Each report gives its own quarter-end and the previous one; the newest report wins for each quarter. The trend is the change over
 the latest four quarters. Needs `pdftotext` (poppler-utils). The public link is https. The certificate chain does not
-verify in every environment, so the fetch tries https and then the same path over http.
+verify in every environment, so a certificate-verification failure retries the same path over http.
+Any other error does not. A new stock more than 25% from the last good value is rejected.
 Rule: never invent a number. Any fetch error, missing tool, unreadable table, a gap in the quarters, or data older than the file
 leaves places/india.json untouched (exit 0).
 """
-import json, os, re, sys, calendar, subprocess, tempfile, urllib.request, urllib.parse
+import json, os, re, sys, calendar, ssl, subprocess, tempfile, urllib.request, urllib.error, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "places", "india.json")
@@ -20,13 +21,21 @@ LIST = "https://dea.gov.in/reports-public-debt-management"
 CRORE = 10_000_000
 MONTH = {"March": 3, "June": 6, "September": 9, "December": 12}
 
+def _cert_failure(err):
+    reason = getattr(err, "reason", err)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return True
+    return "CERTIFICATE_VERIFY_FAILED" in str(err)
+
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 everydebtclock.com"})
     try:
         with urllib.request.urlopen(req, timeout=90) as r: return r.read()
-    except Exception:
-        if url.startswith("https://"):
-            req = urllib.request.Request("http://" + url[len("https://"):], headers={"User-Agent": "Mozilla/5.0 everydebtclock.com"})
+    except urllib.error.URLError as err:
+        if _cert_failure(err) and url.startswith("https://"):
+            alt = "http://" + url[len("https://"):]
+            print(f"india: certificate verification failed for {url}; retrying {alt}")
+            req = urllib.request.Request(alt, headers={"User-Agent": "Mozilla/5.0 everydebtclock.com"})
             with urllib.request.urlopen(req, timeout=90) as r: return r.read()
         raise
 
@@ -89,6 +98,9 @@ def rebase(p):
     c = p["components"][0]; as_of = qend(*last)
     if as_of < c["as_of"]: raise RuntimeError(f"report quarter {as_of} older than file {c['as_of']}")
     v = lambda k, l: data[k][l] * CRORE
+    new_v, prev = v(last, "H"), c.get("value")
+    if prev and abs(new_v / prev - 1) > 0.25:
+        raise RuntimeError(f"implausible jump against the last good value {prev} -> {new_v}")
     c.update(value=v(last, "H"), as_of=as_of, prior_value=v(prior, "H"), prior_as_of=qend(*prior), history=[[qend(*k), v(k, "H")] for k in run])
     for f in c.get("facts", []):
         l = {"public_debt": "A", "net_liabilities": "D"}.get(f.get("key"))

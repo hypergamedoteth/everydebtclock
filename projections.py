@@ -37,7 +37,9 @@ def ct_day_label(ts):
     """America/Chicago calendar day, the date the $41 trillion pages and the daily feed share."""
     if not ts:
         return None
-    return dt.datetime.fromtimestamp(ts, CT).strftime("%B %-d, %Y")
+    # The crossing instant falls on this same calendar day in Eastern time.
+    # One zone is printed so the $41 trillion date and the limit date use the same clock.
+    return dt.datetime.fromtimestamp(ts, CT).strftime("%B %-d, %Y") + ", Central time"
 
 
 def total_debt_41t(base, rate, t0, freeze=None):
@@ -48,7 +50,7 @@ def total_debt_41t(base, rate, t0, freeze=None):
     day = dt.datetime.fromtimestamp(ts, CT).date()
     return {
         "date": day.isoformat(),
-        "date_label": day.strftime("%B %-d, %Y"),
+        "date_label": ct_day_label(ts),
         "timezone": "America/Chicago",
         "target_usd": TARGET_41,
         "method": FORTY_ONE_METHOD,

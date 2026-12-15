@@ -171,6 +171,41 @@ def check_imf_explain():
             fail(f"{place['slug']}: page still says the IMF figure is wider only when the clock is central")
 
 
+def check_official_per_person_label():
+    """The FAQ and the API must call the Treasury-close per-person figure official.
+
+    The homepage clock ticks. This figure is the official close divided by the
+    Census count, so an unlabelled dollar amount reads as the live hero.
+    """
+    api = load("api/daily.json")
+    official = api.get("debt_per_person_official")
+    rec = api.get("treasury_record_date") or ""
+    label = api.get("debt_per_person_official_label") or ""
+    if not isinstance(official, (int, float)) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", rec):
+        fail("api/daily.json per-person official figure is missing its Treasury as-of")
+        return
+    low = label.lower()
+    if "official" not in low or "per-person" not in low and "per person" not in low or rec not in label:
+        fail("api/daily.json debt_per_person_official is not labelled as the official per-person figure")
+    import datetime as dt
+    shown = f"${official:,.2f}"
+    home = page("index.html")
+    if 'id="faq"' not in home:
+        fail("homepage FAQ missing")
+        return
+    faq = home.split('id="faq"', 1)[1].split("</section>", 1)[0]
+    text = html.unescape(re.sub(r"<[^>]+>", " ", faq))
+    text = re.sub(r"\s+", " ", text)
+    at = text.find(shown)
+    if at < 0:
+        fail(f"homepage FAQ is missing the official per-person figure {shown}")
+        return
+    window = text[max(0, at - 120):at + len(shown) + 180].lower()
+    pretty = dt.date.fromisoformat(rec).strftime("%b %-d, %Y").lower()
+    if "official" not in window or ("per-person" not in window and "per person" not in window) or pretty not in window:
+        fail("homepage FAQ per-person figure is not labelled official")
+
+
 def check_per_person():
     api = load("api/daily.json")
     if api.get("per_person_basis_code") != "official_census":
@@ -420,6 +455,7 @@ PER_PERSON_KEYS = (
     "per_person_basis_code",
     "displayed_per_person",
     "displayed_per_person_note",
+    "debt_per_person_official_label",
 )
 _HH_NEEDLES = (
     "debt_per_household",
@@ -504,8 +540,12 @@ def check_this_pass():
     if "nta.gov.tw/singlehtml/17" not in (tw or {}).get("components", [{}])[0].get("source_url", ""):
         fail("Taiwan source URL is not the treasury clock page")
     kr = page("countries/south-korea/index.html")
-    if "mpb.go.kr/web/main/bbs" in kr or "bbs/list.do?key=2607150044" not in kr:
-        fail("South Korea page is not on the working publications board")
+    if "mpb.go.kr/web/main/bbs" in kr or "bbs/view.do?key=2607150044&pstSn=2610150008" not in kr:
+        fail("South Korea page does not cite the October 2026 Monthly Fiscal Trends issue")
+    krp = by.get("south-korea")
+    krc = (krp or {}).get("components", [{}])[0]
+    if krc.get("as_of") != "2026-08-31" or krc.get("value") != 1372100000000000:
+        fail(f"South Korea is not the August 31, 2026 fiscal-trends total (as_of {krc.get('as_of')} value {krc.get('value')})")
     for rel in ("places/chile.json", "places/india.json", "data/debt_by_year.json"):
         text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         if "http://www.ine.gob.cl" in text or "http://dea.gov.in" in text:
@@ -519,14 +559,55 @@ def check_this_pass():
         if not str(row.get("url") or "").startswith("/"):
             fail(f"places.json url for {row.get('slug')} is not root-relative")
     standalone = page("dist/debtclock-standalone.html")
-    if 'id="pcl" href="/states/' not in standalone and 'id="pcl" href="/countries/' not in standalone:
-        fail("standalone homepage card is not a root-relative place url")
+    if 'id="pcl" href="https://everydebtclock.com/states/' not in standalone and 'id="pcl" href="https://everydebtclock.com/countries/' not in standalone:
+        fail("standalone homepage card is not an absolute place url")
+    if 'href="states/' in standalone or 'href="countries/' in standalone:
+        fail("standalone file still has a relative place link")
     world = page("world/index.html")
     if "Treasury federal gross debt" not in world or "IMF general government, end-2025" not in world:
         fail("world US row does not label the Treasury total and the IMF general-government stock")
     nauru = page("countries/nauru/index.html")
-    if 'data-r="0"' not in nauru or "more than 25%" not in nauru:
-        fail("Nauru clock is not held for an IMF change over 25%")
+    nauru_rate = re.search(r'data-r="([^"]+)"', nauru)
+    if not nauru_rate or float(nauru_rate.group(1)) == 0 or "Shown fixed" in nauru:
+        fail("Nauru is still held; a same-sign move over 25% should tick")
+    if "The IMF series jumps" not in nauru:
+        fail("Nauru is missing the large-move caveat")
+    if "whipsaw" in nauru.lower() or "whipsaw" in world.lower():
+        fail("a page still says whipsaw")
+    sudan = page("countries/sudan/index.html")
+    sudan_method = sudan.split('id="method"', 1)[-1].split("</section>", 1)[0]
+    if 'data-r="0"' not in sudan or "reverses the prior trend" not in sudan or "Shown fixed" not in sudan:
+        fail("Sudan is not held for a reversal of the prior trend")
+    if sudan_method.lower().count("more than 25%") != 1:
+        fail("Sudan's held paragraph says more than 25% more than once")
+    import fetch_korea
+    fetch_korea.test_citation_idempotent()
+    daily = open(os.path.join(ROOT, "api", "daily.txt"), encoding="utf-8").read()
+    if "11:59:59 PM Eastern" not in daily or "10:59:59 PM Central" not in daily:
+        fail("daily.txt does not say when the days-to-limit count starts")
+    import rate_rule
+    weo = load("data/world_weo_debt.json")
+    by_iso = {e["iso3"]: e for e in weo["economies"]}
+    for iso, should_hold in (
+        ("MHL", True), ("SDN", True),
+        ("NRU", False), ("BWA", False), ("NGA", False), ("KAZ", False), ("BTN", False), ("IRQ", False),
+        ("KWT", False), ("COD", False), ("SWZ", False), ("GUY", False), ("RUS", False),
+    ):
+        e = by_iso[iso]
+        d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+        if d["held"] != should_hold:
+            fail(f"{e['name']} held={d['held']} ({d['kind']}); expected held={should_hold}")
+    mx, ar = by.get("mexico"), by.get("argentina")
+    if not mx or places_build.release_lag_days(mx) != 60:
+        fail("Mexico release lag is not 60 days")
+    if places_build.freshness(mx, dt.date(2026, 12, 16))["stale"]:
+        fail("Mexico is stale on 2026-12-16; the 60-day lag should still cover September")
+    if not ar or places_build.freshness(ar, dt.date(2026, 12, 16))["stale"] is not True:
+        fail("Argentina is not stale on 2026-12-16 under the 45-day monthly lag")
+    for slug in ("japan", "denmark", "ireland", "portugal", "slovenia", "switzerland", "peru"):
+        p = by.get(slug)
+        if not p or not places_build.freshness(p)["reversal"]:
+            fail(f"{slug} is no longer held because one period dominates")
     jp_page = page("countries/japan/index.html")
     if "single period" not in jp_page:
         fail("Japan page does not say the rate is dominated by one period")
@@ -539,6 +620,7 @@ def main():
     check_stale_and_holds(places_api)
     check_world_review()
     check_imf_explain()
+    check_official_per_person_label()
     check_per_person()
     check_sampling_and_copy(places_api)
     check_held_copy()

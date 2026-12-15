@@ -320,6 +320,37 @@ def _usd(r):
     return r["per"]
 
 
+def quarterly_release_due(today=None):
+    """Quarterly country clocks that will go stale soon if the next quarter is not fetched.
+
+    The Monday audit is the warning. A series inside 14 days of its stale date
+    fails the audit, so the 2026-06-30 Eurostat clocks (stale 2027-01-23) are
+    flagged on or before 2027-01-15. The lag rule itself is not changed.
+    """
+    import datetime as dt
+    import places_build
+    today = today or dt.date.today()
+    root = ROOT
+    places = places_build.load(root)
+    issues, notes = [], []
+    for p in places:
+        if p.get("kind") != "country" or p.get("frequency") != "quarterly":
+            continue
+        fr = places_build.freshness(p, today)
+        as_of = max(c["as_of"] for c in p["components"])
+        stale_on = dt.date.fromisoformat(as_of) + dt.timedelta(days=fr["stale_after"] + 1)
+        if fr["stale"]:
+            continue
+        lead = (stale_on - today).days
+        line = (f"{p['slug']} quarterly stock as of {as_of} goes stale on {stale_on.isoformat()} "
+                f"if the next quarter has not been fetched ({lead} days)")
+        if lead <= 14:
+            issues.append(line)
+        elif lead <= 30:
+            notes.append(line)
+    return issues, notes
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
@@ -332,6 +363,9 @@ def main():
     audit_imf(doc, not a.offline, issues)
     audit_presidents(not a.offline, issues)
     audit_per_person(issues)
+    due, soon = quarterly_release_due()
+    issues.extend(due)
+    notes.extend(soon)
     n_state = sum(1 for r in doc["places"].values() if r.get("kind") == "state")
     n_imf = sum(1 for r in doc["places"].values() if r.get("kind") == "imf")
     n_nat = sum(1 for r in doc["places"].values() if r.get("kind") == "country")

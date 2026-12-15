@@ -23,6 +23,18 @@ PEGS = {"SAR": (3.75, "Saudi Central Bank (SAMA), official peg of the riyal to t
         "QAR": (3.64, "Qatar Central Bank, official peg of the riyal to the US dollar")}
 US_URL = "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny"
 
+def treasury_close(R, day):
+    """Debt to the Penny total on one record date, or None when that row is not in the daily file."""
+    path = os.path.join(R, "data", "us-debt-daily.csv")
+    if not os.path.exists(path):
+        return None
+    import csv
+    with open(path, newline="", encoding="utf-8") as f:
+        for row in csv.reader(f):
+            if row and row[0] == day:
+                return float(row[1])
+    return None
+
 def _load(path):
     try: return json.load(open(path))
     except Exception: return {}
@@ -46,13 +58,15 @@ def _imf_row(e, now, anchor_ts):
     """End-2025 stock at 2026-01-01 00:00 UTC, straight line to the end-2026 estimate at 2027-01-01 00:00 UTC.
 
     The stock in the sum is the end-2025 figure. The end-2026 estimate is the target, not today's balance.
-    A year-to-year change of more than 25% is not extended. The row stays on the end-2025 stock.
+    A change of more than 25% is not extended when it reverses the prior trend.
+    The row then stays on the end-2025 stock.
     """
     import rate_rule
-    rate, ann, held = rate_rule.imf_clock_rate(e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+    _d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+    rate, ann, held = _d["rate"], _d["ann"], _d["held"]
     if held:
         projected = e["debt_2025_usd"]
-        note = (f"Held fixed: the IMF change from end-2025 to the end-2026 estimate is {ann:+.1%}, more than 25%. "
+        note = (f"Held fixed: {_d['because']}. "
                 f"The end-2026 figure stays an IMF estimate and is not drawn as a daily pace.")
         kind, reason = "fixed", "imf_extreme"
     else:
@@ -383,7 +397,7 @@ def held_fixed_sentence(rows):
         n = len(extreme)
         verb = "is" if n == 1 else "are"
         noun = "IMF estimate" if n == 1 else "IMF estimates"
-        parts.append(f"{n} {noun} {verb} held at the end-2025 stock because the IMF year-to-year change is more than 25%, and {verb} not projected: {', '.join(shown)}{extra}.")
+        parts.append(f"{n} {noun} {verb} held at the end-2025 stock because the IMF year-to-year change is more than 25% and it reverses the prior trend, and {verb} not projected: {', '.join(shown)}{extra}.")
     if not parts:
         return ""
     return " " + " ".join(parts)
@@ -473,7 +487,7 @@ def _faqs(W, today=None):
          "A narrower federal or central series is shown under the country name and is not added; the IMF estimate supplies the general-government stock instead."),
         ("How is the IMF figure estimated?",
          "Each IMF stock is GGXWDG_NGDP divided by 100, times NGDPD, from the October 2026 World Economic Outlook. "
-         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027, except when that change is more than 25%. Those rows stay on the end-2025 stock. "
+         "The row in the sum is the end-2025 stock. The live number draws a straight line from that stock on 1 January 2026 to the end-2026 estimate on 1 January 2027, except when that change is more than 25% and it reverses the prior trend. Those rows stay on the end-2025 stock. "
          "The end-2026 figure is a year-end target, not a balance already recorded. The line is below the end-2025 stock only when that series is falling. It is a projection, not a live ledger."),
         ("Why does a headline differ from the IMF number?",
          f"A national, Eurostat or QPSD stock can use a different date and exchange rate from the IMF end-2026 dollars, and the pure IMF sum for these economies is {panel_s}. "
@@ -610,6 +624,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
             f'<div class="meta" style="margin-top:10px"><span class="badge fix">AS OF PUBLISHED STOCKS</span><span class="badge">{c["official"]} official · {c["harmonized"]} harmonized · {c["imf"]} IMF</span></div></div>')
     # ---- table
     body = ""
+    us_borrow_months = None
     for x in rows:
         ratio = f'{x["ratio"]:.1f}%' if x.get("ratio") is not None else "—"
         # The country name is the row's link. The US clock is the homepage (/countries/united-states/ is only a redirect).
@@ -619,9 +634,21 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
         link = f'<a href="{href}">{E(x["name"])} debt clock</a>'
         ol = x.get("official_line")
         if x.get("iso3") == "USA" and ol:
-            nat = (f'<span class="nat">Treasury federal gross debt, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn. '
-                   f'This is the homepage figure. It is not the number in the debt column. '
-                   f'The column is IMF general government, end-2025, which is narrower and is the figure in this total.</span>')
+            eoy = treasury_close(R, "2025-12-31")
+            imf = x["usd"]
+            if eoy:
+                gap = ol["usd"] - imf
+                pct = abs(eoy - imf) / eoy * 100
+                months = round((dt.date.fromisoformat(ol["as_of"]) - dt.date(2025, 12, 31)).days / 30.437)
+                us_borrow_months = months
+                nat = (f'<span class="nat">Treasury federal gross debt on {E(_fd(ol["as_of"]))} is ${ol["usd"]/1e12:,.3f}tn. '
+                       f'That is the homepage figure. This column is the IMF general-government stock at end-2025, ${imf/1e12:,.3f}tn. '
+                       f'Treasury\'s {E(_fd("2025-12-31"))} close was ${eoy/1e12:,.3f}tn, {pct:.2f}% from that IMF stock. '
+                       f'The homepage is ${gap/1e12:,.1f}tn higher. The gap is mostly about {months} months of new borrowing: '
+                       f'the Treasury figure is for {E(_fd(ol["as_of"]))} and the IMF figure is for end-2025.</span>')
+            else:
+                nat = (f'<span class="nat">Treasury federal gross debt, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn. '
+                       f'This is the homepage figure. The column is the IMF general-government stock at end-2025.</span>')
         else:
             nat = (f'<span class="nat">National series, not in the total: {E(ol["measure"])}, {E(_fd(ol["as_of"]))}, ${ol["usd"]/1e12:,.3f}tn</span>' if ol else "")
         debt_cell = f'${x["usd"]/1e12:,.3f}tn'
@@ -708,7 +735,8 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
               f'The combined rate is {_sgn(W["rate_s"], ",.2f", plus=False)} per second. Exchange rates are held fixed. The world total is the sum of the country clocks. '
               f'{E(held_fixed_sentence(rows))} '
               f'The United States debt column is the IMF general-government stock at end-2025, not Treasury\'s federal total. '
-              f'Treasury Debt to the Penny, with its date, is printed under the United States name and is the homepage figure. '
+              f'Treasury\'s December 31, 2025 close and today\'s homepage figure are printed under the United States name. '
+              f'At that year-end the two stocks are a fraction of a percent apart. The gap from the IMF end-2025 stock to today\'s Treasury total is mostly about {us_borrow_months or 11} months of new borrowing: the Treasury figure is later than the IMF end-2025 stock. '
               f'The US row uses the IMF pace from the end-2025 stock, not Treasury\'s 90-day trend.</p>'
               + (f'<p><b>GDP.</b> The economies in this table account for {cv["pct"]:.1f}% of IMF {cv["year"]} world GDP. Debt / GDP on an official or harmonized row is the USD stock divided by that economy\'s IMF 2026 GDP, not a national ratio.</p>' if cv else '')
               + review

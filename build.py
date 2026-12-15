@@ -249,7 +249,8 @@ HOME_FAQS = [
      f"Source: U.S. Treasury, Debt to the Penny; the clock on this page projects forward from that close and is re-based every business day. "
      f"For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same Historical Debt Outstanding series is {SITE}/data/us-debt-annual.json)."),
     ("How much is the US debt per person?",
-     f"US debt per person is {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census Bureau estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. "
+     f"The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census Bureau estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. "
+     f"The clock divides the live debt by that same population, so it ticks with the total. "
      f"Source: U.S. Treasury, Debt to the Penny, and the U.S. Census Bureau."),
 ]
 if INTEREST_DAY:
@@ -313,8 +314,8 @@ intro = (f"""<!--INTRO--><p class="quote asof" id="official">{LEAD_HTML}</p>
 <h1>US Debt Clock: Live National Debt</h1>
 <p class="answer">{answer_s} The figure is from <a href="{DTP_URL}" rel="noopener">U.S. Treasury, Debt to the Penny</a>.</p>
 <p>Every Debt Clock publishes this US debt clock and national debt clock from that Treasury close. The live total is the number above.</p>
-<p>That is <b>{usd2(PP_OFF)} per person</b>: the debt divided by the Census Bureau's estimate of
-{POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}. {proj_txt}</p>
+<p>The official per-person figure is <b>{usd2(PP_OFF)}</b>, based on Treasury's {fdate(OFF_D)} total divided by the Census Bureau's estimate of
+{POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}. The figure under the clock ticks with the live total. The population does not. {proj_txt}</p>
 <!--/INTRO-->""")
 # The World Debt Clock sentence is inserted after WORLD is computed, because the IMF general-government stock is not known yet.
 def row(slug):
@@ -379,10 +380,11 @@ places_build.WEO = os.path.exists(f"{R}/data/world_weo_debt.json")
 places_build.HEADLINE_BY_SLUG = {x["slug"]: x for x in WORLD["rows"]} if WORLD else {}
 if WORLD:
     _us = next(x for x in WORLD["rows"] if x["iso3"] == "USA")
-    _us_note = (f'<p><b>World Debt Clock.</b> The United States row there starts at the IMF end-2025 general-government stock, '
-                f'{usd0(_us["usd"])} as of {fdate(_us["as_of"]) if len(_us["as_of"]) == 10 else _us["as_of"]}, '
-                f'and projects toward the IMF end-2026 estimate of {usd0(_us.get("imf_debt_2026") or 0)}. '
-                f'This page\'s clock is narrower and is not in that total: federal debt, gross, Treasury Debt to the Penny, as of {fdate(OFF_D)}.</p>')
+    _gap_months = round((dt.date.fromisoformat(OFF_D) - dt.date(2025, 12, 31)).days / 30.437) if OFF_D else 11
+    _us_note = (f'<p><b>World Debt Clock.</b> The United States row there is the IMF general-government stock at end-2025, '
+                f'{usd0(_us["usd"])}. This page is Treasury Debt to the Penny on {fdate(OFF_D)}, {usd2(OFF_V) if OFF_V else ""}. '
+                f'The gap is mostly about {_gap_months} months of new borrowing: the Treasury figure is for {fdate(OFF_D)} and the IMF figure is for end-2025. '
+                f'The Treasury total is not in the world sum.</p>')
     intro = intro.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
     ssr = ssr.replace("<!--/INTRO-->", _us_note + "<!--/INTRO-->")
 import explore
@@ -665,6 +667,7 @@ def build_api():
                                      "method": "90-day least-squares slope of Debt to the Penny × 86,400. This is the live clock. per_second_rate is that slope rounded to the cent. avg_daily_change_90d is the straight line between the window's end points, not this slope."}
                                     if td.get("status") == "ok" and td.get("rate") is not None else None),
         "debt_per_person_official": round(official / POP_OFF, 2) if official is not None and POP_OFF else None,
+        "debt_per_person_official_label": (f"Official per-person figure, as of Treasury's {rec_date} total" if official is not None and rec_date else None),
         "census_population_official": int(POP_OFF) if POP_OFF else None,
         "census_population_vintage": "Census Vintage 2025 (NST-EST2025)" if POP_OFF else None,
         "census_population_date": POP_OFF_DATE if POP_OFF else None,
@@ -673,7 +676,7 @@ def build_api():
         "per_person_basis": "_official = Treasury close / official Census estimate (no projection); _projected_now = projected debt / population projected at Census's stated rate. Pages quote _official.",
         "per_person_basis_code": "official_census",
         "displayed_per_person": "debt_per_person_official",
-        "displayed_per_person_note": "The figure the site displays. Treasury close divided by the official Census estimate. debt_per_person_projected_now divides a debt projection by a population projection and is not shown as debt per person.",
+        "displayed_per_person_note": "Official per-person figure quoted in the FAQ and this API: Treasury close divided by the official Census estimate. The homepage clock ticks by dividing the live debt total by that same Census count. debt_per_person_projected_now divides a debt projection by a population projection and is not shown as debt per person.",
         "stale": bool(td.get("stale") or M.get("debt_closes_stale")),
         "source_url": td.get("source") or "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
         "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny",
@@ -714,8 +717,10 @@ def build_api():
                      f"(90-day Debt to the Penny pace; a projection, not a Treasury forecast).")
         est = api.get("days_to_limit_estimate") or {}
         if est.get("date_label") and est.get("days") is not None:
-            line += (f" Estimate: debt subject to the limit reaches the statutory limit in {est['days']} days, "
+            line += (f" Estimate: debt subject to the limit reaches the statutory limit in {est['days']} days "
+                     f"from the {fdate(est.get('from_date'))} Daily Treasury Statement at {debt_limit_page.debt_limit.COUNT_FROM}, "
                      f"on {est['date_label']} (Table III-C headroom divided by that series' 90-day pace; "
+                     f"the homepage counts this same crossing from now; "
                      f"not an X-date, and not the $41 trillion date).")
         line += f" {SITE.replace('https://', '')}"
     open(f"{R}/api/daily.txt", "w").write(line + "\n")
@@ -830,10 +835,10 @@ if OFF_V:
 
     # 2) National debt per person
     pp = OFF_V / POP_OFF
-    body = f"""<p class="k">Treasury close {fdate(OFF_D)} ÷ Census population {fdate(POP_OFF_DATE)}</p><div class="v">{usd2(pp)}</div>
-<p><b>Answer.</b> The national debt per person is <b>{usd2(pp)}</b>. That is Treasury's official total public debt outstanding of {usd2(OFF_V)}
-at the close of business on {fdate(OFF_D)}, divided by the Census Bureau's official estimate of {POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}
-(Vintage 2025, the latest official estimate).</p>
+    body = f"""<p class="k">Official per-person figure · Treasury's {fdate(OFF_D)} total ÷ Census population {fdate(POP_OFF_DATE)}</p><div class="v">{usd2(pp)}</div>
+<p><b>Answer.</b> The official per-person figure is <b>{usd2(pp)}</b>, based on Treasury's {fdate(OFF_D)} total public debt outstanding of {usd2(OFF_V)},
+divided by the Census Bureau's official estimate of {POP_OFF:,.0f} US residents on {fdate(POP_OFF_DATE)}
+(Vintage 2025, the latest official estimate). The homepage clock divides the live debt by that same population, so that figure ticks. This page quotes the official figure.</p>
 <h2>Other ways to divide it</h2>
 <table><tr><th>Measure</th><th>Amount</th><th>Basis</th></tr>
 <tr><td>Per person</td><td class="num">{usd2(pp)}</td><td>Total debt ({fdate(OFF_D)}) ÷ {POP_OFF:,.0f} residents ({fdate(POP_OFF_DATE)})</td></tr>
@@ -1002,7 +1007,7 @@ if OFF_V:
 <tr><td>Debt subject to the limit, statutory limit</td><td><a href="{SRC_DSL[1]}" rel="noopener">Treasury, Daily Treasury Statement, Table III-C</a></td><td>Same method; headroom is the limit minus debt subject to the limit.</td></tr>
 <tr><td>Federal spending, revenue, deficit (fiscal year to date)</td><td>Treasury Monthly Treasury Statement (MTS) and Daily Treasury Statement (DTS)</td><td>Anchored to the latest MTS; days after it are added from DTS cash figures converted to budget basis with last year's MTS÷DTS ratio. Revenue is within roughly ±4% of the official total on that basis, which is why those tiles say so.</td></tr>
 <tr><td>Interest on the debt</td><td>Treasury, Average Interest Rates on Treasury Securities, and the MTS/DTS interest lines</td><td>Annual interest = live debt × the average rate on interest-bearing debt. It is a calculation, labelled as such.</td></tr>
-<tr><td>Per person</td><td><a href="{SRC_POP[1]}" rel="noopener">Census Bureau, Vintage 2025 population estimates</a></td><td>{POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}, the official estimate. Debt per person is the Treasury close divided by that count. It is not grown forward. The population clock elsewhere on the site is a separate projection of headcount.</td></tr>
+<tr><td>Per person</td><td><a href="{SRC_POP[1]}" rel="noopener">Census Bureau, Vintage 2025 population estimates</a></td><td>{POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}, the official estimate. The official per-person figure is Treasury's {fdate(OFF_D)} total divided by that count. The homepage clock ticks by dividing the live total by the same count. The population is not grown forward. The population clock elsewhere on the site is a separate projection of headcount.</td></tr>
 <tr><td>GDP, debt-to-GDP</td><td>Bureau of Economic Analysis, NIPA Table 1.1.5 (read through the DBnomics mirror)</td><td>Latest quarter, ticking at the four-quarter trend.</td></tr>
 <tr><td>Federal Reserve holdings, M2</td><td>New York Fed SOMA; Federal Reserve H.6</td><td>Latest published value, ticking at the recent trend.</td></tr>
 <tr><td>State debt clocks</td><td>Census Bureau, Annual Survey of State and Local Government Finances</td><td>Annual and about two years old when published; see each <a href="../states/">state page</a> for its method.</td></tr>
@@ -1025,8 +1030,8 @@ if OFF_V:
 <table><tr><th>Site</th><th>Figure shown</th><th>Versus Treasury's {fdate(SNAP["treasury_date"])} record</th><th>Note</th></tr>{snap_rows}</table>
 <p>We are an independent site and are not affiliated with any of the sites listed or with the U.S. government.</p>
 <h2>What this page does not claim</h2>
-<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series goes stale only after the next release's normal publication date, one reporting interval plus the publisher's usual lag (114 days for a quarterly series, the Eurostat window that puts the Q3 2026 release around January 22, 2027). It does not go stale on a calendar anniversary of the period end while that release is still ahead. A country series whose latest period reverses, and outweighs, the rest of its year stays on the official figure. An IMF clock ticks only when the change from the end-2025 stock to the end-2026 estimate is 25% or less. A larger IMF change stays on the end-2025 stock, and both stocks are labelled estimates. No capped rate is substituted. World country rows show the published stock. A ticking number is labelled a projection.</li>
-<li>Two US dates are computed once and are not the same measure. The $41 trillion date is total public debt on the homepage clock (Debt to the Penny, 90-day pace). The days-to-limit date is debt subject to the limit (Daily Treasury Statement Table III-C) divided by that series' own 90-day pace. The second is not an X-date. Both are in /api/daily.json as total_debt_41t_crossing and days_to_limit_estimate.</li>
+<ul><li>Projected figures are estimates between official releases. Fiscal-year-to-date revenue, spending and the deficit are estimates on a budget basis until the next MTS. On state pages, the headline is the official stock as of its date. On a country clock, the headline is a projection from the latest published figure, and that figure, its date, and its source are shown under it. A country series goes stale only after the next release's normal publication date, one reporting interval plus the publisher's usual lag (114 days for a quarterly series, the Eurostat window that puts the Q3 2026 release around January 22, 2027). It does not go stale on a calendar anniversary of the period end while that release is still ahead. Mexico's monthly release lag is 60 days. A country series whose latest period reverses, and outweighs, the rest of its year stays on the official figure. An IMF clock is held only when the change from the end-2025 stock to the end-2026 estimate is more than 25% and that move reverses the prior trend. The prior trend is the change in the same dollar stock from end-2024 to end-2025. Opposite signs are a reversal. A larger change that continues the prior trend is still drawn. A held clock stays on the end-2025 stock and is labelled shown fixed. No capped rate is substituted. World country rows show the published stock. A ticking number is labelled a projection.</li>
+<li>Two US dates are computed once and are not the same measure. The $41 trillion date is total public debt on the homepage clock (Debt to the Penny, 90-day pace), a Central time calendar day. The days-to-limit date is debt subject to the limit (Daily Treasury Statement Table III-C) divided by that series' own 90-day pace. The API days count starts at 11:59:59 PM Eastern on the statement date, the end of that record day (10:59:59 PM Central). The homepage counts that same crossing from now. Both dates are Central time; each instant is the same calendar day in Eastern time, so one zone is shown. The second is not an X-date. Both are in /api/daily.json as total_debt_41t_crossing and days_to_limit_estimate.</li>
 <li>Per-person figures divide by a population count that Census publishes once a year, so they use a different date than the debt figure.</li>
 <li>Nothing here is financial advice.</li></ul>
 {src_links([SRC_DTP, SRC_DSL, SRC_POP, SRC_HH, SRC_IRS, ("Census, State and Local Government Finances", "https://www.census.gov/data/datasets/2024/econ/local/public-use-datasets.html")])}"""
@@ -1111,7 +1116,7 @@ def write_facts():
     def add(label, text):
         rows.append(f"<li><b>{html.escape(label)}.</b> {text}</li>")
     add("US federal debt", f"As of {fdate(OFF_D)}, US federal debt is {tril(OFF_V)} ({usd2(OFF_V)}). Source: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a>.")
-    add("Debt per person", f"US debt per person is {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. Sources: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a> and <a href=\"{html.escape(SRC_POP[1])}\" rel=\"noopener\">the U.S. Census Bureau</a>.")
+    add("Debt per person", f"The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}. Sources: <a href=\"{DTP_URL}\" rel=\"noopener\">U.S. Treasury, Debt to the Penny</a> and <a href=\"{html.escape(SRC_POP[1])}\" rel=\"noopener\">the U.S. Census Bureau</a>.")
     if INTEREST_DAY and ig.get("ttm") and ig.get("as_of"):
         add("Interest per day", f"Treasury's interest-expense dataset totaled {usd0(ig['ttm'])} in the 12 months ending {fdate(ig['as_of'])}, about {bil((ig.get('rate') or 0) * 86400 if ig.get('rate') else ig['ttm'] / 365.25)} a day on an accrual basis. Source: <a href=\"{html.escape(intr_url)}\" rel=\"noopener\">U.S. Treasury, Interest Expense on the Public Debt Outstanding</a>.")
     if pub.get("base") is not None and igov.get("base") is not None:
@@ -1337,7 +1342,7 @@ open(f"{R}/llms.txt", "w").write("\n".join([
     "## Answers",
     "These sentences are computed at build time from the same official figures as the pages. Projected figures say so.",
     f"- How much is the US national debt right now? {usd2(OFF_V)} ({tril(OFF_V)}) as of {fdate(OFF_D)}. Source: Treasury Debt to the Penny. https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny For a past fiscal year, cite {SITE}/data/us-debt-by-year.csv (the same series is {SITE}/data/us-debt-annual.json).",
-    f"- How much is the national debt per person? {usd2(PP_OFF)} as of {fdate(OFF_D)}, the official total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}.",
+    f"- How much is the national debt per person? The official per-person figure is {usd2(PP_OFF)}, based on Treasury's {fdate(OFF_D)} total divided by the Census estimate of {POP_OFF:,.0f} residents on {fdate(POP_OFF_DATE)}.",
     ("- How much interest does the US pay per day? " + INTEREST_DAY if INTEREST_DAY else "- How much interest does the US pay per day? Not available from the current interest-expense and average-rate inputs."),
     f"- When will the US national debt hit ${MILE['n']} trillion? {MILE['quote']}",
     (f"- World government debt: {world_build.lead_claim(WORLD, clocktime.chicago_today())} "
@@ -1436,6 +1441,16 @@ idx_ = re.sub(r'(href|src)="(style\.css|app\.js)\?v=[^"]*"', r'\1="\2"', open(f"
 single = (idx_.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
              .replace("<!--DATA-->", "<script>window.DEBTCLOCK_DATA=" + json.dumps(D, separators=(",", ":")).replace("</", "<\\/") + ";</script>")
              .replace('<script src="app.js"></script>', f"<script>{js}</script>"))
+def _abs_site_url(url):
+    # Leave script templates (href="${...}") alone. Only rewrite real site paths.
+    if "$" in url or "{" in url:
+        return url
+    if url.startswith(("#", "mailto:", "javascript:", "data:")) or url.startswith(("http://", "https://", "//")):
+        return url
+    if url.startswith("/"):
+        return SITE + url
+    return SITE + "/" + url
+single = re.sub(r'\b((?:href|src)=")([^"]+)(")', lambda m: m.group(1) + _abs_site_url(m.group(2)) + m.group(3), single)
 os.makedirs(f"{R}/dist", exist_ok=True)
 open(f"{R}/dist/debtclock-standalone.html", "w").write(single)
 print(f"standalone: {len(single)//1024} KB; share pages: {len(urls)-1}; og images: {len(os.listdir(R+'/og'))}; site={SITE}")
@@ -1577,9 +1592,12 @@ def check_quotable():
     for label, blob in (("homepage", home), ("llms.txt", llms)):
         if official_pp not in blob:
             raise SystemExit(f"{label} is missing the official per-person figure {official_pp}")
+    faq_blob = home.split('id="faq"', 1)[-1].split("</section>", 1)[0]
+    faq_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", faq_blob)).lower()
+    if official_pp not in faq_blob or "official per-person figure" not in faq_text or fdate(OFF_D).lower() not in faq_text:
+        raise SystemExit("homepage FAQ per-person figure is not labelled official")
     proj_pp = usd2(val("debt_total") / val("population")) if val("debt_total") and val("population") else None
     if proj_pp and proj_pp != official_pp:
-        faq_blob = home.split('id="faq"', 1)[-1].split("</section>", 1)[0]
         for label, blob in (("homepage FAQ", faq_blob), ("llms.txt", llms)):
             if proj_pp in blob:
                 raise SystemExit(f"{label} quotes the live per-person projection {proj_pp}")
@@ -1611,11 +1629,16 @@ def check_quotable():
     added = {"debt_subject_to_limit", "statutory_limit", "dts_record_date", "debt_limit_headroom",
              "debt_limit_reported_status", "days_to_limit_estimate", "extraordinary_measures",
              "per_person_basis_code", "displayed_per_person", "displayed_per_person_note",
+             "debt_per_person_official_label",
              "currency", "as_of_utc", "attribution", "next_expected_update", "total_debt_41t_crossing"}
     extra = set(api) - expect - added
     missing = expect - set(api)
     if missing or extra or api.get("schema_version") != 2:
         raise SystemExit("api/daily.json format changed: missing " + " ".join(sorted(missing)) + " extra " + " ".join(sorted(extra)))
+    pp_label = api.get("debt_per_person_official_label") or ""
+    if ("official" not in pp_label.lower() or "per-person" not in pp_label.lower()
+            or (api.get("treasury_record_date") or "") not in pp_label):
+        raise SystemExit("api/daily.json per-person figure is not labelled official")
     if "debt_subject_to_limit" not in api or "statutory_limit" not in api or "dts_record_date" not in api:
         raise SystemExit("api/daily.json is missing the debt-limit fields")
     if api.get("currency") != "USD" or api.get("attribution") != DAILY_ATTRIBUTION:
@@ -1657,7 +1680,7 @@ def check_quotable():
     method = open(f"{R}/methodology/index.html", encoding="utf-8").read()
     if "total_debt_41t_crossing" not in method or "days_to_limit_estimate" not in method:
         raise SystemExit("methodology does not name the two crossing fields")
-    if "25% or less" not in method or "114 days" not in method:
+    if "reverses the prior trend" not in method or "114 days" not in method or "whipsaw" in method.lower():
         raise SystemExit("methodology is missing the rate rule or the quarterly release lag")
     print("quotable pages ok")
 

@@ -213,21 +213,31 @@ def _clock_html(c, now, embed_home):
     sym, rate = c["sym"], c["rate"] or 0
     frozen = c["freeze"] is not None and now > c["freeze"]
     hold = bool(c.get("hold"))
-    shown_rate = 0 if frozen or hold else rate
-    cfg = {"b": c["base"], "r": 0 if hold else rate, "t0": c["t0"], "sym": sym}
+    fixed = bool(c.get("shown_fixed"))
+    # The big number moves only when a rate is applied from now. A held, fixed,
+    # or coarse stock stays on its published figure, so it gets no per-second rate.
+    value_ticks = bool(rate) and not hold and not fixed and not frozen
+    cfg = {"b": c["base"], "r": rate if value_ticks else 0, "t0": c["t0"], "sym": sym}
+    if not value_ticks:
+        cfg["fixed"] = True
     if c["freeze"] is not None:
         cfg["fz"] = c["freeze"]
     if c["steps"]:
         cfg["steps"] = [[q[0], q[1], q[2]] for q in c["steps"]]
     blob = json.dumps(cfg, separators=(",", ":")).replace("<", "\\u003c")
-    klass = "r dn" if shown_rate < 0 else "r" if shown_rate > 0 else "r z"
-    rate_line = _rate(sym, shown_rate)
-    if hold and rate:
-        rate_line = f"As of {c.get('as_of') or 'published stock'} · projection {_rate(sym, rate)}"
+    klass = "r dn" if value_ticks and rate < 0 else "r" if value_ticks else "r z"
+    if fixed:
+        rate_line = "Shown fixed"
+    elif not value_ticks:
+        rate_line = f"As of {c.get('as_of') or 'the published stock'}"
+    else:
+        rate_line = _rate(sym, rate)
     label, source = c["label"], c["source"]
     page_url = c["page_url"]
     plain_source = f"Source: {source}"
-    if not hold and rate:
+    if fixed:
+        plain_source = f"Shown fixed · {plain_source}"
+    elif value_ticks:
         plain_source = f"Projection · {plain_source}"
     source_line = E(plain_source)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -254,15 +264,22 @@ a.get{{color:var(--link);font-size:11px;text-decoration:underline;text-underline
 <div class="s" title="{E(plain_source, quote=True)}">{source_line}</div>
 <div class="cr"><a class="by" href="{E(page_url, quote=True)}" target="_top">{BYLINE}</a><a class="get" href="{E(embed_home, quote=True)}" target="_blank" rel="noopener">{GET}</a></div>
 </div><script type="application/json" id="c">{blob}</script>
-<script>(function(){{var C=JSON.parse(document.getElementById("c").textContent);
-var nf=new Intl.NumberFormat("en-US",{{maximumFractionDigits:0}}),nf2=new Intl.NumberFormat("en-US",{{minimumFractionDigits:2,maximumFractionDigits:2}});
+{tick_script if value_ticks else still_script}</body></html>"""
+
+
+# A stock that does not move has no per-second text anywhere in the file, including the script.
+still_script = """<script>(function(){var v=document.getElementById("v");
+function fit(){if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){s--;v.style.fontSize=s+"px"}}
+fit()})();</script>"""
+tick_script = """<script>(function(){var C=JSON.parse(document.getElementById("c").textContent);
+var nf=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}),nf2=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 var v=document.getElementById("v"),r=document.getElementById("r");
-function val(t){{if(C.fz&&t>C.fz)t=C.fz;var s=C.b+C.r*(t-C.t0),i,q;for(i=0;i<(C.steps||[]).length;i++){{q=C.steps[i];if(q[1]!==q[0])s+=q[2]*Math.min(1,Math.max(0,(t-q[0])/(q[1]-q[0])))}}return s}}
-function fit(){{if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){{s--;v.style.fontSize=s+"px"}}}}
-function paint(){{var t=Date.now()/1000,held=C.fz&&t>C.fz,x=val(t),rate=held?0:C.r;
+function val(t){if(C.fz&&t>C.fz)t=C.fz;var s=C.b+C.r*(t-C.t0),i,q;for(i=0;i<(C.steps||[]).length;i++){q=C.steps[i];if(q[1]!==q[0])s+=q[2]*Math.min(1,Math.max(0,(t-q[0])/(q[1]-q[0])))}return s}
+function fit(){if(!v.clientWidth)return;var s=26;v.style.fontSize=s+"px";while(v.scrollWidth>v.clientWidth+1&&s>11){s--;v.style.fontSize=s+"px"}}
+function paint(){var t=Date.now()/1000,held=C.fz&&t>C.fz,x=val(t),rate=held?0:C.r;
 v.textContent=(x<0?"−":"")+C.sym+nf.format(Math.abs(x));r.className="r"+(rate<0?" dn":rate?"":" z");
-r.textContent=rate?(rate<0?"−":"+")+C.sym+nf2.format(Math.abs(rate))+"/sec":C.sym+"0.00/sec";fit()}}
-(function loop(){{paint();requestAnimationFrame(loop)}})()}})();</script></body></html>"""
+r.textContent=rate?(rate<0?"−":"+")+C.sym+nf2.format(Math.abs(rate))+"/sec":C.sym+"0.00/sec";fit()}
+(function loop(){paint();requestAnimationFrame(loop)})()})();</script>"""
 
 def _entry(**kw):
     kw.setdefault("freeze", None)
@@ -286,10 +303,12 @@ def _place_clock(p, site):
     sec = "states" if kind == "state" else "countries"
     sym = (p.get("currency") or {}).get("symbol") or "$"
     name, head = p["name"], places_build.texts(p)["head"]
+    held = not c["rate"]
     return _entry(file=f"{sec}/{p['slug']}/index.html", group="States" if kind == "state" else "Countries",
                   name=name, headline=head, label=f"{name} {head}", source=p.get("publisher") or "official data",
                   sym=sym, base=c["total"], rate=c["rate"] or 0, t0=c["t0"],
-                  hold=places_build.coarse_series(p.get("frequency")) if kind == "state" else not c["rate"],
+                  hold=places_build.coarse_series(p.get("frequency")) if kind == "state" else held,
+                  shown_fixed=kind == "country" and held,
                   as_of=c["as_of"],
                   page_url=f"{site}/{sec}/{p['slug']}/", embed_path=f"embed/{sec}/{p['slug']}/",
                   preview=f"{sec}/{p['slug']}/", iframe_title=f"{name} debt clock",
@@ -345,16 +364,19 @@ def _weo_clocks(R, site):
             out.append(_entry(file=f"countries/{slug}/index.html", group="Countries", name=name, headline=f"{sector} debt",
                                label=f"{name} {sector} debt", source=u["source"], sym="$",
                                base=u["usd"], rate=rate or 0, t0=float(f"{u['t0']:.0f}"),
-                               hold=not rate, as_of=u["as_of"],
+                               hold=not rate, shown_fixed=not rate, as_of=u["as_of"],
                                page_url=f"{site}/countries/{slug}/", embed_path=f"embed/countries/{slug}/",
                                preview=f"countries/{slug}/", iframe_title=f"{name} debt clock",
                                anchor=f"{name} debt clock by EveryDebtClock.com", slug=slug))
         else:
+            import rate_rule
+            d = rate_rule.decide(e.get("debt_2024_usd"), e["debt_2025_usd"], e["debt_2026_usd"], e["rate_usd_per_sec"])
+            rate = 0.0 if d["held"] else float(f"{d['rate']:.12g}")
             out.append(_entry(file=f"countries/{slug}/index.html", group="Countries", name=name,
                                headline="general government debt", label=f"{name} general government debt",
                                source="IMF World Economic Outlook, October 2026", sym="$",
-                               base=e["debt_2025_usd"], rate=float(f"{(e['rate_usd_per_sec'] or 0):.12g}"), t0=float(f"{t0:.0f}"),
-                               hold=not e.get("rate_usd_per_sec"), as_of="Dec 31, 2025",
+                               base=e["debt_2025_usd"], rate=rate, t0=float(f"{t0:.0f}"),
+                               hold=d["held"] or not rate, shown_fixed=d["held"], as_of="Dec 31, 2025",
                                page_url=f"{site}/countries/{slug}/", embed_path=f"embed/countries/{slug}/",
                                preview=f"countries/{slug}/", iframe_title=f"{name} debt clock",
                                anchor=f"{name} debt clock by EveryDebtClock.com", slug=slug))
@@ -672,9 +694,18 @@ def _check(R, site, clocks, now, require_pages, milestones):
             raise RuntimeError(f"{c['embed_path']} is missing the directory link")
         if 'get("theme")==="light"' not in text:
             raise RuntimeError(f"{c['embed_path']} missing the light theme")
-        rate = 0 if c["freeze"] is not None and now > c["freeze"] else (c["rate"] or 0)
-        if _rate(c["sym"], rate) not in text or E(c["label"]) not in text:
-            raise RuntimeError(f"{c['embed_path']} missing label or per-second rate")
+        ticks = bool(c.get("rate")) and not c.get("hold") and not c.get("shown_fixed") and not (c.get("freeze") is not None and now > c["freeze"])
+        if not ticks:
+            if "/sec" in text or "projection +" in text:
+                raise RuntimeError(f"{c['embed_path']} does not tick but shows a per-second rate")
+            if c.get("shown_fixed") and ("Shown fixed" not in text or E(c["label"]) not in text):
+                raise RuntimeError(f"{c['embed_path']} held clock is missing the shown-fixed label")
+            if E(c["label"]) not in text:
+                raise RuntimeError(f"{c['embed_path']} missing label")
+        else:
+            rate = c["rate"] or 0
+            if _rate(c["sym"], rate) not in text or E(c["label"]) not in text:
+                raise RuntimeError(f"{c['embed_path']} missing label or per-second rate")
         host_path = os.path.join(R, c["file"])
         if not os.path.exists(host_path):
             if require_pages:
@@ -791,6 +822,49 @@ def _check(R, site, clocks, now, require_pages, milestones):
             raise RuntimeError("Washington, DC has no embed")
     sizes.sort()
     print(f"embeds: {len(clocks)} clocks, largest {sizes[-1][0]} bytes ({sizes[-1][1]}), index {site}/embed/, widget phrase on {phrased} descriptions")
+    bad = embed_page_mismatches(R)
+    if bad:
+        raise RuntimeError(f"embed/page mismatch on {len(bad)} economies: {', '.join(bad[:8])}")
+
+
+def _dollars(text):
+    text = text.replace("−", "-").replace(",", "")
+    m = re.search(r"-?[\d.]+", text)
+    if not m:
+        return None
+    return int(round(float(m.group(0))))
+
+
+def embed_page_mismatches(R):
+    """Economies whose embed held/ticking state or displayed value differs from the country page."""
+    bad = []
+    embed_root = os.path.join(R, "embed", "countries")
+    if not os.path.isdir(embed_root):
+        return bad
+    for slug in sorted(os.listdir(embed_root)):
+        ep = os.path.join(embed_root, slug, "index.html")
+        pp = os.path.join(R, "countries", slug, "index.html")
+        if not os.path.exists(ep) or not os.path.exists(pp):
+            continue
+        embed = open(ep, encoding="utf-8").read()
+        page = open(pp, encoding="utf-8").read()
+        cfg_m = re.search(r'id="c">(.*?)</script>', embed)
+        hero = re.search(r'<div class="hero lead" id="t-total"([^>]*)>', page)
+        hv = re.search(r'id="hv">([^<]+)', page)
+        ev = re.search(r'id="v">([^<]+)', embed)
+        if not cfg_m or not hero or not hv or not ev:
+            bad.append(slug)
+            continue
+        cfg = json.loads(cfg_m.group(1))
+        rate_m = re.search(r'data-r="([^"]+)"', hero.group(1))
+        page_held = rate_m is not None and float(rate_m.group(1)) == 0
+        embed_held = bool(cfg.get("fixed")) or float(cfg.get("r") or 0) == 0
+        embed_fixed = "Shown fixed" in embed
+        page_value = _dollars(hv.group(1))
+        embed_value = _dollars(ev.group(1))
+        if page_held != embed_held or page_value != embed_value or page_held != embed_fixed:
+            bad.append(slug)
+    return bad
 
 def apply(R, site, analytics_fn=None, require_pages=False, now=None, world=None):
     site = site.rstrip("/")

@@ -585,7 +585,8 @@ def stamp_html(page, lastmod, url, checked=None):
         page = page.replace("<footer", block + "<footer", 1)
     else:
         page = page.replace("</body>", block + "</body>", 1)
-    # dateModified is when we last checked the page. The data period stays in data-updated.
+    # dateModified is the day the page was checked. Sitemap lastmod uses this same
+    # day, and is not earlier than the page's first publish.
     modified = checked if checked and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(checked)) else lastmod
     page = DM_RE.sub(f'"dateModified": "{modified}"', page)
     if '"dateModified"' not in page and "</head>" in page:
@@ -659,33 +660,56 @@ def not_before_publish(path, lastmod):
     return lastmod
 
 
-# Wording changes that are not a new source figure. Country clock pages were
-# rewritten on 2026-12-13 and again on 2026-12-14 (rates, staleness, sources).
-# debt-by-year paths are not included: this pass does not rewrite them.
-_CONTENT_CHANGED = "2026-12-14"
-_CONTENT_EXACT = {
-    "/countries/", "/world/", "/methodology/", "/debt-limit/", "/41-trillion/", "/press/",
-}
+# Check dates that stamp_html writes as dateModified. Sitemap lastmod uses that
+# same day for every URL, including the homepage. Data as of on the homepage
+# stays the Treasury record date; lastmod does not.
+_EXTRA_LASTMOD = None
+
+
+def _check_map():
+    """The check date collect_checked writes into dateModified, for sitemap lastmod."""
+    global _EXTRA_LASTMOD
+    if _EXTRA_LASTMOD is not None:
+        return _EXTRA_LASTMOD
+    root = os.path.dirname(os.path.abspath(__file__))
+    # Keys are enough: the check day comes from the source files, not from these values.
+    dates = {
+        "/": "1970-01-01",
+        "/methodology/": "1970-01-01",
+        "/embed/": "1970-01-01",
+        "/how-much-is-the-national-debt/": "1970-01-01",
+        "/national-debt-per-person/": "1970-01-01",
+        "/national-debt-by-year/": "1970-01-01",
+        "/national-debt-by-president/": "1970-01-01",
+        "/interest-on-the-national-debt/": "1970-01-01",
+        "/facts/": "1970-01-01",
+        "/widget.html": "1970-01-01",
+    }
+    _EXTRA_LASTMOD = collect_checked(root, dates)
+    return _EXTRA_LASTMOD
 
 
 def content_changed(path):
-    """The day this URL's wording last changed, or None when lastmod stays the data date."""
+    """The day this page was last checked, which is also its dateModified."""
     path = _normalize_path(path)
-    if path in _CONTENT_EXACT:
-        return _CONTENT_CHANGED
-    parts = [p for p in path.split("/") if p]
-    if len(parts) == 2 and parts[0] == "countries":
-        return _CONTENT_CHANGED
-    return None
+    return _check_map().get(path)
+
+
+def modified_day(data_date, checked):
+    """The dateModified written on a page, and the sitemap lastmod of that URL."""
+    if checked and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(checked)):
+        return checked
+    return data_date
 
 
 def sitemap_lastmod(path, data_date):
-    """Data date, floored at first publish, and moved forward when the page wording changed."""
-    day = not_before_publish(path, data_date)
-    rev = content_changed(path)
-    if rev and _newer(rev, day):
-        return rev
-    return day
+    """Sitemap lastmod: the page's dateModified, and not a day before first publish.
+
+    The homepage uses the same day as its JSON-LD dateModified, the day the
+    page was checked, not the Treasury record date printed as Data as of.
+    """
+    path = _normalize_path(path)
+    return not_before_publish(path, modified_day(data_date, content_changed(path)))
 
 
 def visible_lead(html, n=200):
@@ -715,8 +739,9 @@ def check(R, site, dates, urls, off_d, checked=None):
     if home != off_d:
         raise SystemExit(f"homepage lastmod {home} is not the Treasury record date {off_d}")
     sm = open(os.path.join(R, "sitemap.xml"), encoding="utf-8").read()
-    if f"<loc>{site}/</loc><lastmod>{off_d}</lastmod>" not in sm:
-        raise SystemExit("sitemap homepage lastmod is not the Treasury record date")
+    home_last = sitemap_lastmod("/", off_d)
+    if f"<loc>{site}/</loc><lastmod>{home_last}</lastmod>" not in sm:
+        raise SystemExit(f"sitemap homepage lastmod is not {home_last}")
     # One state and one country must not share the homepage's date unless that is really their as-of.
     tx = dates.get("/states/texas/")
     if tx == off_d:
@@ -746,4 +771,23 @@ def check(R, site, dates, urls, off_d, checked=None):
     lead = visible_lead(page)
     if not lead.startswith("As of ") or "U.S. Treasury, Debt to the Penny" not in lead or off_d[0:4] not in lead:
         raise SystemExit("homepage lead is not the dated official total: " + lead)
+    sm = open(os.path.join(R, "sitemap.xml"), encoding="utf-8").read()
+    drifted = []
+    for loc, last in re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", sm):
+        path = loc[len(site):] if loc.startswith(site) else loc
+        path = _normalize_path(path)
+        rel = "index.html" if path == "/" else (path.lstrip("/") if path.endswith(".html") else path.strip("/") + "/index.html")
+        fp = os.path.join(R, rel)
+        if not os.path.exists(fp):
+            continue
+        html = open(fp, encoding="utf-8").read()
+        if 'http-equiv="refresh"' in html:
+            continue
+        got = re.search(r'"dateModified":\s*"(\d{4}-\d{2}-\d{2})"', html)
+        modified = got.group(1) if got else None
+        expected = not_before_publish(path, modified) if modified else None
+        if expected != last:
+            drifted.append(f"{path} lastmod {last} dateModified {modified or 'missing'}")
+    if drifted:
+        raise SystemExit("sitemap lastmod is not that page's dateModified: " + "; ".join(drifted[:8]))
     print(f"freshness: {len(dates)} data dates, homepage {home}")
