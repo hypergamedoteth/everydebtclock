@@ -3,7 +3,7 @@
 A fetcher parses an official source into a series {YYYY-MM-DD: amount in whole currency units} and calls rebase(). Rules (same as the other
 fetchers): never invent a number; any error, an implausible jump, or data older than the file leaves the place's JSON untouched (exit 0).
 """
-import json, os, ssl, time, urllib.request, datetime as dt
+import json, os, ssl, sys, time, urllib.request, datetime as dt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = "Mozilla/5.0 (compatible; everydebtclock.com data refresh)"
@@ -61,6 +61,11 @@ def path(slug): return os.path.join(ROOT, "places", slug + ".json")
 
 def note_checked(slug):
     """Record that a fetch verified this place, including when the figures did not change."""
+    # Scripts run as `python3 pipeline/fetch_*.py`, so sys.path[0] is pipeline/ and the
+    # repo-root clocktime module is not importable. Without this, every fetcher dies
+    # after a successful write and the last-checked stamp is never saved.
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
     import clocktime
     dest = os.path.join(ROOT, "cache", "source_checks.json")
     doc = {"_doc": "Day the pipeline last verified each place file. wealth is the day wealth_src/funds.json last changed. Not a data-as-of date.", "places": {}, "wealth": None}

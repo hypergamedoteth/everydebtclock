@@ -1,8 +1,10 @@
 name: Alert cancelled refresh
 
-# A scheduled refresh that is cancelled (a hung country fetch used to hit the 20-minute job limit)
-# does not email anyone by itself. This workflow fails when that happens so GitHub notifies the owner.
-# It does not change the refresh-deploy concurrency group.
+# A scheduled refresh that fails, or is cancelled (a hung country fetch used to hit the
+# 20-minute job limit), does not always email anyone by itself. Cancellation never does.
+# This workflow fails when that happens so GitHub notifies the owner.
+# It does not change the refresh-deploy concurrency group. A successful refresh, and a
+# gated run that skips the fetch because Treasury has no new record, leave this job skipped.
 on:
   workflow_run:
     workflows: ["Refresh data and deploy"]
@@ -13,11 +15,11 @@ permissions:
 
 jobs:
   alert:
-    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.event == 'schedule'
+    if: github.event.workflow_run.event == 'schedule' && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Scheduled refresh was cancelled
+      - name: Scheduled refresh failed or was cancelled
         run: |
-          echo "::error::Scheduled refresh was cancelled: ${{ github.event.workflow_run.html_url }}"
+          echo "::error::Scheduled refresh ${{ github.event.workflow_run.conclusion }}: ${{ github.event.workflow_run.html_url }}"
           exit 1
