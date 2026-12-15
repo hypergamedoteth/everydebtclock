@@ -575,7 +575,14 @@ def check_this_pass():
     if "whipsaw" in nauru.lower() or "whipsaw" in world.lower():
         fail("a page still says whipsaw")
     sudan = page("countries/sudan/index.html")
-    sudan_method = sudan.split('id="method"', 1)[-1].split("</section>", 1)[0]
+    if 'id="method"' in sudan:
+        sudan_method = sudan.split('id="method"', 1)[-1].split("</section>", 1)[0]
+    else:
+        sudan_method = ""
+        for para in re.findall(r"<p\b[^>]*>.*?</p>", sudan, re.S):
+            if "That straight line is not drawn" in para:
+                sudan_method = para
+                break
     if 'data-r="0"' not in sudan or "reverses the prior trend" not in sudan or "Shown fixed" not in sudan:
         fail("Sudan is not held for a reversal of the prior trend")
     if sudan_method.lower().count("more than 25%") != 1:

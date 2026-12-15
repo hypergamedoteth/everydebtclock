@@ -531,11 +531,15 @@ def _country_page(R, SITE, with_analytics, og, stamp, now, e, D, places, pool, g
     jump = _jump_note(e)
     kosovo = ("Kosovo is in this IMF vintage. The DataMapper code is UVK and the World Bank mirror uses XKX."
               if e["iso3"] == "XKX" else "")
+    because = _d["because"]
+    told = because[:1].upper() + because[1:] if because else ""
     if held:
         formula = (f"projected = {e['debt_2025_usd']:,} {_formula_rate(raw_rate)} × (seconds since 2026-01-01 00:00 UTC). "
-                   f"That straight line is not drawn. The change is more than 25%.")
+                   f"That straight line is not drawn. Shown fixed. {told}. {rate_rule.PRIOR}")
     else:
         formula = f"projected = {e['debt_2025_usd']:,} {_formula_rate(rate)} × (seconds since 2026-01-01 00:00 UTC)."
+        if told:
+            formula += f" {told}, so that straight line is drawn."
     intro = (f'<section class="intro" id="intro"><h1>{E(name)} National Debt Clock</h1>'
              f'<p class="quote asof">{E(name)}\'s IMF estimate for 2026 is {_money(e["debt_2026_usd"])}.</p>'
              f'<p class="answer">{E(imf_slim.lead(profile, peers, outside))}</p>'
