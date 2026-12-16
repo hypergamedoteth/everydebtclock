@@ -172,6 +172,29 @@ def check_imf_explain():
             fail(f"{place['slug']}: page still says the IMF figure is wider only when the clock is central")
 
 
+def check_treasury_record_lag():
+    """api/daily.json is stale when its Treasury date is at least one business day behind Debt to the Penny."""
+    import seasonal
+    api = load("api/daily.json")
+    site = api.get("treasury_record_date") or ""
+    url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
+           "?sort=-record_date&page%5Bsize%5D=1&fields=record_date")
+    newest = None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "everydebtclock-check/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            newest = json.load(r)["data"][0]["record_date"]
+    except Exception:
+        return
+    if not seasonal.at_least_one_bday_behind(site, newest):
+        return
+    if not api.get("stale"):
+        fail(f"api/daily.json treasury_record_date {site} is at least one business day behind {newest} but stale is false")
+    home = page("index.html")
+    if f"STALE · as of" not in home:
+        fail(f"homepage does not show the STALE label while {site} is a business day behind Treasury {newest}")
+
+
 def check_official_per_person_label():
     """The FAQ and the API must call the Treasury-close per-person figure official.
 
@@ -513,8 +536,8 @@ def check_no_household_debt():
                 return
 
 
-# August 31, 2026 central-government stock, 월간 재정동향 10월호, ₩1,372.1 trillion.
-# Later issues may move the month forward (the 12월호 is end-October ₩1,380.5 trillion).
+# October 31, 2026 central-government stock, 월간 재정동향 12월호, ₩1,380.5 trillion.
+# Later issues may move the month forward.
 # A backwards as-of, or a total outside a band of the previous point, still fails.
 KR_FLOOR_AS_OF = "2026-10-31"
 KR_FLOOR_VALUE = 1380500000000000
@@ -559,6 +582,30 @@ def korea_plausible(component):
     return ""
 
 
+# Nov 30, 2026 central-government stock from the National Treasury Administration clock, NT$5,871.4 billion.
+# A later weekly row is accepted when it stays within a few percent of that figure.
+TW_FLOOR_AS_OF = "2026-11-30"
+TW_FLOOR_VALUE = 5871400000000
+TW_BAND = 0.03
+
+
+def taiwan_plausible(component):
+    """Error string when the Taiwan stock is older than Nov 30, 2026 or outside a few percent of it."""
+    as_of = component.get("as_of") or ""
+    value = component.get("value")
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return (f"Taiwan as_of {as_of} value {value!r} is not a positive total "
+                f"(floor {TW_FLOOR_AS_OF} {TW_FLOOR_VALUE})")
+    if as_of < TW_FLOOR_AS_OF:
+        return (f"Taiwan as_of {as_of} value {value} is before the Nov 30, 2026 floor "
+                f"{TW_FLOOR_AS_OF} {TW_FLOOR_VALUE}")
+    move = abs(value / TW_FLOOR_VALUE - 1)
+    if move > TW_BAND:
+        return (f"Taiwan as_of {as_of} value {value} is {move:.1%} from the Nov 30, 2026 figure "
+                f"{TW_FLOOR_VALUE} (allowed {TW_BAND:.0%})")
+    return ""
+
+
 def check_this_pass():
     """The accuracy pass: root-relative feed urls, the two US dates, rate holds, Taiwan, links."""
     import datetime as dt
@@ -581,10 +628,11 @@ def check_this_pass():
     if not jp or not places_build.freshness(jp)["reversal"] or places_build.calc(jp)["rate"]:
         fail("Japan is still ticking a rate dominated by one quarter")
     tw = by.get("taiwan")
-    if not tw or tw["components"][0].get("as_of") != "2026-11-30" or tw["components"][0].get("value") != 5871400000000:
-        got = (tw or {}).get("components", [{}])[0]
-        fail(f"Taiwan is not the Nov 30, 2026 treasury total (as_of {got.get('as_of')} value {got.get('value')})")
-    if "nta.gov.tw/singlehtml/17" not in (tw or {}).get("components", [{}])[0].get("source_url", ""):
+    twc = (tw or {}).get("components", [{}])[0]
+    bad_tw = taiwan_plausible(twc) if tw else "Taiwan place file missing"
+    if bad_tw:
+        fail(bad_tw)
+    if "nta.gov.tw/singlehtml/17" not in twc.get("source_url", ""):
         fail("Taiwan source URL is not the treasury clock page")
     kr = page("countries/south-korea/index.html")
     krp = by.get("south-korea")
@@ -688,6 +736,7 @@ def check_this_pass():
 def main():
     places_api = load("api/places.json")
     check_no_household_debt()
+    check_treasury_record_lag()
     check_awards()
     check_stale_and_holds(places_api)
     check_world_review()
