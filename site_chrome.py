@@ -383,8 +383,46 @@ def privacy_body() -> str:
 """
 
 
-def about_body() -> str:
-    return """
+def dataset_license(site: str = "") -> str:
+    """CC BY 4.0 for the site's data. The terms page states the credit line and the source caveat."""
+    return "https://creativecommons.org/licenses/by/4.0/"
+
+
+def _about_dates(R: str) -> dict:
+    """Real source dates named on the about page. Not the day the page was drafted."""
+    import datetime as dt
+    import json
+
+    data = json.load(open(os.path.join(R, "data", "data.json"), encoding="utf-8"))
+    treasury = (data.get("tickers") or {}).get("debt_total") or {}
+    meta = data.get("meta") or {}
+    weo = json.load(open(os.path.join(R, "data", "world_weo_history.json"), encoding="utf-8"))
+    import places_build
+    places = places_build.load(R)
+    texas = next(p for p in places if p.get("slug") == "texas")
+    state_as_of = places_build.calc(texas)["as_of"]
+    fetched = str(meta.get("generated_iso") or "")[:10]
+    weo_fetched = str(weo.get("fetched") or "")[:10]
+
+    def show(iso):
+        return dt.date.fromisoformat(iso[:10]).strftime("%b %-d, %Y")
+
+    return {
+        "treasury": treasury.get("as_of") or "",
+        "treasury_show": show(treasury["as_of"]) if treasury.get("as_of") else "",
+        "checked": fetched,
+        "checked_show": show(fetched) if fetched else "",
+        "weo_published": weo.get("published") or "",
+        "weo_show": show(weo["published"]) if weo.get("published") else "",
+        "weo_fetched_show": show(weo_fetched) if weo_fetched else "",
+        "state_as_of": state_as_of,
+        "state_show": show(state_as_of) if state_as_of and len(str(state_as_of)) >= 10 else str(state_as_of),
+    }
+
+
+def about_body(R: str) -> str:
+    d = _about_dates(R)
+    return f"""
 <h1>About Every Debt Clock</h1>
 <p class="eff">Run by Hypergame LLC, a Texas limited liability company.</p>
 
@@ -400,11 +438,18 @@ def about_body() -> str:
 </ul>
 <p>The full method, including how the ticker is checked against the next Treasury close, is on the <a href="/methodology/">methodology</a> page.</p>
 
+<h2>Data dates</h2>
+<p>US federal debt on this site is the Treasury Debt to the Penny close of <b>{htmlmod.escape(d["treasury_show"])}</b>. IMF country estimates are the World Economic Outlook published {htmlmod.escape(d["weo_show"])} (the file was read {htmlmod.escape(d["weo_fetched_show"])}). State and local debt is the Census figure for {htmlmod.escape(d["state_show"])}.</p>
+
 <h2>How often it updates</h2>
 <p>US federal figures are rebuilt after Treasury publishes a new Debt to the Penny close, on business days. State, country and IMF pages are updated when those sources publish.</p>
 
 <h2>Independence</h2>
 <p>We are not affiliated with the US government or any other government. Nothing on this site is financial, investment or legal advice.</p>
+
+<h2>Corrections</h2>
+<p>This log lists a figure that was changed after it was published on the site. Each entry will name the date, the page, what was wrong, the replacement, and the source.</p>
+<p>No correction has been posted here yet. To ask for a figure to be checked, use the <a href="/contact/">contact page</a>.</p>
 
 <p>Questions, corrections, the free embed, or advertising: <!--email_off--><a href="mailto:hello@everydebtclock.com">hello@everydebtclock.com</a><!--/email_off-->.</p>
 """
@@ -413,7 +458,7 @@ def about_body() -> str:
 def terms_body() -> str:
     return """
 <h1>Terms of Use</h1>
-<p class="eff">Last updated November 22, 2026.</p>
+<p class="eff">Last updated December 14, 2026.</p>
 
 <p>Every Debt Clock at <a href="https://everydebtclock.com/">everydebtclock.com</a> is operated by Hypergame LLC, a Texas limited liability company. By using the site you agree to these terms.</p>
 
@@ -422,6 +467,10 @@ def terms_body() -> str:
 
 <h2>Where the numbers come from</h2>
 <p>Figures come from official sources, including the U.S. Treasury's <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny" rel="noopener">Debt to the Penny</a> dataset, and from other official series named on each page. A source can update after we do, so a figure may lag. Figures can also contain errors. A live clock is a projection from the latest official number we have, not a new official release.</p>
+
+<h2>Data license</h2>
+<p>The site's data is <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Credit Every Debt Clock and link back to the page you used.</p>
+<p>The figures come from public sources (US Treasury, Census, Eurostat, IMF, national treasuries), which keep their own terms; IMF data reuse is subject to the IMF's terms.</p>
 
 <h2>Ads and other sites</h2>
 <p>Pages may show third-party ads, including Google AdSense, and they link to other websites. We don't control those ads or sites, and we aren't responsible for them.</p>
@@ -499,7 +548,7 @@ def write_legal_pages(R: str, site: str, with_analytics=None) -> None:
         "about": (
             "About Every Debt Clock",
             "Every Debt Clock is an independent site run by Hypergame LLC. US figures come from Treasury's Debt to the Penny; countries use official sources or the IMF; states use Census figures.",
-            about_body(),
+            about_body(R),
         ),
         "contact": (
             "Contact | Every Debt Clock",
@@ -532,7 +581,7 @@ def sitemap_entries(site: str) -> list[tuple[str, str, str]]:
 
 def llms_lines() -> list[str]:
     return [
-        "- /about/ : Who runs the site (Hypergame LLC), the main data sources, and the update schedule.",
+        "- /about/ : Who runs the site (Hypergame LLC), the corrections log, the main data sources, and the update schedule.",
         "- /privacy/ : Privacy policy, including analytics, data downloads, cookies if ads are shown, and how to opt out of sale or sharing.",
         "- /terms/ : Terms of use. The site is information only, operated by Hypergame LLC, a Texas limited liability company.",
         "- /contact/ : Email hello@everydebtclock.com.",
@@ -615,3 +664,25 @@ def finalize(R: str, extra: tuple[tuple[str, str], ...] = ()) -> None:
         page = protect_emails(page)
         if page != raw:
             open(path, "w", encoding="utf-8").write(page)
+
+
+def check_methodology_footers(R: str) -> None:
+    """Every site footer links to the methodology page. Embed clocks have no footer."""
+    missing = []
+    for path in _iter_html(R):
+        rel = os.path.relpath(path, R).replace("\\", "/")
+        if rel.startswith("embed/") and rel != "embed/index.html":
+            continue
+        if rel.startswith("dist/"):
+            continue
+        text = open(path, encoding="utf-8", errors="replace").read()
+        if 'http-equiv="refresh"' in text[:1200]:
+            continue
+        m = _FOOTER_RE.search(text)
+        if not m:
+            continue
+        if "methodology/" not in m.group(0):
+            missing.append(rel)
+    if missing:
+        raise SystemExit("footer missing methodology link: " + ", ".join(missing[:12]))
+

@@ -792,13 +792,12 @@ def _page(R, SITE, with_analytics, files, charts, modified, lead):
         "@context": "https://schema.org",
         "@type": "Dataset",
         "name": "Free US and world debt data",
-        "description": "CSV and JSON downloads of the US and world debt series published on EveryDebtClock.com. The daily file is every Debt to the Penny close since 1993-04-01. The annual file is Treasury Historical Debt Outstanding since 1790. Also debt by presidential term, debt per person, interest, US state debt, and country debt. Free to use with credit.",
+        "description": "CSV and JSON downloads of the US and world debt series published on EveryDebtClock.com. The daily file is every Debt to the Penny close since 1993-04-01. The annual file is Treasury Historical Debt Outstanding since 1790. Also debt by presidential term, debt per person, interest, US state debt, and country debt. Licensed CC BY 4.0.",
         "url": url,
         "isAccessibleForFree": True,
         "creator": {"@type": "Organization", "name": "EveryDebtClock.com", "url": credit_href},
         "creditText": "Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny",
-        "license": {"@type": "CreativeWork", "name": "Free to use with credit",
-                    "text": "Free to use. Credit: Source: EveryDebtClock.com", "url": url},
+        "license": __import__("site_chrome").dataset_license(),
         "dateModified": modified,
         "encodingFormat": "text/csv",
         "distribution": distributions,
@@ -844,7 +843,7 @@ def _page(R, SITE, with_analytics, files, charts, modified, lead):
 <meta name="description" content="Free CSV and JSON of US debt, daily since 1993 and annually since 1790, plus debt by year, by president, per person, interest, state debt, and country debt. Citation: Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny.">
 <link rel="canonical" href="{E(url)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Every Debt Clock"><meta property="og:url" content="{E(url)}">
-<meta property="og:title" content="Free US &amp; World Debt Data (CSV + Charts)"><meta property="og:description" content="Free CSV files and charts of the debt series published on EveryDebtClock.com. Free to use with credit.">
+<meta property="og:title" content="Free US &amp; World Debt Data (CSV + Charts)"><meta property="og:description" content="Free CSV files and charts of the debt series published on EveryDebtClock.com. Licensed CC BY 4.0.">
 <meta property="og:image" content="{E(SITE)}/og/home.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Free US &amp; World Debt Data (CSV + Charts)">
 <meta name="twitter:description" content="Free CSV files and charts. Credit: Source: EveryDebtClock.com.">

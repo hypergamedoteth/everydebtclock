@@ -553,6 +553,7 @@ def build(R, SITE, with_analytics, og, stamp, now, places, W, modified=None):
               "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]}
     _imf_url = "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO"
     ds_ld = {"@context": "https://schema.org", "@type": "Dataset", "name": f"Government debt of {n} countries in US dollars", "description": desc, "url": url, "isAccessibleForFree": True,
+             "license": __import__("site_chrome").dataset_license(),
              "creator": [{"@type": "Organization", "name": "International Monetary Fund", "url": "https://www.imf.org/"},
                          {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"}],
              "publisher": {"@type": "Organization", "name": "Every Debt Clock", "url": SITE + "/"},

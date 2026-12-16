@@ -29,11 +29,10 @@ ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 # Dates stated in the prose, not inferred from the clock.
 CONTENT = {
-    "/about/": "2026-11-17",
     "/contact/": "2026-11-17",
     "/advertise/": "2026-11-16",
     "/privacy/": "2026-11-22",
-    "/terms/": "2026-11-22",
+    "/terms/": "2026-12-14",
     "/404.html": "2026-11-17",
 }
 
@@ -318,6 +317,8 @@ def collect(R, off_d, world=None, today=None):
     _put(out, "/debt-limit/", _max([dsl_day, checked, debt]))
     for path, day in CONTENT.items():
         _put(out, path, parse(day, today))
+    # About quotes the Treasury close. The old Nov 17 stamp was the day the page was drafted.
+    _put(out, "/about/", debt)
     return out
 
 
@@ -509,6 +510,8 @@ def collect_checked(R, dates, today=None):
             _put(out, path, treasury or pipeline)
     for path, day in CONTENT.items():
         _put(out, path, parse(day, today))
+    # The about page states the Treasury close, not the day the page was drafted.
+    _put(out, "/about/", treasury)
 
     download = {
         "us-debt-daily.csv": treasury,
