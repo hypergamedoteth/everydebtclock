@@ -202,7 +202,7 @@ jobs:
       - name: Stage Pages artifact (public files only)
         run: |
           mkdir -p _site
-          cp -r index.html 404.html privacy.html privacy terms about contact advertise favicon.ico favicon-32.png icon-192.png icon.svg manifest.json sw.js CNAME robots.txt llms.txt openapi.json swagger.json your-share.html .well-known sitemap.xml style.css app.js core.js cross41.js widget.html \
+          cp -r index.html 404.html privacy.html privacy terms about contact advertise favicon.ico favicon-32.png icon-192.png icon.svg manifest.json sw.js CNAME robots.txt llms.txt openapi.json swagger.json your-share.html .well-known sitemap.xml style.css app.js core.js cross41.js widget.html _redirects \
                 apple-touch-icon.png apple-touch-icon-precomposed.png icon-512.png data og t api dist how-much-is-the-national-debt debt-limit national-debt-per-person your-share national-debt-by-year 41-trillion press national-debt-by-president interest-on-the-national-debt when-will-debt-hit-41-trillion methodology facts states countries country-series world world-government-debt global-debt-clock texas uk wealth embed reports _site/
           # IndexNow key file must be at the site root for verification.
           KEY=$(tr -d ' \n' < pipeline/indexnow.key)
@@ -233,6 +233,19 @@ jobs:
       - name: Retry deploy-pages once
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      # Preview only. GitHub Pages above is the production deploy and must keep
+      # working. A missing secret, a missing Pages project, or a wrangler error
+      # skips this step and does not fail the Treasury refresh.
+      - name: Preview deploy to Cloudflare Pages
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          timeout 180 npx --yes wrangler@4 pages deploy _site --project-name=everydebtclock --branch=preview --commit-dirty=true \
+            || echo "Cloudflare Pages preview deploy did not succeed. GitHub Pages deploy is unchanged."
 
       # Bing (Copilot and ChatGPT search) recrawls URLs whose figures changed: the homepage,
       # /41-trillion/, per person, and any other URL whose data date moved forward.

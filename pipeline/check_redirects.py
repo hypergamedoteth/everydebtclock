@@ -265,33 +265,50 @@ def graph_problems(rules):
             problems.append(f"chain {trail}")
     return problems
 
+def rule_classes(rules):
+    """Cloudflare Pages: a splat or a :placeholder makes the rule dynamic."""
+    static = dynamic = 0
+    for src in rules:
+        if "*" in src or re.search(r":[A-Za-z]", src):
+            dynamic += 1
+        else:
+            static += 1
+    return static, dynamic
+
+def limit_problems(rules):
+    """Pages allows 2,000 static redirects and 100 dynamic redirects."""
+    static, dynamic = rule_classes(rules)
+    problems = []
+    if static > 2000:
+        problems.append(f"{static} static redirects, Pages allows 2000")
+    if dynamic > 100:
+        problems.append(f"{dynamic} dynamic redirects, Pages allows 100")
+    return problems
+
 def check_deployed_stubs(root):
     want = pending_redirects()
     got = load_redirect_file()
     edge = load_edge_redirects()
     if "/index.html" in got or "/index.html" in edge:
         fail("/index.html must stay out of the redirect lists")
-    missing = sorted(set(want) - set(got))
-    extra = sorted(set(got) - set(want))
-    if missing or extra:
-        fail(f"_redirects has {len(got)} rules, expected {len(want)}; missing {missing[:8]} extra {extra[:8]}")
     problems = []
     for src, dst in sorted(want.items()):
         if got.get(src) != dst:
             problems.append(f"{src} goes to {got.get(src)}, expected {dst}")
-    covered = {}
-    covered.update(edge)
-    covered.update(got)
-    problems.extend(graph_problems(covered))
+    for src, dst in sorted(edge.items()):
+        if got.get(src) != dst:
+            problems.append(f"edge {src} is {got.get(src)!r} in _redirects, expected {dst}")
+    problems.extend(limit_problems(got))
+    problems.extend(graph_problems(got))
     stubs = deployed_stubs(root)
     required = set()
     for url in stubs:
         required |= urls_that_must_be_covered(url)
-    uncovered = sorted(url for url in required if url not in covered)
+    uncovered = sorted(url for url in required if url not in got)
     if uncovered:
-        problems.append(f"{len(uncovered)} stub URLs are not in _redirects or the edge list, including {uncovered[:8]}")
+        problems.append(f"{len(uncovered)} stub URLs are not in _redirects, including {uncovered[:8]}")
     for src, dst in list(got.items()) + [(url, stubs[url]) for url in stubs]:
-        if dst in covered:
+        if dst in got:
             problems.append(f"chain {src} -> {dst}, and {dst} is itself redirected")
     # debt_per_household must land on the homepage, which publishes no per-household figure.
     home = locate("/", root)
@@ -305,7 +322,8 @@ def check_deployed_stubs(root):
         for row in problems[:40]:
             print(row)
         fail(f"{len(problems)} redirect coverage problems")
-    print(f"stub coverage ok: {len(stubs)} deployed stubs, {len(got)} _redirects rules, {len(edge)} edge URLs, 0 chains")
+    static, dynamic = rule_classes(got)
+    print(f"stub coverage ok: {len(stubs)} deployed stubs, {len(got)} _redirects rules ({static} static, {dynamic} dynamic), 0 chains")
 
 def test_redirect_checks():
     """Chains, loops, and an uncovered extensionless alias fail. A covered stub passes."""
@@ -327,7 +345,13 @@ def test_redirect_checks():
         fail("a directory stub's required URL is its trailing-slash path")
     # Exactly 6% is not this module. The redirect file must not list /embed/41-trillion/.
     if "/embed/41-trillion/" in pending_redirects():
-        fail("/embed/41-trillion/ is not part of _redirects")
+        fail("/embed/41-trillion/ is not one of the hand-listed 200s")
+    if not limit_problems({f"/{i}": "/" for i in range(2001)}):
+        fail("2001 static redirects should exceed the Pages limit")
+    if limit_problems({"/old": "/new"}):
+        fail("one static redirect should be inside the Pages limit")
+    if not limit_problems({f"/p/{i}/*": "/:splat" for i in range(101)}):
+        fail("101 dynamic redirects should exceed the Pages limit")
 
 if __name__ == "__main__":
     main()
