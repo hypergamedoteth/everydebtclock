@@ -43,10 +43,10 @@
    "key": "cgdebt",
    "label": "South Africa national government gross loan debt",
    "short": "Gross loan debt",
-   "value": 6203942000000,
-   "as_of": "2026-07-31",
-   "prior_value": 5900114000000,
-   "prior_as_of": "2025-07-31",
+   "value": 6343290000000,
+   "as_of": "2026-10-31",
+   "prior_value": 6001398000000,
+   "prior_as_of": "2025-10-31",
    "source_name": "South African Reserve Bank, Quarterly Bulletin, National government debt at face value, total gross loan debt (KB406 / 4114M), R million",
    "source_url": "https://www.resbank.co.za/en/home/publications/quarterly-bulletin1",
    "source_locator": "Quarterly Bulletin statistical table \"7. Public finance\", page \"National government debt, at face value\", column Total gross loan debt",
@@ -54,8 +54,8 @@
    "facts": [],
    "history": [
     [
-     "2025-07-31",
-     5900114000000
+     "2025-10-31",
+     6001398000000
     ],
     [
      "2025-12-31",
@@ -84,17 +84,29 @@
     [
      "2026-07-31",
      6203942000000
+    ],
+    [
+     "2026-08-31",
+     6230623000000
+    ],
+    [
+     "2026-09-30",
+     6305264000000
+    ],
+    [
+     "2026-10-31",
+     6343290000000
     ]
    ],
    "breakdown": [
     {
      "label": "Domestic debt",
-     "value": 5635368000000,
+     "value": 5748853000000,
      "group": "Domestic"
     },
     {
      "label": "Foreign debt",
-     "value": 568574000000,
+     "value": 594437000000,
      "group": "External"
     }
    ]
