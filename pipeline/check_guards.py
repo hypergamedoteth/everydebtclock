@@ -599,35 +599,62 @@ TW_FLOOR_AS_OF = "2026-11-30"
 TW_MOVE_BAND = 0.06
 
 
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
+
+
+def _iso_day(value):
+    """A real calendar day, and only the strict YYYY-MM-DD form.
+
+    datetime.date.fromisoformat also accepts YYYYMMDD on Python 3.11+, which this guard rejects.
+    """
+    import datetime as dt
+    if not isinstance(value, str) or _ISO_DAY.fullmatch(value) is None:
+        return None
+    try:
+        got = dt.date.fromisoformat(value)
+    except ValueError:
+        return None
+    return got if got.isoformat() == value else None
+
+
+def _positive_finite(value):
+    import math
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+
+
 def taiwan_plausible(component):
     """Error string when the Taiwan stock is not a plausible row on or after Nov 30, 2026."""
-    import datetime as dt
     import clocktime
-    as_of = component.get("as_of") or ""
-    value = component.get("value")
-    try:
-        as_of_d = dt.date.fromisoformat(as_of)
-    except ValueError:
-        return f"Taiwan date check failed: as_of {as_of!r} is not an ISO date"
+    as_of = component.get("as_of") if isinstance(component, dict) else None
+    if as_of is None:
+        as_of = ""
+    value = component.get("value") if isinstance(component, dict) else None
+    as_of_d = _iso_day(as_of)
+    if as_of_d is None:
+        return f"Taiwan date check failed: as_of {as_of!r} is not a YYYY-MM-DD date"
     if as_of < TW_FLOOR_AS_OF:
         return f"Taiwan floor check failed: as_of {as_of} is before {TW_FLOOR_AS_OF}"
     today = clocktime.chicago_today()
     if as_of_d > today:
         return (f"Taiwan future-date check failed: as_of {as_of} is after "
                 f"Chicago today {today.isoformat()}")
-    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
-        return f"Taiwan value check failed: as_of {as_of} value {value!r} is not a positive total"
+    if not _positive_finite(value):
+        return f"Taiwan value check failed: as_of {as_of} value {value!r} is not a positive finite total"
     hist = [pair for pair in (component.get("history") or [])
             if isinstance(pair, (list, tuple)) and len(pair) >= 2 and isinstance(pair[0], str) and pair[0] < as_of]
     if not hist:
         return f"Taiwan history check failed: no point dated before {as_of}"
     prev_d, prev_v = max(hist, key=lambda pair: pair[0])
-    if not isinstance(prev_v, (int, float)) or isinstance(prev_v, bool) or prev_v <= 0:
-        return f"Taiwan previous-value check failed: {prev_d} value {prev_v!r} is not a positive total"
+    if _iso_day(prev_d) is None:
+        return f"Taiwan previous-date check failed: {prev_d!r} is not a YYYY-MM-DD date"
+    if not _positive_finite(prev_v):
+        return f"Taiwan previous-value check failed: {prev_d} value {prev_v!r} is not a positive finite total"
     move = abs(value / prev_v - 1)
-    if move > TW_MOVE_BAND:
+    # Inclusive: a move of exactly 6% passes. A float that is 6% plus a rounding
+    # crumb still passes; only a move clearly above 6% fails.
+    if move - TW_MOVE_BAND > 1e-9:
         return (f"Taiwan move check failed: as_of {as_of} value {value} is {move:.1%} from "
-                f"{prev_d} {prev_v} (band {TW_MOVE_BAND:.0%})")
+                f"{prev_d} {prev_v}; band is {TW_MOVE_BAND:.0%} inclusive (<= {TW_MOVE_BAND:.0%})")
     return ""
 
 
@@ -657,6 +684,41 @@ def test_plausible_guards():
     jumped = taiwan_plausible({"as_of": tw_date, "value": jump_v, "history": tw_hist})
     if "move check failed" not in jumped or str(jump_v) not in jumped or str(tw_prev) not in jumped:
         fail(f"taiwan 12% jump should fail with both values: {jumped!r}")
+    exact = 106000000
+    exact_prev = 100000000
+    if abs(exact / exact_prev - 1 - 0.06) > 1e-12:
+        fail("taiwan 6% fixture is not exact")
+    boundary = taiwan_plausible({"as_of": tw_date, "value": exact, "history": [["2026-10-31", exact_prev]]})
+    if boundary:
+        fail(f"taiwan move of exactly 6% should pass: {boundary}")
+    over = taiwan_plausible({"as_of": tw_date, "value": 106100000, "history": [["2026-10-31", exact_prev]]})
+    if "move check failed" not in over or "inclusive" not in over:
+        fail(f"taiwan move just above 6% should name the inclusive band: {over!r}")
+    for bad_value in (float("nan"), float("inf"), float("-inf")):
+        try:
+            got = taiwan_plausible({"as_of": tw_date, "value": bad_value, "history": tw_hist})
+        except Exception as exc:
+            fail(f"taiwan non-finite value raised {exc!r}")
+            continue
+        if "value check failed" not in got:
+            fail(f"taiwan non-finite value {bad_value!r}: {got!r}")
+    compact = taiwan_plausible({"as_of": "20261130", "value": tw_prev, "history": tw_hist})
+    if "date check failed" not in compact or "20261130" not in compact:
+        fail(f"taiwan compact YYYYMMDD should fail the date check: {compact!r}")
+    for raw in (20261130, None, b"2026-11-30"):
+        try:
+            got = taiwan_plausible({"as_of": raw, "value": tw_prev, "history": tw_hist})
+        except Exception as exc:
+            fail(f"taiwan non-string as_of {raw!r} raised {exc!r}")
+            continue
+        if "date check failed" not in got:
+            fail(f"taiwan non-string as_of {raw!r}: {got!r}")
+    bad_prior = taiwan_plausible({"as_of": "2026-12-11", "value": tw_prev, "history": [["19990101", tw_prev]]})
+    if "previous-date check failed" not in bad_prior or "19990101" not in bad_prior:
+        fail(f"taiwan compact prior date: {bad_prior!r}")
+    bad_day = taiwan_plausible({"as_of": "2026-12-11", "value": tw_prev, "history": [["2026-11-31", tw_prev]]})
+    if "previous-date check failed" not in bad_day or "2026-11-31" not in bad_day:
+        fail(f"taiwan impossible prior date: {bad_day!r}")
 
     kr_floor = 1380500000000000
     kr_hist = [["2026-10-31", kr_floor]]

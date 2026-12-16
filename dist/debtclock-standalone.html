@@ -371,13 +371,21 @@ document.addEventListener('click',function(e){if(!f.contains(e.target))ul.hidden
   const PPB = `Debt per person divides the live total by the Census Vintage 2025 estimate of ${nf0.format(popOff())} residents on ${fmtDate(T.population?.as_of)}. The population is not projected. The figure ticks only because the debt ticks.`;
   const isUSD = i => (i.kind === 'usd');
   const NOPP = new Set();
+  const TREASURY_STALE = "Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.";
+  const OTHER_STALE = "Official sources publish with a lag, or a source failed on the last run, so this shows the last good cached figure.";
+  function staleTitle(i) {
+    const src = ((i && i.source) || "") + " " + ((i && i.source_name) || "");
+    const treasury = /treasury\.gov|fiscaldata\.treasury|Treasury,/i.test(src)
+      && !/census\.gov|bea\.gov|federalreserve\.gov|fred\.stlouisfed|Federal Reserve|Census Bureau|\bBEA\b/i.test(src);
+    return treasury ? TREASURY_STALE : OTHER_STALE;
+  }
 
   function modeBadge(i, short) {
     const d = short ? shortDate(i.as_of) : fmtDate(i.as_of);
     if (i.historical) return `<span class="badge hist" title="Fixed historical figure (OMB Historical Tables)">HISTORICAL · fixed</span>`;
     if (i.derived) return `<span class="badge calc" title="${esc(i.method || '')}">LIVE CALC</span>`;
     if (i.badge) return `<span class="badge ${i.modeled ? 'proj' : 'fix'}" title="${esc(i.method || '')}">${esc(i.badge)}</span>`;
-    if (i.stale || i.status === 'stale') return `<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE · as of ${esc(d)}</span>`;
+    if (i.stale || i.status === 'stale') return `<span class="badge bad" title="${esc(staleTitle(i))}">STALE · as of ${esc(d)}</span>`;
     if (i.fixed) return `<span class="badge fix" title="Official figure that does not change until the next official release">FIXED · ${esc(d)}</span>`;
     if (i.modeled) return `<span class="badge proj" title="Modeled estimate: ${esc(i.method || '')}">MODELED ESTIMATE · from ${esc(d)}</span>`;
     return `<span class="badge proj" title="Projected every frame from the official figure of ${esc(fmtDate(i.as_of))}">PROJECTED · from ${esc(d)}</span>`;
@@ -390,7 +398,7 @@ document.addEventListener('click',function(e){if(!f.contains(e.target))ul.hidden
       const who = /Daily Treasury/.test(v.against || '') ? 'DTS' : 'Treasury';
       b += `<span class="badge ${cls}" title="Yesterday's projection vs ${esc(v.against)}">${v.flag ? '⚠' : '✓'} vs ${who} ${v.last_error_pct >= 0 ? '+' : ''}${(+v.last_error_pct).toFixed(2)}%</span>`;
     }
-    if ((i.stale || i.status === 'stale') && !/STALE/.test(b)) b += `<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE</span>`;
+    if ((i.stale || i.status === 'stale') && !/STALE/.test(b)) b += `<span class="badge bad" title="${esc(staleTitle(i))}">STALE</span>`;
     return b;
   }
   function tile(slug, sec) {
