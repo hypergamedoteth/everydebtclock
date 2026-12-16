@@ -37,6 +37,18 @@ def next_bday(d):
     d += dt.timedelta(1)
     while not is_bday(d): d += dt.timedelta(1)
     return d
+def at_least_one_bday_behind(site_iso, newest_iso):
+    """True when newest_iso is at least the next business day after site_iso."""
+    if not site_iso or not newest_iso:
+        return False
+    try:
+        site = dt.date.fromisoformat(site_iso)
+        newest = dt.date.fromisoformat(newest_iso)
+    except ValueError:
+        return False
+    if newest <= site:
+        return False
+    return next_bday(site) <= newest
 def on_or_after_bday(d):
     while not is_bday(d): d += dt.timedelta(1)
     return d

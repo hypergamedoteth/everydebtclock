@@ -362,10 +362,34 @@ if _chart:
                     f'<p>Source: <a href="{html.escape(_hdo)}" rel="noopener">U.S. Treasury, Historical Debt Outstanding</a>. '
                     f'Term dates are the constitutional dates already stored with this site.</p></section>')
 _home_more = _interest_html + _limit_html + _growth_html
+def penny_record_behind(record_date):
+    """True when this build's Treasury date is at least one business day behind Debt to the Penny.
+
+    A refresh stores the newest record it saw. A build without that stamp asks Treasury.
+    If Treasury cannot be read, the feed is not marked stale for this reason.
+    """
+    import seasonal
+    newest = M.get("treasury_newest_record_date")
+    if not newest:
+        try:
+            import urllib.request
+            url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
+                   "?sort=-record_date&page%5Bsize%5D=1&fields=record_date")
+            req = urllib.request.Request(url, headers={"User-Agent": "everydebtclock-check/1.0", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                newest = json.load(r)["data"][0]["record_date"]
+        except Exception:
+            newest = None
+    return bool(seasonal.at_least_one_bday_behind(record_date, newest))
+
+PENNY_BEHIND = penny_record_behind(OFF_D)
+_hero_badge = (f'<span class="badge bad" title="The source failed or this is a cached release. The figure is the last good official number, not a live total.">STALE · as of {fdate(OFF_D)}</span>'
+               if PENNY_BEHIND else
+               f'<span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span>')
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
 <div class="ppbig"><span class="l" title="Live debt divided by the Census Vintage 2025 population. The population is not projected.">Per person</span><span class="num" id="pp-person">{usd2(PP_OFF)}</span><span class="note">Live total ÷ Census {fdate(POP_OFF_DATE)}.</span></div>
 <div class="sub"><span>about {bil(rate_day)} a day</span> <span class="note">90-day least-squares trend. The total ticks, and per person ticks with it.</span> <span>Since you opened this page: <span class="num" id="hs">$0</span> more debt · <span class="num" id="hi">$0</span> in interest</span></div>
-<div class="meta" style="margin-top:10px"><span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span><span class="badge">source: Treasury Debt to the Penny</span></div></div>
+<div class="meta" style="margin-top:10px">{_hero_badge}<span class="badge">source: Treasury Debt to the Penny</span></div></div>
 <section class="intro" id="intro">{intro}</section>
 {_home_more}</div>
 <noscript>{_latest}</noscript><!--/SSR-->""")
@@ -677,7 +701,7 @@ def build_api():
         "per_person_basis_code": "official_census",
         "displayed_per_person": "debt_per_person_official",
         "displayed_per_person_note": "Official per-person figure quoted in the FAQ and this API: Treasury close divided by the official Census estimate. The homepage clock ticks by dividing the live debt total by that same Census count. debt_per_person_projected_now divides a debt projection by a population projection and is not shown as debt per person.",
-        "stale": bool(td.get("stale") or M.get("debt_closes_stale")),
+        "stale": bool(td.get("stale") or M.get("debt_closes_stale") or PENNY_BEHIND or M.get("treasury_record_behind")),
         "source_url": td.get("source") or "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
         "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny",
         "site_url": SITE,

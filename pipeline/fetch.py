@@ -639,6 +639,17 @@ if debt:
     rows = sorted(debt["rows"], key=lambda r: r["record_date"])[-45:]
     META["debt_closes"] = [[r["record_date"], float(r["tot_pub_debt_out_amt"])] for r in rows][::-1]
     META["debt_closes_stale"] = bool(debt_stale)
+    site_date = (T.get("debt_total") or {}).get("as_of")
+    newest = None
+    try:
+        newest = fd("v2/accounting/od/debt_to_penny", sort="-record_date", **{"page[size]": 1},
+                    fields="record_date")[0]["record_date"]
+    except Exception as e:
+        errors["debt_to_penny_latest"] = str(e)[:200]
+        if not debt_stale:
+            newest = site_date
+    META["treasury_newest_record_date"] = newest
+    META["treasury_record_behind"] = bool(SEA.at_least_one_bday_behind(site_date, newest))
 
 # ---- debt subject to the statutory limit (DTS Table III-C, daily)
 DSL_URL = "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit"

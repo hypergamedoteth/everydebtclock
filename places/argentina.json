@@ -43,10 +43,10 @@
    "key": "cgdebt",
    "label": "Argentina gross central government debt",
    "short": "Public debt",
-   "value": 486628000000,
-   "as_of": "2026-09-30",
-   "prior_value": 454031000000,
-   "prior_as_of": "2025-09-30",
+   "value": 482589000000,
+   "as_of": "2026-11-30",
+   "prior_value": 445985000000,
+   "prior_as_of": "2025-11-30",
    "source_name": "Secretaría de Finanzas (Ministerio de Economía), Boletín mensual de deuda, total gross debt (deuda bruta total), US$ million",
    "source_url": "https://www.argentina.gob.ar/economia/finanzas/datos-mensuales-de-la-deuda/informes-mensuales",
    "source_locator": "Executive summary of each monthly bulletin: \"el stock de deuda bruta ascendió a un monto total equivalente a USD … millones\"",
@@ -54,12 +54,20 @@
    "facts": [],
    "history": [
     [
-     "2025-09-30",
-     454031000000
+     "2025-11-30",
+     445985000000
     ],
     [
      "2026-09-30",
      486628000000
+    ],
+    [
+     "2026-10-31",
+     489634000000
+    ],
+    [
+     "2026-11-30",
+     482589000000
     ]
    ],
    "breakdown": []

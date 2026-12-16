@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -169,6 +170,29 @@ def check_imf_explain():
             fail(f"{place['slug']}: imf_explain is not on the page")
         if gg_clock and "when the clock is central or federal debt" in visible:
             fail(f"{place['slug']}: page still says the IMF figure is wider only when the clock is central")
+
+
+def check_treasury_record_lag():
+    """api/daily.json is stale when its Treasury date is at least one business day behind Debt to the Penny."""
+    import seasonal
+    api = load("api/daily.json")
+    site = api.get("treasury_record_date") or ""
+    url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
+           "?sort=-record_date&page%5Bsize%5D=1&fields=record_date")
+    newest = None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "everydebtclock-check/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            newest = json.load(r)["data"][0]["record_date"]
+    except Exception:
+        return
+    if not seasonal.at_least_one_bday_behind(site, newest):
+        return
+    if not api.get("stale"):
+        fail(f"api/daily.json treasury_record_date {site} is at least one business day behind {newest} but stale is false")
+    home = page("index.html")
+    if f"STALE · as of" not in home:
+        fail(f"homepage does not show the STALE label while {site} is a business day behind Treasury {newest}")
 
 
 def check_official_per_person_label():
@@ -512,6 +536,76 @@ def check_no_household_debt():
                 return
 
 
+# October 31, 2026 central-government stock, 월간 재정동향 12월호, ₩1,380.5 trillion.
+# Later issues may move the month forward.
+# A backwards as-of, or a total outside a band of the previous point, still fails.
+KR_FLOOR_AS_OF = "2026-10-31"
+KR_FLOOR_VALUE = 1380500000000000
+
+
+def korea_plausible(component):
+    """Error string when the Korea stock is not a plausible newer fiscal-trends issue."""
+    import datetime as dt
+    as_of = component.get("as_of") or ""
+    value = component.get("value")
+    try:
+        as_of_d = dt.date.fromisoformat(as_of)
+    except ValueError:
+        return f"South Korea as_of {as_of!r} is not a date"
+    if as_of < KR_FLOOR_AS_OF:
+        return f"South Korea as_of {as_of} is before the October 31, 2026 floor"
+    if as_of_d > dt.date.today():
+        return f"South Korea as_of {as_of} is in the future"
+    nxt = as_of_d.replace(day=28) + dt.timedelta(days=4)
+    month_end = nxt - dt.timedelta(days=nxt.day)
+    if as_of_d != month_end:
+        return f"South Korea as_of {as_of} is not a month-end"
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return f"South Korea value {value!r} is not a positive total"
+    hist = [pair for pair in (component.get("history") or [])
+            if isinstance(pair, (list, tuple)) and len(pair) >= 2 and pair[0] < as_of]
+    if not hist:
+        return "South Korea has no earlier point to compare"
+    prev_d, prev_v = max(hist, key=lambda pair: pair[0])
+    if not prev_v:
+        return f"South Korea previous point {prev_d} has no value"
+    gap_days = (as_of_d - dt.date.fromisoformat(prev_d)).days
+    if gap_days <= 0:
+        return f"South Korea as_of {as_of} is not after {prev_d}"
+    # About 4% per month of gap, at least 6% for one month of issuance, capped at the fetcher's 25% jump.
+    band = min(0.25, max(0.06, 0.04 * gap_days / 31))
+    move = abs(value / prev_v - 1)
+    if move > band:
+        return (f"South Korea {value} moved {move:.1%} from {prev_d} {prev_v}, outside the {band:.0%} band")
+    if abs(value / KR_FLOOR_VALUE - 1) > 0.20:
+        return (f"South Korea {value} is outside 20% of the October 31, 2026 stock {KR_FLOOR_VALUE}")
+    return ""
+
+
+# Nov 30, 2026 central-government stock from the National Treasury Administration clock, NT$5,871.4 billion.
+# A later weekly row is accepted when it stays within a few percent of that figure.
+TW_FLOOR_AS_OF = "2026-11-30"
+TW_FLOOR_VALUE = 5871400000000
+TW_BAND = 0.03
+
+
+def taiwan_plausible(component):
+    """Error string when the Taiwan stock is older than Nov 30, 2026 or outside a few percent of it."""
+    as_of = component.get("as_of") or ""
+    value = component.get("value")
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return (f"Taiwan as_of {as_of} value {value!r} is not a positive total "
+                f"(floor {TW_FLOOR_AS_OF} {TW_FLOOR_VALUE})")
+    if as_of < TW_FLOOR_AS_OF:
+        return (f"Taiwan as_of {as_of} value {value} is before the Nov 30, 2026 floor "
+                f"{TW_FLOOR_AS_OF} {TW_FLOOR_VALUE}")
+    move = abs(value / TW_FLOOR_VALUE - 1)
+    if move > TW_BAND:
+        return (f"Taiwan as_of {as_of} value {value} is {move:.1%} from the Nov 30, 2026 figure "
+                f"{TW_FLOOR_VALUE} (allowed {TW_BAND:.0%})")
+    return ""
+
+
 def check_this_pass():
     """The accuracy pass: root-relative feed urls, the two US dates, rate holds, Taiwan, links."""
     import datetime as dt
@@ -534,18 +628,32 @@ def check_this_pass():
     if not jp or not places_build.freshness(jp)["reversal"] or places_build.calc(jp)["rate"]:
         fail("Japan is still ticking a rate dominated by one quarter")
     tw = by.get("taiwan")
-    if not tw or tw["components"][0].get("as_of") != "2026-11-30" or tw["components"][0].get("value") != 5871400000000:
-        got = (tw or {}).get("components", [{}])[0]
-        fail(f"Taiwan is not the Nov 30, 2026 treasury total (as_of {got.get('as_of')} value {got.get('value')})")
-    if "nta.gov.tw/singlehtml/17" not in (tw or {}).get("components", [{}])[0].get("source_url", ""):
+    twc = (tw or {}).get("components", [{}])[0]
+    bad_tw = taiwan_plausible(twc) if tw else "Taiwan place file missing"
+    if bad_tw:
+        fail(bad_tw)
+    if "nta.gov.tw/singlehtml/17" not in twc.get("source_url", ""):
         fail("Taiwan source URL is not the treasury clock page")
     kr = page("countries/south-korea/index.html")
-    if "mpb.go.kr/web/main/bbs" in kr or "bbs/view.do?key=2607150044&pstSn=2610150008" not in kr:
-        fail("South Korea page does not cite the October 2026 Monthly Fiscal Trends issue")
     krp = by.get("south-korea")
     krc = (krp or {}).get("components", [{}])[0]
-    if krc.get("as_of") != "2026-08-31" or krc.get("value") != 1372100000000000:
-        fail(f"South Korea is not the August 31, 2026 fiscal-trends total (as_of {krc.get('as_of')} value {krc.get('value')})")
+    if not krp:
+        fail("South Korea place file missing")
+    else:
+        bad = korea_plausible(krc)
+        if bad:
+            fail(bad)
+        url = krc.get("source_url") or ""
+        if "mpb.go.kr/web/main/bbs" in kr or "mpb.go.kr/web/main/bbs" in url:
+            fail("South Korea still cites the retired publications path")
+        pst = (urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("pstSn") or [""])[0]
+        if "key=2607150044" not in url or not pst.isdigit() or f"pstSn={pst}" not in kr:
+            fail("South Korea page does not cite the Monthly Fiscal Trends issue in the place file")
+        parts = (krc.get("as_of") or "").split("-")
+        if len(parts) == 3 and all(part.isdigit() for part in parts):
+            row = f"row {int(parts[0])}.{int(parts[1])}"
+            if row not in (krc.get("source_locator") or "") or row not in kr:
+                fail(f"South Korea citation does not name section 5 {row}")
     for rel in ("places/chile.json", "places/india.json", "data/debt_by_year.json"):
         text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         if "http://www.ine.gob.cl" in text or "http://dea.gov.in" in text:
@@ -582,6 +690,8 @@ def check_this_pass():
         fail("Sudan's held paragraph says more than 25% more than once")
     import fetch_korea
     fetch_korea.test_citation_idempotent()
+    import fetch_argentina
+    fetch_argentina.test_bulletin_links_relative_and_absolute()
     daily = open(os.path.join(ROOT, "api", "daily.txt"), encoding="utf-8").read()
     if "11:59:59 PM Eastern" not in daily or "10:59:59 PM Central" not in daily:
         fail("daily.txt does not say when the days-to-limit count starts")
@@ -602,8 +712,18 @@ def check_this_pass():
         fail("Mexico release lag is not 60 days")
     if places_build.freshness(mx, dt.date(2026, 12, 16))["stale"]:
         fail("Mexico is stale on 2026-12-16; the 60-day lag should still cover September")
-    if not ar or places_build.freshness(ar, dt.date(2026, 12, 16))["stale"] is not True:
-        fail("Argentina is not stale on 2026-12-16 under the 45-day monthly lag")
+    if not ar:
+        fail("Argentina place file missing")
+    else:
+        arc = ar["components"][0]
+        # September 30 is 77 days old on Dec 16, past the 76-day window. October is still inside it.
+        if arc.get("as_of", "") < "2026-10-31":
+            fail(f"Argentina as_of {arc.get('as_of')} is before the October 2026 bulletin")
+        if places_build.freshness(ar, dt.date(2026, 12, 16))["stale"]:
+            fail("Argentina is stale on 2026-12-16; the October bulletin should still be inside the 76-day window")
+        sept = 486628000000
+        if not (0.5 * sept <= (arc.get("value") or 0) <= 2 * sept):
+            fail(f"Argentina {arc.get('value')} is outside a plausible band of the September 2026 stock")
     for slug in ("japan", "denmark", "ireland", "portugal", "slovenia", "switzerland", "peru"):
         p = by.get(slug)
         if not p or not places_build.freshness(p)["reversal"]:
@@ -616,6 +736,7 @@ def check_this_pass():
 def main():
     places_api = load("api/places.json")
     check_no_household_debt()
+    check_treasury_record_lag()
     check_awards()
     check_stale_and_holds(places_api)
     check_world_review()
