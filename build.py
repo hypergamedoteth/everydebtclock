@@ -384,7 +384,7 @@ def penny_record_behind(record_date):
     return bool(seasonal.at_least_one_bday_behind(record_date, newest))
 
 PENNY_BEHIND = penny_record_behind(OFF_D)
-_hero_badge = (f'<span class="badge bad" title="The source failed or this is a cached release. The figure is the last good official number, not a live total.">STALE · as of {fdate(OFF_D)}</span>'
+_hero_badge = (f'<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE · as of {fdate(OFF_D)}</span>'
                if PENNY_BEHIND else
                f'<span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span>')
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>

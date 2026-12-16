@@ -88,7 +88,7 @@
     if (i.historical) return `<span class="badge hist" title="Fixed historical figure (OMB Historical Tables)">HISTORICAL · fixed</span>`;
     if (i.derived) return `<span class="badge calc" title="${esc(i.method || '')}">LIVE CALC</span>`;
     if (i.badge) return `<span class="badge ${i.modeled ? 'proj' : 'fix'}" title="${esc(i.method || '')}">${esc(i.badge)}</span>`;
-    if (i.stale || i.status === 'stale') return `<span class="badge bad" title="The source failed or this is a cached release. The figure is the last good official number, not a live total.">STALE · as of ${esc(d)}</span>`;
+    if (i.stale || i.status === 'stale') return `<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE · as of ${esc(d)}</span>`;
     if (i.fixed) return `<span class="badge fix" title="Official figure that does not change until the next official release">FIXED · ${esc(d)}</span>`;
     if (i.modeled) return `<span class="badge proj" title="Modeled estimate: ${esc(i.method || '')}">MODELED ESTIMATE · from ${esc(d)}</span>`;
     return `<span class="badge proj" title="Projected every frame from the official figure of ${esc(fmtDate(i.as_of))}">PROJECTED · from ${esc(d)}</span>`;
@@ -101,7 +101,7 @@
       const who = /Daily Treasury/.test(v.against || '') ? 'DTS' : 'Treasury';
       b += `<span class="badge ${cls}" title="Yesterday's projection vs ${esc(v.against)}">${v.flag ? '⚠' : '✓'} vs ${who} ${v.last_error_pct >= 0 ? '+' : ''}${(+v.last_error_pct).toFixed(2)}%</span>`;
     }
-    if ((i.stale || i.status === 'stale') && !/STALE/.test(b)) b += `<span class="badge bad" title="Source failed on the last run; showing the last good official figure">STALE</span>`;
+    if ((i.stale || i.status === 'stale') && !/STALE/.test(b)) b += `<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE</span>`;
     return b;
   }
   function tile(slug, sec) {

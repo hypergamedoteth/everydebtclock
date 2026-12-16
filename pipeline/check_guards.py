@@ -536,74 +536,152 @@ def check_no_household_debt():
                 return
 
 
-# October 31, 2026 central-government stock, 월간 재정동향 12월호, ₩1,380.5 trillion.
-# Later issues may move the month forward.
-# A backwards as-of, or a total outside a band of the previous point, still fails.
+# October 31, 2026 is the earliest as-of this guard accepts (월간 재정동향 12월호).
+# A later month-end passes when the total stays inside a band of the latest earlier
+# history point. There is no second cap against the October stock: that cap would
+# reject a slow drift made of ordinary monthly moves.
 KR_FLOOR_AS_OF = "2026-10-31"
-KR_FLOOR_VALUE = 1380500000000000
 
 
 def korea_plausible(component):
     """Error string when the Korea stock is not a plausible newer fiscal-trends issue."""
     import datetime as dt
+    import clocktime
     as_of = component.get("as_of") or ""
     value = component.get("value")
     try:
         as_of_d = dt.date.fromisoformat(as_of)
     except ValueError:
-        return f"South Korea as_of {as_of!r} is not a date"
+        return f"South Korea date check failed: as_of {as_of!r} is not an ISO date"
     if as_of < KR_FLOOR_AS_OF:
-        return f"South Korea as_of {as_of} is before the October 31, 2026 floor"
-    if as_of_d > dt.date.today():
-        return f"South Korea as_of {as_of} is in the future"
+        return f"South Korea floor check failed: as_of {as_of} is before {KR_FLOOR_AS_OF}"
+    today = clocktime.chicago_today()
+    if as_of_d > today:
+        return (f"South Korea future-date check failed: as_of {as_of} is after "
+                f"Chicago today {today.isoformat()}")
     nxt = as_of_d.replace(day=28) + dt.timedelta(days=4)
     month_end = nxt - dt.timedelta(days=nxt.day)
     if as_of_d != month_end:
-        return f"South Korea as_of {as_of} is not a month-end"
+        return (f"South Korea month-end check failed: as_of {as_of} is not the month-end "
+                f"{month_end.isoformat()}")
     if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
-        return f"South Korea value {value!r} is not a positive total"
+        return f"South Korea value check failed: {value!r} is not a positive total"
     hist = [pair for pair in (component.get("history") or [])
             if isinstance(pair, (list, tuple)) and len(pair) >= 2 and pair[0] < as_of]
     if not hist:
-        return "South Korea has no earlier point to compare"
+        return f"South Korea history check failed: no point dated before {as_of}"
     prev_d, prev_v = max(hist, key=lambda pair: pair[0])
-    if not prev_v:
-        return f"South Korea previous point {prev_d} has no value"
-    gap_days = (as_of_d - dt.date.fromisoformat(prev_d)).days
+    if not isinstance(prev_v, (int, float)) or isinstance(prev_v, bool) or prev_v <= 0:
+        return f"South Korea previous-value check failed: {prev_d} value {prev_v!r} is not a positive total"
+    try:
+        prev_dt = dt.date.fromisoformat(prev_d)
+    except ValueError:
+        return f"South Korea previous-date check failed: {prev_d!r} is not an ISO date"
+    gap_days = (as_of_d - prev_dt).days
     if gap_days <= 0:
-        return f"South Korea as_of {as_of} is not after {prev_d}"
+        return f"South Korea order check failed: as_of {as_of} is not after {prev_d}"
     # About 4% per month of gap, at least 6% for one month of issuance, capped at the fetcher's 25% jump.
     band = min(0.25, max(0.06, 0.04 * gap_days / 31))
     move = abs(value / prev_v - 1)
     if move > band:
-        return (f"South Korea {value} moved {move:.1%} from {prev_d} {prev_v}, outside the {band:.0%} band")
-    if abs(value / KR_FLOOR_VALUE - 1) > 0.20:
-        return (f"South Korea {value} is outside 20% of the October 31, 2026 stock {KR_FLOOR_VALUE}")
+        return (f"South Korea move check failed: {value} is {move:.1%} from {prev_d} {prev_v} "
+                f"(band {band:.1%} over {gap_days} days)")
     return ""
 
 
-# Nov 30, 2026 central-government stock from the National Treasury Administration clock, NT$5,871.4 billion.
-# A later weekly row is accepted when it stays within a few percent of that figure.
+# Nov 30, 2026 is the earliest as-of this guard accepts. Later rows are compared with
+# the latest earlier history point, not with that November stock.
+# The stored series' largest one-step moves are +3.73% (2026-01-31 to 2026-02-28)
+# and -3.66% (2026-05-31 to 2026-06-30). A flat 6% lets one ordinary month through
+# and rejects a jump of about 12%. The band does not widen with the gap: two missing
+# months of ~3.7% would be about 7.5% and should be looked at.
 TW_FLOOR_AS_OF = "2026-11-30"
-TW_FLOOR_VALUE = 5871400000000
-TW_BAND = 0.03
+TW_MOVE_BAND = 0.06
 
 
 def taiwan_plausible(component):
-    """Error string when the Taiwan stock is older than Nov 30, 2026 or outside a few percent of it."""
+    """Error string when the Taiwan stock is not a plausible row on or after Nov 30, 2026."""
+    import datetime as dt
+    import clocktime
     as_of = component.get("as_of") or ""
     value = component.get("value")
-    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
-        return (f"Taiwan as_of {as_of} value {value!r} is not a positive total "
-                f"(floor {TW_FLOOR_AS_OF} {TW_FLOOR_VALUE})")
+    try:
+        as_of_d = dt.date.fromisoformat(as_of)
+    except ValueError:
+        return f"Taiwan date check failed: as_of {as_of!r} is not an ISO date"
     if as_of < TW_FLOOR_AS_OF:
-        return (f"Taiwan as_of {as_of} value {value} is before the Nov 30, 2026 floor "
-                f"{TW_FLOOR_AS_OF} {TW_FLOOR_VALUE}")
-    move = abs(value / TW_FLOOR_VALUE - 1)
-    if move > TW_BAND:
-        return (f"Taiwan as_of {as_of} value {value} is {move:.1%} from the Nov 30, 2026 figure "
-                f"{TW_FLOOR_VALUE} (allowed {TW_BAND:.0%})")
+        return f"Taiwan floor check failed: as_of {as_of} is before {TW_FLOOR_AS_OF}"
+    today = clocktime.chicago_today()
+    if as_of_d > today:
+        return (f"Taiwan future-date check failed: as_of {as_of} is after "
+                f"Chicago today {today.isoformat()}")
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return f"Taiwan value check failed: as_of {as_of} value {value!r} is not a positive total"
+    hist = [pair for pair in (component.get("history") or [])
+            if isinstance(pair, (list, tuple)) and len(pair) >= 2 and isinstance(pair[0], str) and pair[0] < as_of]
+    if not hist:
+        return f"Taiwan history check failed: no point dated before {as_of}"
+    prev_d, prev_v = max(hist, key=lambda pair: pair[0])
+    if not isinstance(prev_v, (int, float)) or isinstance(prev_v, bool) or prev_v <= 0:
+        return f"Taiwan previous-value check failed: {prev_d} value {prev_v!r} is not a positive total"
+    move = abs(value / prev_v - 1)
+    if move > TW_MOVE_BAND:
+        return (f"Taiwan move check failed: as_of {as_of} value {value} is {move:.1%} from "
+                f"{prev_d} {prev_v} (band {TW_MOVE_BAND:.0%})")
     return ""
+
+
+def test_plausible_guards():
+    """Future and malformed dates fail. A normal ~3.7% step passes. A large jump fails."""
+    import datetime as dt
+    import clocktime
+    future = (clocktime.chicago_today() + dt.timedelta(days=40)).isoformat()
+    tw_prev = 5871400000000
+    tw_hist = [["2026-10-31", tw_prev]]
+    tw_date = "2026-11-30"
+
+    malformed = taiwan_plausible({"as_of": "2026-02-31", "value": tw_prev, "history": tw_hist})
+    if "date check failed" not in malformed or "2026-02-31" not in malformed:
+        fail(f"taiwan malformed date: {malformed!r}")
+    ahead = taiwan_plausible({"as_of": future, "value": tw_prev, "history": tw_hist})
+    if "future-date check failed" not in ahead or future not in ahead:
+        fail(f"taiwan future date: {ahead!r}")
+    normal_v = round(tw_prev * 1.037)
+    ratio = normal_v / tw_prev - 1
+    if not 0.036 <= ratio <= 0.038:
+        fail(f"taiwan test step {ratio:.2%} is not about 3.7%")
+    ok = taiwan_plausible({"as_of": tw_date, "value": normal_v, "history": tw_hist})
+    if ok:
+        fail(f"taiwan ~3.7% move should pass: {ok}")
+    jump_v = round(tw_prev * 1.12)
+    jumped = taiwan_plausible({"as_of": tw_date, "value": jump_v, "history": tw_hist})
+    if "move check failed" not in jumped or str(jump_v) not in jumped or str(tw_prev) not in jumped:
+        fail(f"taiwan 12% jump should fail with both values: {jumped!r}")
+
+    kr_floor = 1380500000000000
+    kr_hist = [["2026-10-31", kr_floor]]
+    kr_date = "2026-11-30"
+    malformed = korea_plausible({"as_of": "2026-02-31", "value": kr_floor, "history": kr_hist})
+    if "date check failed" not in malformed or "2026-02-31" not in malformed:
+        fail(f"korea malformed date: {malformed!r}")
+    ahead = korea_plausible({"as_of": future, "value": kr_floor, "history": kr_hist})
+    if "future-date check failed" not in ahead or future not in ahead:
+        fail(f"korea future date: {ahead!r}")
+    kr_normal = round(kr_floor * 1.037)
+    ok = korea_plausible({"as_of": kr_date, "value": kr_normal, "history": kr_hist})
+    if ok:
+        fail(f"korea ~3.7% move should pass: {ok}")
+    kr_jump = round(kr_floor * 1.15)
+    jumped = korea_plausible({"as_of": kr_date, "value": kr_jump, "history": kr_hist})
+    if "move check failed" not in jumped or str(kr_jump) not in jumped or str(kr_floor) not in jumped:
+        fail(f"korea 15% jump should fail with both values: {jumped!r}")
+    # 21% above the October stock, but only 3% past the previous point. The old
+    # fixed cap would reject this. The moving band should not.
+    drifted = round(kr_floor * 1.21)
+    near = round(drifted / 1.03)
+    ok = korea_plausible({"as_of": kr_date, "value": drifted, "history": [["2026-10-31", near]]})
+    if ok:
+        fail(f"korea slow drift past the old October cap should pass: {ok}")
 
 
 def check_this_pass():
@@ -741,6 +819,7 @@ def check_this_pass():
 
 
 def main():
+    test_plausible_guards()
     places_api = load("api/places.json")
     check_no_household_debt()
     check_treasury_record_lag()

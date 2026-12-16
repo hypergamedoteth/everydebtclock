@@ -1,0 +1,36 @@
+# Legacy URLs that still returned HTTP 200 HTML refresh stubs on 2026-12-16.
+# Cloudflare already 301s the other retired URLs at the edge, before GitHub Pages.
+# These lines are the same kind of single-hop 301. GitHub Pages cannot send it;
+# the edge list is what turns each of these into one hop to a 200.
+/privacy.html /privacy/ 301
+/t/debt_per_household.html / 301
+/t/debt_per_household/ / 301
+/t/hist_debt_gdp_1960.html / 301
+/t/hist_debt_gdp_1960/ / 301
+/t/hist_debt_gdp_1980.html / 301
+/t/hist_debt_gdp_1980/ / 301
+/t/hist_debt_gdp_1990.html / 301
+/t/hist_debt_gdp_1990/ / 301
+/t/hist_debt_gdp_2000.html / 301
+/t/hist_debt_gdp_2000/ / 301
+/t/hist_debt_gdp_2010.html / 301
+/t/hist_debt_gdp_2010/ / 301
+/t/hist_debt_gdp_2020.html / 301
+/t/hist_debt_gdp_2020/ / 301
+/t/hist_debt_gdp_2025.html / 301
+/t/hist_debt_gdp_2025/ / 301
+/t/hist_def_gdp_1960.html / 301
+/t/hist_def_gdp_1960/ / 301
+/t/hist_def_gdp_1980.html / 301
+/t/hist_def_gdp_1980/ / 301
+/t/hist_def_gdp_1990.html / 301
+/t/hist_def_gdp_1990/ / 301
+/t/hist_def_gdp_2000.html / 301
+/t/hist_def_gdp_2000/ / 301
+/t/hist_def_gdp_2010.html / 301
+/t/hist_def_gdp_2010/ / 301
+/t/hist_def_gdp_2020.html / 301
+/t/hist_def_gdp_2020/ / 301
+/t/hist_def_gdp_2025.html / 301
+/t/hist_def_gdp_2025/ / 301
+/t/taxpayers.html /t/tax_returns.html 301
