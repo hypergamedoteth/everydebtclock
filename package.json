@@ -1,0 +1,14 @@
+{
+  "name": "everydebtclock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "wrangler dev --config wrangler.jsonc --port 8787 --ip 127.0.0.1",
+    "check:routing": "node --test worker/routing.test.js",
+    "check:fixture": "python3 pipeline/check_worker_serve.py --fixture",
+    "check:live": "python3 pipeline/check_worker_serve.py"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
+  }
+}
