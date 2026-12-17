@@ -99,8 +99,9 @@ def follow(path, root=None):
     raise Broken(f"too many redirects from {path}")
 
 def site_dir():
-    if len(sys.argv) > 1:
-        return os.path.abspath(sys.argv[1])
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    if args:
+        return os.path.abspath(args[0])
     staged = os.path.join(ROOT, "_site")
     if os.path.isfile(os.path.join(staged, "index.html")):
         return staged
@@ -217,24 +218,27 @@ def stub_public_url(root, path):
     return "/" + rel
 
 def urls_that_must_be_covered(stub_url):
-    """The stub URL, plus the extensionless alias of a .html stub.
+    """Every URL that would serve this stub on GitHub Pages.
 
-    A directory stub is already the trailing-slash URL. Its slashless twin is
-    not required here: GitHub Pages 301s /foo to /foo/ when the only file is
-    foo/index.html, and the slash URL is the one that must be listed.
+    A .html stub is also served at the extensionless path. A directory stub is
+    served at /foo/ and at /foo/index.html. The slashless /foo is not listed:
+    GitHub Pages 301s it to /foo/ when the only file is foo/index.html.
     /index.html stays out even if a caller passes it.
     """
-    if stub_url in ("/index.html", "/index"):
+    if stub_url in ("/index.html", "/index", "/"):
         return set()
     need = {stub_url}
     if stub_url.endswith(".html") and not stub_url.endswith("/index.html"):
         need.add(stub_url[:-5])
+    if stub_url.endswith("/") and stub_url != "/":
+        need.add(stub_url + "index.html")
     return need
 
 def deployed_stubs(root):
     found = {}
+    skip = {".git", "cache", "pipeline", "__pycache__", "node_modules", ".wrangler", "_site"}
     for dirpath, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in {".git", "cache", "pipeline", "__pycache__"} and not d.startswith(".")]
+        dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
         for name in files:
             if not name.endswith(".html"):
                 continue
@@ -265,34 +269,93 @@ def graph_problems(rules):
             problems.append(f"chain {trail}")
     return problems
 
-def check_deployed_stubs(root):
-    want = pending_redirects()
-    got = load_redirect_file()
-    edge = load_edge_redirects()
-    if "/index.html" in got or "/index.html" in edge:
-        fail("/index.html must stay out of the redirect lists")
-    missing = sorted(set(want) - set(got))
-    extra = sorted(set(got) - set(want))
-    if missing or extra:
-        fail(f"_redirects has {len(got)} rules, expected {len(want)}; missing {missing[:8]} extra {extra[:8]}")
+def is_dynamic(src):
+    return "*" in src or re.search(r"(^|/):[A-Za-z]", src) is not None
+
+# Workers static assets and Pages share this _redirects budget.
+# https://developers.cloudflare.com/workers/static-assets/redirects/
+STATIC_LIMIT = 2000
+DYNAMIC_LIMIT = 100
+
+def limit_problems(rules):
+    dynamic = [src for src in rules if is_dynamic(src)]
+    static_count = len(rules) - len(dynamic)
     problems = []
-    for src, dst in sorted(want.items()):
-        if got.get(src) != dst:
-            problems.append(f"{src} goes to {got.get(src)}, expected {dst}")
-    covered = {}
-    covered.update(edge)
-    covered.update(got)
-    problems.extend(graph_problems(covered))
+    if static_count > STATIC_LIMIT:
+        problems.append(f"{static_count} static redirects exceeds the {STATIC_LIMIT} limit")
+    if len(dynamic) > DYNAMIC_LIMIT:
+        problems.append(f"{len(dynamic)} dynamic redirects exceeds the {DYNAMIC_LIMIT} limit")
+    if dynamic:
+        problems.append(f"dynamic redirects are not served exactly: {dynamic[:4]}")
+    return problems
+
+def required_redirects(root):
+    """The _redirects map: edge 301s, the 56 still-200 stubs, and each stub alias."""
+    problems = []
+    rules = {}
+
+    def put(src, dst, why):
+        if not src or not dst or not str(src).startswith("/"):
+            problems.append(f"{why} bad rule {src} -> {dst}")
+            return
+        if src in rules and rules[src] != dst:
+            problems.append(f"{src} from {why} is {dst}, already {rules[src]}")
+            return
+        rules[src] = dst
+
+    edge = load_edge_redirects()
+    pending = pending_redirects()
+    for src, dst in edge.items():
+        put(src, dst, "edge")
+    for src, dst in pending.items():
+        put(src, dst, "pending")
     stubs = deployed_stubs(root)
-    required = set()
-    for url in stubs:
-        required |= urls_that_must_be_covered(url)
-    uncovered = sorted(url for url in required if url not in covered)
-    if uncovered:
-        problems.append(f"{len(uncovered)} stub URLs are not in _redirects or the edge list, including {uncovered[:8]}")
-    for src, dst in list(got.items()) + [(url, stubs[url]) for url in stubs]:
-        if dst in covered:
-            problems.append(f"chain {src} -> {dst}, and {dst} is itself redirected")
+    for url, target in stubs.items():
+        if not target:
+            problems.append(f"{url} refreshes off-site")
+            continue
+        for need in urls_that_must_be_covered(url):
+            put(need, target, f"stub {url}")
+    if "/index.html" in rules or "/index.html" in edge:
+        problems.append("/index.html must stay out of the redirect lists")
+    problems.extend(limit_problems(rules))
+    problems.extend(graph_problems(rules))
+    return rules, problems, stubs, edge
+
+REDIRECT_HEADER = """# Retired URLs. worker/index.js reads this file and answers with the status on
+# each line. GitHub Pages does not. One line is `source destination 301`.
+# A line starting with # is a comment.
+# The sources are the 56 pages that still return 200 on GitHub Pages, the 581
+# Cloudflare edge redirects, and /dir/index.html for each directory stub.
+# /index.html is not a source.
+"""
+
+def write_redirect_file(root=None):
+    root = site_dir() if root is None else root
+    rules, problems, _stubs, _edge = required_redirects(root)
+    if problems:
+        for row in problems[:40]:
+            print(row)
+        fail(f"{len(problems)} problems writing _redirects from {root}")
+    lines = [REDIRECT_HEADER.rstrip("\n")]
+    for src in sorted(rules):
+        lines.append(f"{src} {rules[src]} 301")
+    path = os.path.join(ROOT, "_redirects")
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    print(f"wrote {len(rules)} redirects from {root}")
+
+def check_deployed_stubs(root):
+    rules, problems, stubs, edge = required_redirects(root)
+    got = load_redirect_file()
+    missing = sorted(set(rules) - set(got))
+    extra = sorted(set(got) - set(rules))
+    if missing or extra:
+        problems.append(
+            f"_redirects has {len(got)} rules, expected {len(rules)}; missing {missing[:8]} extra {extra[:8]}"
+        )
+    for src in sorted(set(rules) & set(got)):
+        if got[src] != rules[src]:
+            problems.append(f"{src} goes to {got[src]}, expected {rules[src]}")
     # debt_per_household must land on the homepage, which publishes no per-household figure.
     home = locate("/", root)
     if home:
@@ -323,11 +386,22 @@ def test_redirect_checks():
         fail(f"privacy aliases: {need}")
     if urls_that_must_be_covered("/index.html"):
         fail("/index.html must not be required")
-    if urls_that_must_be_covered("/texas/") != {"/texas/"}:
-        fail("a directory stub's required URL is its trailing-slash path")
-    # Exactly 6% is not this module. The redirect file must not list /embed/41-trillion/.
+    if urls_that_must_be_covered("/texas/") != {"/texas/", "/texas/index.html"}:
+        fail("a directory stub must cover its trailing-slash path and index.html")
+    # Exactly 6% is not this module. The hand list must not include /embed/41-trillion/.
+    # The edge list does, and the generated file keeps that edge rule.
     if "/embed/41-trillion/" in pending_redirects():
-        fail("/embed/41-trillion/ is not part of _redirects")
+        fail("/embed/41-trillion/ is not part of the hand-listed redirects")
+    too_many = {f"/{i}": "/" for i in range(STATIC_LIMIT + 1)}
+    if not any("2000" in row for row in limit_problems(too_many)):
+        fail("2001 static redirects should exceed the limit")
+    if not any("dynamic" in row for row in limit_problems({"/a/*": "/b"})):
+        fail("a splat redirect should fail")
+    if limit_problems({"/old": "/new"}):
+        fail("one static redirect should pass the limit")
 
 if __name__ == "__main__":
-    main()
+    if "--write" in sys.argv:
+        write_redirect_file()
+    else:
+        main()

@@ -1,0 +1,39 @@
+{
+  // Serves the built site. No routes and no workers.dev hostname: nothing here
+  // attaches everydebtclock.com. `wrangler versions upload` stores an inactive
+  // version. `wrangler deploy` is the cutover command and is not run by CI.
+  "name": "everydebtclock",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    }
+  },
+  "rules": [
+    { "type": "Text", "globs": ["**/_redirects"], "fallthrough": true }
+  ],
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    // none: /file.html stays 200. Directory indexes and slash redirects are
+    // done in the Worker. The other html_handling modes 307 .html URLs.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // Platform _redirects are not applied to Worker-handled requests.
+    "run_worker_first": true
+  }
+}

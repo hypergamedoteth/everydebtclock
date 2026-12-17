@@ -5,3 +5,7 @@ venv/
 .env
 .DS_Store
 *.log
+node_modules/
+.wrangler/
+_site/
+worker-configuration.d.ts

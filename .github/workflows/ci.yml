@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -67,3 +67,20 @@ jobs:
 
       - name: Check retired URLs resolve in one hop
         run: python3 pipeline/check_redirects.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Wrangler
+        run: npm ci
+
+      - name: Check Worker routing helpers
+        run: node --test worker/routing.test.js
+
+      - name: Serve a fixture site with wrangler dev
+        run: python3 pipeline/check_worker_serve.py --fixture
+
+      - name: Compare wrangler dev to the live site
+        run: python3 pipeline/check_worker_serve.py

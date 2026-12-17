@@ -244,3 +244,20 @@ jobs:
       # Runs after deploy so a flagged figure is still published with its ⚠ badge, but the run goes red and GitHub emails you.
       - name: Fail on validation flags or unavailable tickers
         run: python3 pipeline/check_flags.py
+
+      # Inactive Worker version only. `wrangler versions upload` does not deploy
+      # and this config has no route, so everydebtclock.com stays on GitHub Pages.
+      # With the secrets unset the step does nothing. A Wrangler error does not
+      # fail the Treasury refresh.
+      - name: Upload an inactive Worker version
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is unset. Not uploading a Worker version. GitHub Pages is unchanged."
+            exit 0
+          fi
+          npm ci
+          npx wrangler versions upload --message "preview ${GITHUB_SHA} (not deployed)"
