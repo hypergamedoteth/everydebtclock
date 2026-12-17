@@ -370,21 +370,25 @@ def penny_record_behind(record_date):
     If Treasury cannot be read, the feed is not marked stale for this reason.
     """
     import seasonal
-    newest = M.get("treasury_newest_record_date")
-    if not newest:
-        try:
-            import urllib.request
-            url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
-                   "?sort=-record_date&page%5Bsize%5D=1&fields=record_date")
-            req = urllib.request.Request(url, headers={"User-Agent": "everydebtclock-check/1.0", "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                newest = json.load(r)["data"][0]["record_date"]
-        except Exception:
-            newest = None
-    return bool(seasonal.at_least_one_bday_behind(record_date, newest))
+    newest = M.get("treasury_newest_record_date") or ""
+    # The committed stamp can be the record we already have. Ask Treasury too, so a
+    # close published after that stamp still marks the build stale. The same request
+    # is what check_guards uses. If it fails, the stamp stands.
+    try:
+        import urllib.request
+        url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
+               "?sort=-record_date&page%5Bsize%5D=1&fields=record_date")
+        req = urllib.request.Request(url, headers={"User-Agent": "everydebtclock-check/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            live = json.load(r)["data"][0]["record_date"]
+        if isinstance(live, str) and live > newest:
+            newest = live
+    except Exception:
+        pass
+    return bool(seasonal.at_least_one_bday_behind(record_date, newest or None))
 
 PENNY_BEHIND = penny_record_behind(OFF_D)
-_hero_badge = (f'<span class="badge bad" title="The source failed or this is a cached release. The figure is the last good official number, not a live total.">STALE · as of {fdate(OFF_D)}</span>'
+_hero_badge = (f'<span class="badge bad" title="Treasury publishes with a lag, so the newest record can be a few business days old. If a source failed, this is the last good cached figure.">STALE · as of {fdate(OFF_D)}</span>'
                if PENNY_BEHIND else
                f'<span class="badge proj">PROJECTED · from {fdate(OFF_D)}</span>')
 ssr = (f"""<!--SSR--><div class="ssr"><div class="hero lead" id="t-debt_total"><div class="k">Live estimate · US national debt</div><div class="big num" id="hv">{usd2(OFF_V)}</div>
