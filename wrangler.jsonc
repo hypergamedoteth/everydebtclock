@@ -1,7 +1,7 @@
 {
-  // Serves the built site. No routes and no workers.dev hostname: nothing here
-  // attaches everydebtclock.com. `wrangler versions upload` stores an inactive
-  // version. `wrangler deploy` is the cutover command and is not run by CI.
+  // Serves the built site. No routes, no workers.dev hostname, and no preview
+  // URLs, so `wrangler deploy` publishes a version and does not attach
+  // everydebtclock.com. Adding a route is a separate cutover.
   "name": "everydebtclock",
   "main": "./worker/index.js",
   "compatibility_date": "2026-12-17",

@@ -241,23 +241,81 @@ jobs:
         continue-on-error: true
         run: python3 pipeline/submit_indexnow.py --urls pipeline/indexnow-urls.txt --wait --tries 8 --delay 20 --soft
 
-      # Runs after deploy so a flagged figure is still published with its ⚠ badge, but the run goes red and GitHub emails you.
-      - name: Fail on validation flags or unavailable tickers
-        run: python3 pipeline/check_flags.py
+      # Same check CI runs. It gates the Worker publish. Pages is already deployed,
+      # and GitHub Pages does not apply this file.
+      - name: Check retired URLs resolve in one hop
+        run: python3 pipeline/check_redirects.py
 
-      # Inactive Worker version only. `wrangler versions upload` does not deploy
-      # and this config has no route, so everydebtclock.com stays on GitHub Pages.
-      # With the secrets unset the step does nothing. A Wrangler error does not
-      # fail the Treasury refresh.
-      - name: Upload an inactive Worker version
-        continue-on-error: true
+      # Publishing updates the Worker version. It does not attach a hostname:
+      # wrangler.jsonc has no routes, workers_dev false, and preview_urls false.
+      # Missing secrets skip the publish and leave GitHub Pages as the only deploy.
+      # A Wrangler error does not fail the refresh. A log that names a hostname does.
+      - name: See if a Worker publish is configured
+        id: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is unset. Not uploading a Worker version. GitHub Pages is unchanged."
-            exit 0
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is unset. Not publishing a Worker. GitHub Pages is unchanged."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Wrangler 4.175.0 requires Node >= 22.19.0. CI pins the same major.
+      - name: Set up Node 22 for the Worker publish
+        if: steps.worker.outputs.publish == 'true'
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Check the Worker config publishes no hostname
+        if: steps.worker.outputs.publish == 'true'
+        run: python3 pipeline/check_worker_publish.py
+
+      - name: Publish the Worker without a hostname
+        id: publish
+        if: steps.worker.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set +e
+          set +o pipefail
           npm ci
-          npx wrangler versions upload --message "preview ${GITHUB_SHA} (not deployed)"
+          npm_code=$?
+          if [ "$npm_code" -ne 0 ]; then
+            exit "$npm_code"
+          fi
+          node -e 'const p=process.versions.node.split(".").map(Number); if (p[0]<22 || (p[0]===22 && p[1]<19)) { console.error("Node " + process.versions.node + " is older than Wrangler requires (22.19.0)"); process.exit(1); }'
+          node_code=$?
+          if [ "$node_code" -ne 0 ]; then
+            exit "$node_code"
+          fi
+          npx wrangler deploy --config wrangler.jsonc --message "refresh ${GITHUB_SHA} (no route)" 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.txt"
+          code="${PIPESTATUS[0]}"
+          set -e
+          set -o pipefail
+          if ! python3 pipeline/check_worker_publish.py --deploy-log "$RUNNER_TEMP/wrangler-deploy.txt"; then
+            echo "hostname=true" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          exit "$code"
+
+      - name: Fail the refresh if the Worker publish named a hostname
+        if: steps.publish.outputs.hostname == 'true'
+        run: |
+          echo "The Worker publish named a public hostname. everydebtclock.com must stay on GitHub Pages."
+          exit 1
+
+      # Runs after Pages and the Worker publish, so a flagged figure is still
+      # published with its badge. The run goes red and GitHub emails you.
+      # A flag must not skip the Worker publish: once a route exists, that
+      # version is what everydebtclock.com serves.
+      - name: Fail on validation flags or unavailable tickers
+        run: python3 pipeline/check_flags.py
