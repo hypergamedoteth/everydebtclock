@@ -68,6 +68,9 @@ jobs:
       - name: Check retired URLs resolve in one hop
         run: python3 pipeline/check_redirects.py
 
+      - name: Check the Worker publish stays off the public hostname
+        run: python3 pipeline/check_worker_publish.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -75,6 +78,14 @@ jobs:
 
       - name: Install Wrangler
         run: npm ci
+
+      # --dry-run stops before any Cloudflare API call. The line below is what
+      # Wrangler 4.175.0 prints when workers_dev is false and there are no routes.
+      - name: Check a Worker publish would attach no hostname
+        run: |
+          npx wrangler triggers deploy --dry-run --config wrangler.jsonc | tee "$RUNNER_TEMP/wrangler-triggers.txt"
+          python3 pipeline/check_worker_publish.py --deploy-log "$RUNNER_TEMP/wrangler-triggers.txt"
+          grep -q "No targets to deploy for everydebtclock" "$RUNNER_TEMP/wrangler-triggers.txt"
 
       - name: Check Worker routing helpers
         run: node --test worker/routing.test.js
