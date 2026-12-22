@@ -37,21 +37,21 @@
   "feed": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
  },
  "cbr": {
-  "date": "2026-12-19",
-  "rub_per_usd": 83.4458,
+  "date": "2026-12-22",
+  "rub_per_usd": 83.2114,
   "source": "Bank of Russia, official exchange rate of the rouble to the US dollar",
   "source_url": "https://www.cbr.ru/eng/currency_base/daily/",
   "feed": "https://www.cbr.ru/scripts/XML_daily.asp"
  },
  "fed": {
-  "date": "2026-12-11",
+  "date": "2026-12-18",
   "per_usd": {
-   "TWD": 33.06,
-   "LKR": 332.65
+   "TWD": 33.14,
+   "LKR": 333.13
   },
   "dates": {
-   "TWD": "2026-12-11",
-   "LKR": "2026-12-11"
+   "TWD": "2026-12-18",
+   "LKR": "2026-12-18"
   },
   "source": "Federal Reserve Board, H.10 Foreign Exchange Rates (weekly release; noon buying rates in New York)",
   "source_url": "https://www.federalreserve.gov/releases/h10/current/",
