@@ -589,6 +589,55 @@ def korea_plausible(component):
     return ""
 
 
+# The Federal Finance Administration published the Q3 2026 GFS workbook on 22 Dec 2026.
+# Until a refresh writes that quarter, the committed June stock is still a one-period
+# reversal and must stay held. The September print continues a two-quarter decline
+# after earlier quarters were revised, so that hold no longer applies. Later quarters
+# are compared with the latest earlier history point, not pinned to the September stock.
+CH_Q2_AS_OF = "2026-06-30"
+CH_Q3_AS_OF = "2026-09-30"
+CH_Q3_VALUE = 143710250108
+CH_Q3_BAND = 0.01
+CH_MOVE_BAND = 0.25
+
+
+def switzerland_plausible(component):
+    """Error string when the Swiss Confederation stock is not a plausible GFS quarter."""
+    as_of = component.get("as_of") if isinstance(component, dict) else None
+    if as_of is None:
+        as_of = ""
+    value = component.get("value") if isinstance(component, dict) else None
+    as_of_d = _iso_day(as_of)
+    if as_of_d is None:
+        return f"Switzerland date check failed: as_of {as_of!r} is not a YYYY-MM-DD date"
+    if as_of < CH_Q2_AS_OF:
+        return f"Switzerland floor check failed: as_of {as_of} is before {CH_Q2_AS_OF}"
+    if not _positive_finite(value):
+        return f"Switzerland value check failed: as_of {as_of} value {value!r} is not a positive finite total"
+    url = (component.get("source_url") or "") if isinstance(component, dict) else ""
+    locator = (component.get("source_locator") or "") if isinstance(component, dict) else ""
+    if "efv.admin.ch" not in url or "cgd_q-d.xlsx" not in locator:
+        return "Switzerland source check failed: the stock is not cited to the EFV GFS workbook"
+    if as_of == CH_Q3_AS_OF and abs(value / CH_Q3_VALUE - 1) > CH_Q3_BAND:
+        return (f"Switzerland Q3 check failed: as_of {as_of} value {value} is not the EFV "
+                f"30 Sep 2026 Bruttoschulden {CH_Q3_VALUE}")
+    if as_of > CH_Q3_AS_OF:
+        hist = [pair for pair in (component.get("history") or [])
+                if isinstance(pair, (list, tuple)) and len(pair) >= 2 and isinstance(pair[0], str) and pair[0] < as_of]
+        if not hist:
+            return f"Switzerland history check failed: no point dated before {as_of}"
+        prev_d, prev_v = max(hist, key=lambda pair: pair[0])
+        if _iso_day(prev_d) is None:
+            return f"Switzerland previous-date check failed: {prev_d!r} is not a YYYY-MM-DD date"
+        if not _positive_finite(prev_v):
+            return f"Switzerland previous-value check failed: {prev_d} value {prev_v!r} is not a positive finite total"
+        move = abs(value / prev_v - 1)
+        if move - CH_MOVE_BAND > 1e-9:
+            return (f"Switzerland move check failed: as_of {as_of} value {value} is {move:.1%} from "
+                    f"{prev_d} {prev_v}; band is {CH_MOVE_BAND:.0%}")
+    return ""
+
+
 # Nov 30, 2026 is the earliest as-of this guard accepts. Later rows are compared with
 # the latest earlier history point, not with that November stock.
 # The stored series' largest one-step moves are +3.73% (2026-01-31 to 2026-02-28)
@@ -745,6 +794,35 @@ def test_plausible_guards():
     if ok:
         fail(f"korea slow drift past the old October cap should pass: {ok}")
 
+    ch_src = {
+        "source_url": "https://www.efv.admin.ch/de/fs-daten",
+        "source_locator": "cgd_q-d.xlsx on data.finance.admin.ch, row Bruttoschulden",
+    }
+    q2 = switzerland_plausible({**ch_src, "as_of": "2026-06-30", "value": 177553647048})
+    if q2:
+        fail(f"switzerland June 2026 stock should pass: {q2}")
+    q3 = switzerland_plausible({**ch_src, "as_of": "2026-09-30", "value": CH_Q3_VALUE})
+    if q3:
+        fail(f"switzerland September 2026 stock should pass: {q3}")
+    old = switzerland_plausible({**ch_src, "as_of": "2026-03-31", "value": 181380400109})
+    if "floor check failed" not in old:
+        fail(f"switzerland March 2026 stock should fail the floor: {old!r}")
+    wrong_q3 = switzerland_plausible({**ch_src, "as_of": "2026-09-30", "value": 177553647048})
+    if "Q3 check failed" not in wrong_q3 or str(CH_Q3_VALUE) not in wrong_q3:
+        fail(f"switzerland unrevised June stock dated September should fail: {wrong_q3!r}")
+    later_ok = switzerland_plausible({
+        **ch_src, "as_of": "2026-12-31", "value": round(CH_Q3_VALUE * 1.04),
+        "history": [["2026-09-30", CH_Q3_VALUE]],
+    })
+    if later_ok:
+        fail(f"switzerland 4% move after Q3 should pass: {later_ok}")
+    later_jump = switzerland_plausible({
+        **ch_src, "as_of": "2026-12-31", "value": round(CH_Q3_VALUE * 1.30),
+        "history": [["2026-09-30", CH_Q3_VALUE]],
+    })
+    if "move check failed" not in later_jump:
+        fail(f"switzerland 30% jump after Q3 should fail: {later_jump!r}")
+
 
 def check_this_pass():
     """The accuracy pass: root-relative feed urls, the two US dates, rate holds, Taiwan, links."""
@@ -871,7 +949,16 @@ def check_this_pass():
         sept = 486628000000
         if not (0.5 * sept <= (arc.get("value") or 0) <= 2 * sept):
             fail(f"Argentina {arc.get('value')} is outside a plausible band of the September 2026 stock")
-    for slug in ("japan", "denmark", "ireland", "portugal", "slovenia", "switzerland", "peru"):
+    ch = by.get("switzerland")
+    chc = (ch or {}).get("components", [{}])[0]
+    bad_ch = switzerland_plausible(chc) if ch else "Switzerland place file missing"
+    if bad_ch:
+        fail(bad_ch)
+    # June 2026 is still the committed stock until the refresh writes Q3. That window
+    # is a one-period reversal. September 2026 is not: Q2 and Q3 both fell.
+    if ch and (chc.get("as_of") or "") < CH_Q3_AS_OF and not places_build.freshness(ch)["reversal"]:
+        fail("switzerland is no longer held because one period dominates")
+    for slug in ("japan", "denmark", "ireland", "portugal", "slovenia", "peru"):
         p = by.get(slug)
         if not p or not places_build.freshness(p)["reversal"]:
             fail(f"{slug} is no longer held because one period dominates")
