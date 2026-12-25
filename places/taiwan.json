@@ -43,10 +43,10 @@
    "key": "cgdebt",
    "label": "Taiwan central government debt outstanding",
    "short": "Central government debt",
-   "value": 5866900000000,
-   "as_of": "2026-12-11",
-   "prior_value": 5867900000000,
-   "prior_as_of": "2025-12-12",
+   "value": 5861900000000,
+   "as_of": "2026-12-18",
+   "prior_value": 5902900000000,
+   "prior_as_of": "2025-12-19",
    "source_name": "National Treasury Administration, Ministry of Finance, central government debt outstanding (clock page, 億元)",
    "source_url": "https://www.nta.gov.tw/singlehtml/17?cntId=nta_7906_17",
    "source_locator": "National Treasury Administration clock page https://www.nta.gov.tw/singlehtml/17?cntId=nta_7906_17, amounts in 億元 (NT$100 million). The D3-12F CSV did not respond, so this row is the clock page. The page is the same weekly statement.",
@@ -54,8 +54,8 @@
    "facts": [],
    "history": [
     [
-     "2025-12-12",
-     5867900000000
+     "2025-12-19",
+     5902900000000
     ],
     [
      "2025-12-31",
@@ -106,8 +106,8 @@
      5871400000000
     ],
     [
-     "2026-12-11",
-     5866900000000
+     "2026-12-18",
+     5861900000000
     ]
    ],
    "breakdown": [
@@ -118,7 +118,7 @@
     },
     {
      "label": "Short-term debts",
-     "value": 35000000000,
+     "value": 30000000000,
      "group": "Short-term"
     }
    ]
