@@ -2,9 +2,11 @@
   var root = document.documentElement;
   var stored = null;
   try { stored = localStorage.getItem("edc.theme"); } catch (e) {}
-  if (stored === "light" || (!stored && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches)) {
+  var forced = new URLSearchParams(location.search).get("theme");
+  if (forced === "light" || (!forced && (stored === "light" || (!stored && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches)))) {
     root.classList.add("light");
   }
+  if (forced === "dark") root.classList.remove("light");
   var btn = document.getElementById("theme");
   if (btn) {
     btn.addEventListener("click", function () {

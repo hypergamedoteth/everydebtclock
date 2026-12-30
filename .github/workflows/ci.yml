@@ -43,4 +43,4 @@ jobs:
             echo "preview workflows must not deploy GitHub Pages"
             exit 1
           fi
-          grep -q "github.ref != 'refs/heads/main'" .github/workflows/refresh.yml
+          grep -q 'GITHUB_REF}" != "refs/heads/main"' .github/workflows/refresh.yml
