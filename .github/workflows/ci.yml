@@ -21,9 +21,26 @@ jobs:
       - name: Fetch the three official US inputs
         run: python3 usclock/fetch.py
       - name: Build the US-only preview site
-        run: python3 usclock/build.py --out preview-site
+        run: python3 usclock/build.py --mode preview --out preview-site
+      - name: Write the inactive dropped-URL plan
+        run: python3 usclock/dropped_urls.py
       - name: US-only tests
         run: python3 -m unittest tests.test_usclock -v
+      - name: Production mode is indexable and the switch stays off
+        run: |
+          python3 usclock/build.py --mode production --out /tmp/us-production
+          grep -q 'rel="canonical" href="https://everydebtclock.com/"' /tmp/us-production/index.html
+          if grep -q noindex /tmp/us-production/index.html; then
+            echo "production homepage must be indexable"
+            exit 1
+          fi
+          grep -q "Sitemap: https://everydebtclock.com/sitemap.xml" /tmp/us-production/robots.txt
+          test "$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH)" = "off"
+          grep -q "workflow_dispatch" .github/workflows/us-production.yml
+          if grep -q "schedule:" .github/workflows/us-production.yml; then
+            echo "production switch workflow must stay off by default"
+            exit 1
+          fi
       - name: Preview must not publish country or household figures
         run: |
           test ! -d preview-site/countries
@@ -43,4 +60,5 @@ jobs:
             echo "preview workflows must not deploy GitHub Pages"
             exit 1
           fi
+          grep -q "Publish preview-site on this branch only" .github/workflows/preview.yml
           grep -q 'GITHUB_REF}" != "refs/heads/main"' .github/workflows/refresh.yml

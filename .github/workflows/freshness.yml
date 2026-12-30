@@ -32,6 +32,6 @@ jobs:
       - name: Compare published daily.json with Treasury
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FRESHNESS_TARGET: ${{ github.event.inputs.target || 'preview' }}
+          FRESHNESS_TARGET: ${{ github.event.inputs.target || vars.FRESHNESS_TARGET || 'preview' }}
           FRESHNESS_WORKFLOW: preview.yml
         run: python3 usclock/freshness.py

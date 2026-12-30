@@ -2,10 +2,13 @@
 """US-only clock checks. No country fetchers."""
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from decimal import Decimal
 
@@ -13,7 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from usclock.census import EXPECTED_POP, load_stored, population_from_csv
-from usclock.checks import run_checks
+from usclock.checks import CheckError, move_limit, run_checks
+from usclock.freshness import target_url
 from usclock.holidays import (
     at_least_one_business_day_behind,
     business_days_behind,
@@ -23,6 +27,11 @@ from usclock.holidays import (
 from usclock.model import D, fold_dts, per_person
 
 
+def load_snap():
+    with open(os.path.join(ROOT, "data", "us_clock.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
 class HolidayTests(unittest.TestCase):
     def test_new_year_2027_and_mlk(self):
         hol = federal_holidays(2027)
@@ -30,12 +39,20 @@ class HolidayTests(unittest.TestCase):
         self.assertIn(dt.date(2027, 1, 18), hol)
         self.assertFalse(is_business_day(dt.date(2027, 1, 1)))
         self.assertFalse(is_business_day(dt.date(2027, 1, 18)))
-        self.assertFalse(is_business_day(dt.date(2026, 12, 26)))  # Saturday
+        self.assertFalse(is_business_day(dt.date(2026, 12, 26)))
 
-    def test_weekend_is_not_stale(self):
-        # Friday record, checked on Saturday: Treasury has not published a newer business day.
+    def test_weekend_is_not_a_missed_business_day(self):
+        # Friday Dec 25, 2026 is Christmas, observed Friday. Thursday Dec 24 is the prior business day.
         self.assertFalse(at_least_one_business_day_behind("2026-12-24", "2026-12-24"))
+        self.assertEqual(business_days_behind("2026-12-24", "2026-12-24"), 0)
+        # Saturday and Sunday after a Thursday record are not a missed business day by themselves
+        # when Treasury's latest record is still that Thursday.
+        self.assertFalse(at_least_one_business_day_behind("2026-12-24", "2026-12-24"))
+
+    def test_missed_business_day_is_stale(self):
+        # Dec 24, 2026 is Thursday. The next business day is Monday Dec 28, because Dec 25 is a holiday.
         self.assertEqual(business_days_behind("2026-12-24", "2026-12-28"), 1)
+        self.assertTrue(at_least_one_business_day_behind("2026-12-24", "2026-12-28"))
         self.assertTrue(at_least_one_business_day_behind("2026-12-24", "2026-12-29"))
 
 
@@ -43,8 +60,8 @@ class CensusTests(unittest.TestCase):
     def test_vintage_2026(self):
         vintage = load_stored()
         self.assertEqual(vintage["resident_population"], 342294771)
-        csv_text = open(os.path.join(ROOT, "data", "census", "NST-EST2026-ALLDATA.csv"), encoding="utf-8").read()
-        self.assertEqual(population_from_csv(csv_text), EXPECTED_POP)
+        with open(os.path.join(ROOT, "data", "census", "NST-EST2026-ALLDATA.csv"), encoding="utf-8") as f:
+            self.assertEqual(population_from_csv(f.read()), EXPECTED_POP)
 
 
 class MathTests(unittest.TestCase):
@@ -66,32 +83,111 @@ class MathTests(unittest.TestCase):
         self.assertEqual(day["subject"], Decimal("40694703000000.00"))
         self.assertEqual(day["headroom"], Decimal("409293000000.00"))
 
+    def test_multi_day_gap_relaxes_the_bound(self):
+        self.assertEqual(move_limit("2026-12-24", "2026-12-28"), Decimal("250000000000"))
+        self.assertEqual(move_limit("2026-12-24", "2026-12-29"), Decimal("500000000000"))
+
+
+class CheckFailureTests(unittest.TestCase):
+    def test_failing_us_check_blocks(self):
+        snap = load_snap()
+        bad = copy.deepcopy(snap)
+        bad["total_debt_official"] = "1.00"
+        with self.assertRaises(CheckError):
+            run_checks(bad, today=dt.date.fromisoformat(snap["today_et"]))
+
+    def test_country_guard_is_not_part_of_the_us_build(self):
+        for rel in ("usclock/fetch.py", "usclock/build.py", "usclock/checks.py", ".github/workflows/us-production.yml"):
+            text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+            self.assertNotIn("python3 pipeline/check_guards.py", text)
+        refresh = open(os.path.join(ROOT, ".github/workflows/refresh.yml"), encoding="utf-8").read()
+        self.assertIn("us_refresh:", refresh)
+        us_block = refresh.split("us_refresh:", 1)[1].split("refresh:", 1)[0]
+        self.assertNotIn("check_guards.py", us_block)
+        flag = open(os.path.join(ROOT, "usclock/PRODUCTION_SWITCH"), encoding="utf-8").read().strip()
+        self.assertEqual(flag, "off")
+
 
 class SnapshotTests(unittest.TestCase):
     def test_build_publishes_current_us_data_without_countries(self):
-        snap_path = os.path.join(ROOT, "data", "us_clock.json")
+        snap = load_snap()
         site = os.path.join(ROOT, "preview-site")
-        self.assertTrue(os.path.exists(snap_path), "run python3 usclock/fetch.py first")
-        snap = json.load(open(snap_path, encoding="utf-8"))
         run_checks(snap, today=dt.date.fromisoformat(snap["today_et"]))
-        daily = json.load(open(os.path.join(site, "api", "daily.json"), encoding="utf-8"))
+        with open(os.path.join(site, "api", "daily.json"), encoding="utf-8") as f:
+            daily = json.load(f)
         self.assertEqual(daily["treasury_record_date"], snap["treasury_record_date"])
         self.assertEqual(daily["total_debt_official_exact"], snap["total_debt_official"])
         self.assertEqual(daily["census_population_official"], 342294771)
         self.assertIn("built_at", daily)
-        self.assertIn("as_of", daily)
         self.assertEqual(daily["as_of"]["census_population"], "2026-07-01")
-        home = open(os.path.join(site, "index.html"), encoding="utf-8").read()
+        with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
+            home = f.read()
         self.assertIn("US Debt Clock: Live National Debt", home)
-        self.assertIn(snap["total_debt_official"].split(".")[0][:2], home.replace(",", ""))
+        whole, frac = snap["total_debt_official"].split(".")
+        pretty = f"${int(whole):,}.{frac}"
+        self.assertIn(pretty, home)
+        self.assertIn(snap["debt_per_person_official"], home.replace(",", "").replace("$", "") or home)
         self.assertIn("Live estimate", home)
+        self.assertIn("https://everydebtclock.com/embed/us/", home)
+        self.assertNotIn('src="embed/us/"', home.split("embed-code", 1)[1])
         self.assertNotIn("per household", home.lower())
+        self.assertIn('content="noindex,nofollow"', home)
+        with open(os.path.join(site, "robots.txt"), encoding="utf-8") as f:
+            self.assertIn("Disallow: /", f.read())
         self.assertFalse(os.path.exists(os.path.join(site, "countries")))
         self.assertFalse(os.path.exists(os.path.join(site, "states")))
-        # The new build path must not import country fetchers.
-        fetch_src = open(os.path.join(ROOT, "usclock", "fetch.py"), encoding="utf-8").read()
-        for needle in ("fetch_switzerland", "fetch_eurostat", "fetch_world", "places/"):
-            self.assertNotIn(needle, fetch_src)
+        with open(os.path.join(site, "embed", "index.html"), encoding="utf-8") as f:
+            embed = f.read()
+        self.assertIn("https://everydebtclock.com/embed/us/", embed)
+        self.assertIn("https://everydebtclock.com/embed/us/?theme=light", embed)
+        with open(os.path.join(site, "404.html"), encoding="utf-8") as f:
+            missing = f.read()
+        self.assertIn('href="/site.css"', missing)
+        self.assertNotIn("../", missing)
+        self.assertNotIn("This preview keeps", missing)
+        with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
+            self.assertIn("Chart scale top", home)
+
+    def test_production_mode_is_indexable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call(
+                [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", "production", "--out", tmp],
+                cwd=ROOT,
+            )
+            with open(os.path.join(tmp, "index.html"), encoding="utf-8") as f:
+                home = f.read()
+            self.assertNotIn("noindex", home)
+            self.assertIn('rel="canonical" href="https://everydebtclock.com/"', home)
+            with open(os.path.join(tmp, "robots.txt"), encoding="utf-8") as f:
+                robots = f.read()
+            self.assertIn("Allow: /", robots)
+            self.assertIn("Sitemap: https://everydebtclock.com/sitemap.xml", robots)
+            self.assertNotIn("Disallow: /\n", robots.replace("Disallow: /embed/us/\n", ""))
+            with open(os.path.join(tmp, "sitemap.xml"), encoding="utf-8") as f:
+                self.assertIn("https://everydebtclock.com/", f.read())
+
+    def test_freshness_target_is_configurable(self):
+        old = os.environ.get("FRESHNESS_TARGET")
+        try:
+            os.environ["FRESHNESS_TARGET"] = "production"
+            self.assertEqual(target_url(), "https://everydebtclock.com/api/daily.json")
+            os.environ["FRESHNESS_TARGET"] = "preview"
+            self.assertIn("preview-site/api/daily.json", target_url())
+        finally:
+            if old is None:
+                os.environ.pop("FRESHNESS_TARGET", None)
+            else:
+                os.environ["FRESHNESS_TARGET"] = old
+
+    def test_dropped_url_plan_lists_239_inactive_urls(self):
+        with open(os.path.join(ROOT, "usclock", "dropped-urls.json"), encoding="utf-8") as f:
+            plan = json.load(f)
+        self.assertFalse(plan["active"])
+        self.assertEqual(len(plan["dropped_sitemap_urls"]), 239)
+        self.assertTrue(all(row["active"] is False for row in plan["dropped_sitemap_urls"]))
+        country = [r for r in plan["dropped_sitemap_urls"] if r["path"].startswith("/countries") or r["path"] == "/world/"]
+        self.assertTrue(country)
+        self.assertTrue(all(r["action"] == "410" for r in country))
 
 
 if __name__ == "__main__":

@@ -120,7 +120,11 @@ html.light .copy { color: #fff8ea; }
 .site-foot a { color: var(--muted); }
 .prose { padding: 28px 0 12px; }
 .prose h1 { margin-bottom: 12px; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; }
+@media (max-width: 720px) {
+  .table-scroll table { min-width: 640px; }
+}
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {

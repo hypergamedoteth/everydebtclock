@@ -77,9 +77,48 @@ jobs:
             echo "### No new Treasury record (latest ${{ steps.check.outputs.latest }}, committed ${{ steps.check.outputs.committed }}). Skipped fetch, commit and deploy." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  refresh:
+  switch:
     needs: gate
     if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      us: ${{ steps.read.outputs.us }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH 2>/dev/null || echo off)
+          echo "us=${flag:-off}" >> "$GITHUB_OUTPUT"
+          echo "US production switch is ${flag:-off}. Country guards stay on the old path until this is on."
+
+  # US-only production path. Off unless usclock/PRODUCTION_SWITCH is on.
+  # This path never runs pipeline/check_guards.py.
+  us_refresh:
+    needs: [gate, switch]
+    if: needs.gate.outputs.run == 'true' && needs.switch.outputs.us == 'on' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the three official US inputs
+        run: python3 usclock/fetch.py
+      - name: Build production mode
+        run: python3 usclock/build.py --mode production --out _site
+      - name: US checks only
+        run: python3 -m unittest tests.test_usclock -v
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+
+  refresh:
+    needs: [gate, switch]
+    if: needs.gate.outputs.run == 'true' && needs.switch.outputs.us != 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -22,6 +22,11 @@ from usclock.model import D, money
 SNAPSHOT = os.path.join(ROOT, "data", "us_clock.json")
 STATIC = os.path.join(ROOT, "usclock", "static")
 SITE = "https://everydebtclock.com"
+MODE = "preview"
+
+
+def is_preview() -> bool:
+    return MODE != "production"
 PENNY_LATEST = (
     "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
     "v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1"
@@ -93,14 +98,16 @@ def chart_svg(points: list[tuple[int, float]]) -> str:
         f'<polyline fill="none" stroke="currentColor" stroke-width="2.2" points="{poly}"/>'
         f'<text x="{pad}" y="{h-10}" fill="currentColor" font-size="12">{minx}</text>'
         f'<text x="{w-pad}" y="{h-10}" text-anchor="end" fill="currentColor" font-size="12">{maxx}</text>'
-        f'<text x="{pad}" y="18" fill="currentColor" font-size="12">{fmt_usd_short(maxy)}</text>'
+        f'<text x="{pad}" y="18" fill="currentColor" font-size="12">Chart scale top {fmt_usd_short(maxy)}, not today\'s debt</text>'
         f"</svg>"
     )
 
 
-def layout(title: str, body: str, path: str, description: str, extra_head: str = "", noindex: bool = True) -> str:
+def layout(title: str, body: str, path: str, description: str, extra_head: str = "", noindex: bool | None = None) -> str:
+    if noindex is None:
+        noindex = is_preview()
     robots = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
-    canon = SITE + path
+    canon = SITE + (path if path != "/404.html" else "/")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -190,7 +197,7 @@ def daily_payload(snap: dict, latest: str | None) -> dict:
         "source_api": snap["inputs"]["debt_to_penny"]["source_api"],
         "site_url": SITE,
         "total_debt_41t_crossing": c,
-        "preview": True,
+        "preview": is_preview(),
     }
 
 
@@ -217,8 +224,9 @@ def homepage(snap: dict, daily: dict) -> str:
     else:
         cross_html = "<p>A $41 trillion projection is not available from the current pace.</p>"
     chart = chart_svg(load_annual())
+    preview_frame = '<iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>'
     embed = (
-        f'<iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>\n'
+        f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>\n'
         f'<a href="{SITE}/">US debt clock by EveryDebtClock.com</a>'
     )
     body = f"""
@@ -257,6 +265,7 @@ def homepage(snap: dict, daily: dict) -> str:
     <div class="embedbox">
       <p>Free US debt clock. No cookies and no analytics inside the widget. Credit stays on the widget.</p>
       <button class="copy" id="copy-embed" type="button">Copy code</button>
+      {preview_frame}
       <textarea id="embed-code" readonly spellcheck="false">{esc(embed)}</textarea>
       <p><a href="embed/">Embed options</a>, including a light version.</p>
     </div>
@@ -308,9 +317,9 @@ def methodology(snap: dict) -> str:
 <h2>Live estimate</h2>
 <p><code>value(now) = latest official close + rate × (now − end of that record day, 11:59:59 PM Eastern)</code>. The rate is the 90-day least-squares slope of Debt to the Penny, currently {esc(fmt_usd_short(snap['pace_per_day']))} a day. When Treasury publishes a new record, the base resets. If debt subject to the limit reaches the statutory limit, the clock stops projecting growth and holds at the official figure.</p>
 <p>Weekends and federal holidays have no Debt to the Penny record. The clock keeps projecting from the last business-day close, and the as-of date stays on that close. Freshness is counted in business days.</p>
-<h2>Backtest</h2>
+<h2 id="backtest">Backtest</h2>
 <p>Each of the last {v['n']} business days is projected from the previous close and its then-trailing 90-day slope, then compared with the official figure. Average absolute error {v['mean_abs_error_pct']:.3f}%. Largest {v['max_abs_error_pct']:.3f}%. Threshold {v['threshold_pct']}%.</p>
-<table><thead><tr><th>Projected for</th><th>Projection</th><th>Treasury actual</th><th>Error</th></tr></thead><tbody>{rows}</tbody></table>
+<div class="table-scroll"><table><thead><tr><th>Projected for</th><th>Projection</th><th>Treasury actual</th><th>Error</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p>The daily log is <a href="../data/validation_log.csv">validation_log.csv</a>.</p>
 <h2>Revisions and missing days</h2>
 <p>Each refresh re-downloads recent Debt to the Penny history. If Treasury revised an earlier record, the stored series is updated and the change is logged. If a source cannot be read, the build stops rather than publishing a guessed figure.</p>
@@ -356,8 +365,10 @@ def contact() -> str:
 
 
 def embed_index(snap: dict) -> str:
-    dark = '<iframe src="us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
-    light = '<iframe src="us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    dark_preview = '<iframe src="us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    light_preview = '<iframe src="us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    dark = f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    light = f'<iframe src="{SITE}/embed/us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
     script = (
         f'<script src="{SITE}/embed/us/widget.js" async></script>\n'
         f'<div data-everydebtclock="us"></div>'
@@ -365,10 +376,10 @@ def embed_index(snap: dict) -> str:
     inner = f"""
 <p>Paste one of these snippets. The widget shows the live estimate, the per-second pace, the official as-of date, and a credit link. It sets no cookies and loads no analytics.</p>
 <h2>Dark</h2>
-{dark}
+{dark_preview}
 <textarea readonly rows="4">{esc(dark + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
 <h2>Light</h2>
-{light}
+{light_preview}
 <textarea readonly rows="4">{esc(light + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
 <h2>Script snippet</h2>
 <textarea readonly rows="4">{esc(script)}</textarea>
@@ -517,9 +528,16 @@ def build(out: str) -> dict:
         shutil.copy(val_src, os.path.join(out, "data", "validation_log.csv"))
     write(out, "llms.txt", llms(snap))
     write(out, "sitemap.xml", sitemap(snap))
-    write(out, "robots.txt", "User-agent: *\nDisallow: /\n")
+    if is_preview():
+        write(out, "robots.txt", "User-agent: *\nDisallow: /\n")
+    else:
+        write(
+            out,
+            "robots.txt",
+            "User-agent: *\nAllow: /\nDisallow: /embed/us/\nSitemap: https://everydebtclock.com/sitemap.xml\n",
+        )
     write(out, "openapi.json", openapi())
-    write(out, "404.html", simple_page("/404.html", "Not found | Every Debt Clock", "Page not found", "<p>This preview keeps the US clock, the embed, and the support pages.</p>"))
+    write(out, "404.html", not_found_page())
     # Guard: preview output must not contain country or state pages, or per-household figures.
     for dirpath, dirnames, filenames in os.walk(out):
         for name in dirnames + filenames:
@@ -535,10 +553,52 @@ def build(out: str) -> dict:
     return daily
 
 
+def not_found_page() -> str:
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Not found | Every Debt Clock</title>
+<meta name="description" content="Page not found">
+<link rel="canonical" href="https://everydebtclock.com/">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/">Every Debt Clock</a>
+  <button class="theme" id="theme" type="button">Light / dark</button>
+</header>
+<main class="prose"><h1>Page not found</h1><p>This address is not a page on Every Debt Clock. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
+<footer class="site-foot">
+  <a href="/methodology/">Methodology</a> ·
+  <a href="/about/">About</a> ·
+  <a href="/privacy/">Privacy</a> ·
+  <a href="/terms/">Terms</a> ·
+  <a href="/contact/">Contact</a><br>
+  Independent site, not affiliated with the U.S. government.
+</footer>
+</div>
+<script src="/clock.js"></script>
+</body>
+</html>
+"""
+
+
 def main():
+    global MODE
     out = os.path.join(ROOT, "preview-site")
     if "--out" in sys.argv:
         out = sys.argv[sys.argv.index("--out") + 1]
+    if "--mode" in sys.argv:
+        MODE = sys.argv[sys.argv.index("--mode") + 1]
+    else:
+        MODE = os.environ.get("DEBTCLOCK_BUILD_MODE", "preview")
+    if MODE not in {"preview", "production"}:
+        raise SystemExit("mode must be preview or production")
     build(out)
 
 

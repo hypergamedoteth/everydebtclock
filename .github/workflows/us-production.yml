@@ -1,0 +1,51 @@
+name: US production switch
+
+# Off by default. This workflow does not run on a schedule, and it refuses
+# unless Wes has set usclock/PRODUCTION_SWITCH to on and typed YES.
+# It builds production mode and can deploy GitHub Pages. It never runs
+# pipeline/check_guards.py, so a country guard cannot block the US figure.
+# Do not run this until Wes approves the homepage switch.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type YES to deploy the US clock to GitHub Pages"
+        required: true
+        default: "no"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse unless the switch is on and confirmed
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH)
+          if [ "$flag" != "on" ]; then
+            echo "PRODUCTION_SWITCH is $flag. Production stays on the current site."
+            exit 1
+          fi
+          if [ "${{ inputs.confirm }}" != "YES" ]; then
+            echo "Confirmation was not YES. Not deploying."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and build the US clock
+        run: |
+          python3 usclock/fetch.py
+          python3 usclock/build.py --mode production --out _site
+          python3 -m unittest tests.test_usclock -v
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4

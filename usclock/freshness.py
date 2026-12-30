@@ -36,9 +36,15 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "hypergamedoteth/everydebtclock")
 OWNER = os.environ.get("ISSUE_ASSIGNEE", "hypergamedoteth")
 
 
-def target_url() -> str:
+def target_name() -> str:
     target = os.environ.get("FRESHNESS_TARGET", "preview").strip().lower()
-    if target == "production":
+    if target not in {"preview", "production"}:
+        raise SystemExit("FRESHNESS_TARGET must be preview or production")
+    return target
+
+
+def target_url() -> str:
+    if target_name() == "production":
         return PRODUCTION_DAILY
     return PREVIEW_DAILY
 
@@ -102,17 +108,24 @@ def report() -> dict:
     newest = penny["record_date"]
     behind = business_days_behind(site, newest)
     failed = last_two_refresh_failed()
-    stale = behind >= 1 or failed
+    site_total = daily.get("total_debt_official_exact") or daily.get("total_debt_official")
+    treasury_total = penny.get("tot_pub_debt_out_amt")
+    total_mismatch = False
+    if site == newest and site_total is not None and treasury_total is not None:
+        total_mismatch = abs(float(site_total) - float(treasury_total)) >= 0.005
+    stale = behind >= 1 or failed or total_mismatch
     return {
+        "target": target_name(),
         "url": url,
         "site_date": site,
         "treasury_date": newest,
         "business_days_behind": behind,
         "last_two_refresh_failed": failed,
+        "total_mismatch": total_mismatch,
         "stale": stale,
         "built_at": daily.get("built_at"),
-        "site_total": daily.get("total_debt_official_exact") or daily.get("total_debt_official"),
-        "treasury_total": penny.get("tot_pub_debt_out_amt"),
+        "site_total": site_total,
+        "treasury_total": treasury_total,
         "daily_stale_flag": daily.get("stale"),
     }
 
@@ -120,12 +133,13 @@ def report() -> dict:
 def sync_issue(info: dict) -> None:
     issue = find_issue()
     body = (
-        f"The US debt clock freshness watcher found a problem.\n\n"
+        f"@hypergamedoteth the US debt clock freshness watcher found a problem.\n\n"
         f"- Target: `{info['url']}`\n"
         f"- Site Treasury date: {info['site_date']}\n"
         f"- Treasury latest date: {info['treasury_date']}\n"
         f"- Business days behind: {info['business_days_behind']}\n"
         f"- Last two refresh runs failed: {info['last_two_refresh_failed']}\n"
+        f"- Same-date total mismatch: {info['total_mismatch']}\n"
         f"- Site built_at: {info['built_at']}\n"
         f"- Site official total: {info['site_total']}\n"
         f"- Treasury official total: {info['treasury_total']}\n\n"

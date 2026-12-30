@@ -1,6 +1,6 @@
 name: Preview US clock
 
-# Builds the US-only site and commits preview-site/ on this branch.
+# Builds the US-only site and publishes preview-site/ on this branch.
 # Does not deploy GitHub Pages, does not publish a Worker, and does not touch
 # everydebtclock.com. Scheduled runs fire only after this file is on main;
 # until then use workflow_dispatch or a push to the preview branch.
@@ -40,13 +40,14 @@ jobs:
       - name: Fetch US inputs
         run: python3 usclock/fetch.py
       - name: Build preview
-        run: python3 usclock/build.py --out preview-site
+        run: python3 usclock/build.py --mode preview --out preview-site
       - name: Test
         run: python3 -m unittest tests.test_usclock -v
-      - name: Keep the published preview files in the branch
+      - name: Publish preview-site on this branch only
         run: |
-          # A GITHUB_TOKEN push would not retrigger CI, so this job checks the
-          # build and leaves committing preview-site/ to a normal branch push.
-          python3 usclock/build.py --out /tmp/preview-check
-          test -f preview-site/api/daily.json
-          test -f preview-site/index.html
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/us_clock.json data/us-debt-daily.csv data/us-debt-daily.json data/us_validation_log.csv preview-site
+          git diff --cached --quiet && exit 0
+          git commit -m "preview: refresh US clock $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
