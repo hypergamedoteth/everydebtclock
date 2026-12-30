@@ -39,8 +39,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Production Pages publishing stays on main. A dispatch or other ref on this
+  # branch must not rebuild or deploy everydebtclock.com.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse production publish off main
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "Production refresh is disabled off main (${GITHUB_REF}). Use the preview workflow."
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            exit 1
+          fi
+
   # Cheap gate (no installs): decides whether this run fetches, commits and deploys.
   gate:
+    needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

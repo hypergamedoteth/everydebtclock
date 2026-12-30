@@ -1,0 +1,12 @@
+{
+  "vintage": "2026",
+  "series": "NST-EST2026-ALLDATA",
+  "released": "2026-12-17",
+  "population_date": "2026-07-01",
+  "resident_population": 342294771,
+  "resident_population_2025_revised": 341786890,
+  "source_name": "U.S. Census Bureau, Vintage 2026 national population estimates",
+  "source_url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2026/state/totals/NST-EST2026-ALLDATA.csv",
+  "table_url": "https://www.census.gov/data/tables/time-series/demo/popest/2020s-national-total.html",
+  "sha256": "cacbfeec147ad84e830597f231ded7dfce786e671deb5fa7372be3463ab08aec"
+}
