@@ -2,10 +2,11 @@
 """Independent freshness watcher.
 
 Reads a published daily.json and Treasury's latest Debt to the Penny record.
-Opens or updates one GitHub issue when the site is a business day behind, or
-when the last two preview/refresh runs failed. Closes the issue when fixed.
+Opens or updates one GitHub issue when the site is a business day behind,
+when the official total does not match, or when a watched refresh failed.
 
-TARGET=preview (default) or production.
+The default target follows usclock/PRODUCTION_SWITCH: production when that
+file is on, preview when it is off. FRESHNESS_TARGET can override the default.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from usclock.holidays import at_least_one_business_day_behind, business_days_behind
+from usclock.holidays import business_days_behind
 from usclock.net import UA, get_json
 
 PREVIEW_DAILY = os.environ.get(
@@ -31,16 +32,31 @@ PENNY = (
     "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
     "v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1&fields=record_date,tot_pub_debt_out_amt"
 )
-ISSUE_TITLE = "US debt clock is behind Treasury"
+ISSUE_TITLE = "[EDC ALERT] US debt clock is behind Treasury"
+LEGACY_ISSUE_TITLE = "US debt clock is behind Treasury"
 REPO = os.environ.get("GITHUB_REPOSITORY", "hypergamedoteth/everydebtclock")
 OWNER = os.environ.get("ISSUE_ASSIGNEE", "hypergamedoteth")
+SWITCH_PATH = os.path.join(ROOT, "usclock", "PRODUCTION_SWITCH")
+PRODUCTION_WORKFLOWS = ("refresh.yml", "us-production.yml")
+PREVIEW_WORKFLOWS = ("preview.yml",)
 
 
-def target_name() -> str:
-    target = os.environ.get("FRESHNESS_TARGET", "preview").strip().lower()
-    if target not in {"preview", "production"}:
-        raise SystemExit("FRESHNESS_TARGET must be preview or production")
-    return target
+def switch_is_on(path: str | None = None) -> bool:
+    flag_path = path or SWITCH_PATH
+    try:
+        with open(flag_path, encoding="utf-8") as f:
+            return f.read().strip() == "on"
+    except OSError:
+        return False
+
+
+def target_name(switch_path: str | None = None) -> str:
+    raw = os.environ.get("FRESHNESS_TARGET", "").strip().lower()
+    if raw in {"", "auto"}:
+        return "production" if switch_is_on(switch_path) else "preview"
+    if raw not in {"preview", "production"}:
+        raise SystemExit("FRESHNESS_TARGET must be preview, production, or auto")
+    return raw
 
 
 def target_url() -> str:
@@ -49,10 +65,17 @@ def target_url() -> str:
     return PREVIEW_DAILY
 
 
+def watched_workflows() -> tuple[str, ...]:
+    override = os.environ.get("FRESHNESS_WORKFLOW", "").strip()
+    if override:
+        return tuple(part.strip() for part in override.split(",") if part.strip())
+    if target_name() == "production":
+        return PRODUCTION_WORKFLOWS
+    return PREVIEW_WORKFLOWS
+
+
 def fetch_daily(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return get_json(url, timeout=30)
 
 
 def gh(method: str, path: str, body: dict | None = None):
@@ -81,23 +104,58 @@ def gh(method: str, path: str, body: dict | None = None):
 def find_issue() -> dict | None:
     issues = gh("GET", f"/repos/{REPO}/issues?state=open&per_page=50")
     for issue in issues:
-        if issue.get("title") == ISSUE_TITLE and "pull_request" not in issue:
+        title = issue.get("title") or ""
+        if "pull_request" in issue:
+            continue
+        if title == ISSUE_TITLE or title == LEGACY_ISSUE_TITLE or title.startswith("[EDC ALERT]"):
             return issue
     return None
 
 
-def last_two_refresh_failed() -> bool:
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not token:
-        return False
-    workflow = os.environ.get("FRESHNESS_WORKFLOW", "preview.yml")
-    runs = gh("GET", f"/repos/{REPO}/actions/workflows/{workflow}/runs?per_page=8")
-    completed = [
-        r for r in runs.get("workflow_runs", [])
+def completed_runs(runs: list[dict]) -> list[dict]:
+    return [
+        r for r in runs
         if r.get("status") == "completed" and r.get("event") in {"schedule", "workflow_dispatch", "push"}
     ]
-    last = completed[:2]
+
+
+def production_refresh_failed(runs_by_workflow: dict[str, list[dict]]) -> bool:
+    """True when the latest completed production refresh, on either workflow, failed."""
+    latest = []
+    for workflow in PRODUCTION_WORKFLOWS:
+        done = completed_runs(runs_by_workflow.get(workflow) or [])
+        if done:
+            latest.append(done[0])
+    if not latest:
+        return False
+    latest.sort(key=lambda r: r.get("created_at") or r.get("updated_at") or "", reverse=True)
+    return latest[0].get("conclusion") == "failure"
+
+
+def preview_refresh_failed(runs: list[dict]) -> bool:
+    last = completed_runs(runs)[:2]
     return len(last) == 2 and all(r.get("conclusion") == "failure" for r in last)
+
+
+def stale_from_signals(*, behind: int, refresh_failed: bool, total_mismatch: bool) -> bool:
+    return behind >= 1 or refresh_failed or total_mismatch
+
+
+def fetch_workflow_runs(workflow: str) -> list[dict]:
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token:
+        return []
+    payload = gh("GET", f"/repos/{REPO}/actions/workflows/{workflow}/runs?per_page=8")
+    return list(payload.get("workflow_runs") or [])
+
+
+def refresh_failed() -> bool:
+    workflows = watched_workflows()
+    runs_by_workflow = {name: fetch_workflow_runs(name) for name in workflows}
+    if target_name() == "production" or set(workflows) == set(PRODUCTION_WORKFLOWS):
+        return production_refresh_failed(runs_by_workflow)
+    preview_runs = runs_by_workflow.get(workflows[0], []) if workflows else []
+    return preview_refresh_failed(preview_runs)
 
 
 def report() -> dict:
@@ -106,24 +164,26 @@ def report() -> dict:
     penny = get_json(PENNY, timeout=20)["data"][0]
     site = daily.get("treasury_record_date")
     newest = penny["record_date"]
-    behind = business_days_behind(site, newest)
-    failed = last_two_refresh_failed()
+    behind = business_days_behind(site, newest) if site else 99
+    failed = refresh_failed()
     site_total = daily.get("total_debt_official_exact") or daily.get("total_debt_official")
     treasury_total = penny.get("tot_pub_debt_out_amt")
     total_mismatch = False
     if site == newest and site_total is not None and treasury_total is not None:
         total_mismatch = abs(float(site_total) - float(treasury_total)) >= 0.005
-    stale = behind >= 1 or failed or total_mismatch
+    stale = stale_from_signals(behind=behind, refresh_failed=failed, total_mismatch=total_mismatch)
     return {
         "target": target_name(),
         "url": url,
         "site_date": site,
         "treasury_date": newest,
         "business_days_behind": behind,
+        "refresh_failed": failed,
         "last_two_refresh_failed": failed,
+        "watched_workflows": list(watched_workflows()),
         "total_mismatch": total_mismatch,
         "stale": stale,
-        "built_at": daily.get("built_at"),
+        "built_at": daily.get("built_at") or daily.get("as_of"),
         "site_total": site_total,
         "treasury_total": treasury_total,
         "daily_stale_flag": daily.get("stale"),
@@ -138,17 +198,23 @@ def sync_issue(info: dict) -> None:
         f"- Site Treasury date: {info['site_date']}\n"
         f"- Treasury latest date: {info['treasury_date']}\n"
         f"- Business days behind: {info['business_days_behind']}\n"
-        f"- Last two refresh runs failed: {info['last_two_refresh_failed']}\n"
+        f"- Watched workflows: {', '.join(info['watched_workflows'])}\n"
+        f"- Refresh failed: {info['refresh_failed']}\n"
         f"- Same-date total mismatch: {info['total_mismatch']}\n"
         f"- Site built_at: {info['built_at']}\n"
         f"- Site official total: {info['site_total']}\n"
         f"- Treasury official total: {info['treasury_total']}\n\n"
         f"This issue is assigned to the repo owner so GitHub emails them. "
+        f"Filter Gmail for the title prefix [EDC ALERT]. "
         f"It closes automatically when the site catches up and refreshes succeed."
     )
     if info["stale"]:
         if issue:
-            gh("PATCH", f"/repos/{REPO}/issues/{issue['number']}", {"body": body, "assignees": [OWNER]})
+            gh(
+                "PATCH",
+                f"/repos/{REPO}/issues/{issue['number']}",
+                {"title": ISSUE_TITLE, "body": body, "assignees": [OWNER]},
+            )
             print(f"updated issue #{issue['number']}")
         else:
             created = gh(

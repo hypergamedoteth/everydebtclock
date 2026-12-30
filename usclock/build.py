@@ -126,7 +126,7 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
 <div class="wrap">
 <header class="top">
   <a class="brand" href="{rel(path) or './'}">Every Debt Clock</a>
-  <button class="theme" id="theme" type="button">Light / dark</button>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
 </header>
 {body}
 <footer class="site-foot">
@@ -317,10 +317,12 @@ def methodology(snap: dict) -> str:
 <h2>Live estimate</h2>
 <p><code>value(now) = latest official close + rate × (now − end of that record day, 11:59:59 PM Eastern)</code>. The rate is the 90-day least-squares slope of Debt to the Penny, currently {esc(fmt_usd_short(snap['pace_per_day']))} a day. When Treasury publishes a new record, the base resets. If debt subject to the limit reaches the statutory limit, the clock stops projecting growth and holds at the official figure.</p>
 <p>Weekends and federal holidays have no Debt to the Penny record. The clock keeps projecting from the last business-day close, and the as-of date stays on that close. Freshness is counted in business days.</p>
-<h2 id="backtest">Backtest</h2>
+<section class="block backtest" id="backtest">
+<h2>Backtest</h2>
 <p>Each of the last {v['n']} business days is projected from the previous close and its then-trailing 90-day slope, then compared with the official figure. Average absolute error {v['mean_abs_error_pct']:.3f}%. Largest {v['max_abs_error_pct']:.3f}%. Threshold {v['threshold_pct']}%.</p>
 <div class="table-scroll"><table><thead><tr><th>Projected for</th><th>Projection</th><th>Treasury actual</th><th>Error</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p>The daily log is <a href="../data/validation_log.csv">validation_log.csv</a>.</p>
+</section>
 <h2>Revisions and missing days</h2>
 <p>Each refresh re-downloads recent Debt to the Penny history. If Treasury revised an earlier record, the stored series is updated and the change is logged. If a source cannot be read, the build stops rather than publishing a guessed figure.</p>
 """
@@ -337,10 +339,16 @@ def about() -> str:
 
 
 def privacy() -> str:
-    inner = """
-<p>This preview and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics.</p>
+    if is_preview():
+        lead = "This preview and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
+        host = "If this preview is hosted on a public file mirror, that host may keep ordinary request logs. The production site, when published, is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
+    else:
+        lead = "This site and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
+        host = "The site is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
+    inner = f"""
+<p>{lead}</p>
 <p>The main clock can store a light or dark preference in your browser’s local storage, under the key <code>edc.theme</code>. That stays on your device.</p>
-<p>If this preview is hosted on a public file mirror, that host may keep ordinary request logs. The production site, when published, is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages.</p>
+<p>{host}</p>
 <p>Questions: <a href="../contact/">contact</a>.</p>
 """
     return simple_page("/privacy/", "Privacy | Every Debt Clock", "Privacy", inner)
@@ -570,7 +578,7 @@ def not_found_page() -> str:
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/">Every Debt Clock</a>
-  <button class="theme" id="theme" type="button">Light / dark</button>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
 </header>
 <main class="prose"><h1>Page not found</h1><p>This address is not a page on Every Debt Clock. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
 <footer class="site-foot">

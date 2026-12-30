@@ -17,7 +17,15 @@ sys.path.insert(0, ROOT)
 
 from usclock.census import EXPECTED_POP, load_stored, population_from_csv
 from usclock.checks import CheckError, move_limit, run_checks
-from usclock.freshness import target_url
+from usclock.freshness import (
+    ISSUE_TITLE,
+    production_refresh_failed,
+    stale_from_signals,
+    switch_is_on,
+    target_name,
+    target_url,
+    watched_workflows,
+)
 from usclock.holidays import (
     at_least_one_business_day_behind,
     business_days_behind,
@@ -104,6 +112,17 @@ class CheckFailureTests(unittest.TestCase):
         self.assertIn("us_refresh:", refresh)
         us_block = refresh.split("us_refresh:", 1)[1].split("refresh:", 1)[0]
         self.assertNotIn("check_guards.py", us_block)
+        self.assertIn("group: refresh-deploy", refresh)
+        self.assertIn("Exit right away if the US switch is on", refresh)
+        self.assertIn("Re-check the switch just before deploy", refresh)
+        rollback = open(os.path.join(ROOT, ".github/workflows/us-rollback.yml"), encoding="utf-8").read()
+        self.assertNotIn("python3 pipeline/check_guards.py", rollback)
+        self.assertNotIn("pipeline/check_guards.py", rollback)
+        self.assertIn("group: refresh-deploy", rollback)
+        self.assertIn("workflow_dispatch", rollback)
+        self.assertNotIn("schedule:", rollback)
+        production = open(os.path.join(ROOT, ".github/workflows/us-production.yml"), encoding="utf-8").read()
+        self.assertIn("group: refresh-deploy", production)
         flag = open(os.path.join(ROOT, "usclock/PRODUCTION_SWITCH"), encoding="utf-8").read().strip()
         self.assertEqual(flag, "off")
 
@@ -165,6 +184,14 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("Disallow: /\n", robots.replace("Disallow: /embed/us/\n", ""))
             with open(os.path.join(tmp, "sitemap.xml"), encoding="utf-8") as f:
                 self.assertIn("https://everydebtclock.com/", f.read())
+            with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
+                privacy = f.read()
+            self.assertNotIn("This preview", privacy)
+            self.assertIn("This site and the US clock pages", privacy)
+            with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
+                method = f.read()
+            self.assertIn('class="block backtest"', method)
+            self.assertIn("Light mode", method)
 
     def test_freshness_target_is_configurable(self):
         old = os.environ.get("FRESHNESS_TARGET")
@@ -173,21 +200,91 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(target_url(), "https://everydebtclock.com/api/daily.json")
             os.environ["FRESHNESS_TARGET"] = "preview"
             self.assertIn("preview-site/api/daily.json", target_url())
+            os.environ.pop("FRESHNESS_TARGET", None)
+            self.assertFalse(switch_is_on())
+            self.assertEqual(target_name(), "preview")
+            self.assertEqual(watched_workflows(), ("preview.yml",))
         finally:
             if old is None:
                 os.environ.pop("FRESHNESS_TARGET", None)
             else:
                 os.environ["FRESHNESS_TARGET"] = old
 
+    def test_switch_on_defaults_watcher_to_production(self):
+        old = os.environ.get("FRESHNESS_TARGET")
+        try:
+            os.environ.pop("FRESHNESS_TARGET", None)
+            with tempfile.TemporaryDirectory() as tmp:
+                flag = os.path.join(tmp, "PRODUCTION_SWITCH")
+                with open(flag, "w", encoding="utf-8") as f:
+                    f.write("on\n")
+                self.assertTrue(switch_is_on(flag))
+                self.assertEqual(target_name(flag), "production")
+            # The checked-in switch stays off, so the live default remains preview.
+            self.assertEqual(target_name(), "preview")
+        finally:
+            if old is None:
+                os.environ.pop("FRESHNESS_TARGET", None)
+            else:
+                os.environ["FRESHNESS_TARGET"] = old
+
+    def test_failed_production_refresh_raises_alert(self):
+        failed = production_refresh_failed(
+            {
+                "refresh.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "failure",
+                        "event": "schedule",
+                        "created_at": "2026-12-30T21:45:00Z",
+                    }
+                ],
+                "us-production.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "success",
+                        "event": "workflow_dispatch",
+                        "created_at": "2026-12-30T18:00:00Z",
+                    }
+                ],
+            }
+        )
+        self.assertTrue(failed)
+        self.assertTrue(stale_from_signals(behind=0, refresh_failed=failed, total_mismatch=False))
+        self.assertTrue(ISSUE_TITLE.startswith("[EDC ALERT]"))
+        ok = production_refresh_failed(
+            {
+                "refresh.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "success",
+                        "event": "schedule",
+                        "created_at": "2026-12-30T21:45:00Z",
+                    }
+                ],
+                "us-production.yml": [],
+            }
+        )
+        self.assertFalse(ok)
+
     def test_dropped_url_plan_lists_239_inactive_urls(self):
         with open(os.path.join(ROOT, "usclock", "dropped-urls.json"), encoding="utf-8") as f:
             plan = json.load(f)
         self.assertFalse(plan["active"])
+        self.assertIsNone(plan["chosen_variant"])
         self.assertEqual(len(plan["dropped_sitemap_urls"]), 239)
         self.assertTrue(all(row["active"] is False for row in plan["dropped_sitemap_urls"]))
         country = [r for r in plan["dropped_sitemap_urls"] if r["path"].startswith("/countries") or r["path"] == "/world/"]
         self.assertTrue(country)
         self.assertTrue(all(r["action"] == "410" for r in country))
+        variant_b = plan["variants"]["states_301"]["dropped_sitemap_urls"]
+        states = [r for r in variant_b if r["path"].startswith("/states")]
+        self.assertEqual(len(states), 52)
+        self.assertTrue(all(r["action"] == "301" and r["target"] == "https://everydebtclock.com/" for r in states))
+        country_b = [r for r in variant_b if r["path"].startswith("/countries") or r["path"].startswith("/world")]
+        self.assertTrue(country_b)
+        self.assertTrue(all(r["action"] == "410" for r in country_b))
+        self.assertTrue(all(r["active"] is False for r in variant_b))
 
 
 if __name__ == "__main__":

@@ -8,10 +8,22 @@
   }
   if (forced === "dark") root.classList.remove("light");
   var btn = document.getElementById("theme");
+  var themeColor = document.querySelector('meta[name="theme-color"]');
+  function syncThemeButton() {
+    var light = root.classList.contains("light");
+    if (btn) {
+      btn.textContent = light ? "Dark mode" : "Light mode";
+      btn.setAttribute("aria-pressed", light ? "true" : "false");
+      btn.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
+    }
+    if (themeColor) themeColor.setAttribute("content", light ? "#f6f1e7" : "#0c0b0a");
+  }
+  syncThemeButton();
   if (btn) {
     btn.addEventListener("click", function () {
       root.classList.toggle("light");
       try { localStorage.setItem("edc.theme", root.classList.contains("light") ? "light" : "dark"); } catch (e) {}
+      syncThemeButton();
     });
   }
 

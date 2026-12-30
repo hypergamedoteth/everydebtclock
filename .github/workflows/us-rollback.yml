@@ -1,0 +1,69 @@
+name: US clock rollback
+
+# Manual rollback. Does not run the country accuracy guard.
+# last-good-us rebuilds production mode from the committed US data and deploys it.
+# old-site rebuilds the previous country site and deploys it without the country guard.
+# Refuses off main. Type YES to publish. This workflow does not change PRODUCTION_SWITCH.
+on:
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: "last-good-us or old-site"
+        type: choice
+        options: [last-good-us, old-site]
+        required: true
+      confirm:
+        description: "Type YES to publish the rollback to GitHub Pages"
+        required: true
+        default: "no"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh-deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse unless confirmed
+        run: |
+          if [ "${{ inputs.confirm }}" != "YES" ]; then
+            echo "Confirmation was not YES. Not deploying."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild the last good US clock
+        if: inputs.restore == 'last-good-us'
+        run: |
+          python3 usclock/build.py --mode production --out _site
+          python3 -m unittest tests.test_usclock -v
+      - name: Rebuild the old site without the country guard
+        if: inputs.restore == 'old-site'
+        env:
+          DEBTCLOCK_SITE_URL: https://everydebtclock.com
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y fonts-dejavu-core poppler-utils
+          python -m pip install --upgrade pip
+          pip install Pillow openpyxl pypdf
+          python3 build.py
+          mkdir -p _site
+          cp -r index.html 404.html privacy.html privacy terms about contact advertise favicon.ico favicon-32.png icon-192.png icon.svg manifest.json sw.js CNAME robots.txt llms.txt openapi.json swagger.json your-share.html .well-known sitemap.xml style.css app.js core.js cross41.js widget.html \
+                apple-touch-icon.png apple-touch-icon-precomposed.png icon-512.png data og t api dist how-much-is-the-national-debt debt-limit national-debt-per-person your-share national-debt-by-year 41-trillion press national-debt-by-president interest-on-the-national-debt when-will-debt-hit-41-trillion methodology facts states countries country-series world world-government-debt global-debt-clock texas uk wealth embed reports _site/
+          KEY=$(tr -d ' \n' < pipeline/indexnow.key)
+          if [ -f "$KEY.txt" ]; then cp "$KEY.txt" _site/; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
