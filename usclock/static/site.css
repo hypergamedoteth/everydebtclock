@@ -81,6 +81,7 @@ h1 {
   padding: 12px 14px; border: 1px solid var(--warn); color: var(--warn);
   font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
 }
+.notice[hidden] { display: none !important; }
 .facts {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
   margin: 42px 0 18px;

@@ -164,7 +164,7 @@ def write_daily_csv(full: list[dict], stamp: str) -> None:
                     money(gap) if gap else "",
                     "U.S. Department of the Treasury, Debt to the Penny",
                     "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
-                    "Source: Every Debt Clock (everydebtclock.com), from U.S. Treasury Debt to the Penny",
+                    "Source: US National Debt Ticker (everydebtclock.com), from U.S. Treasury Debt to the Penny",
                     stamp,
                 ]
             )
