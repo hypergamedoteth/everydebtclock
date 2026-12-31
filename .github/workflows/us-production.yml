@@ -63,15 +63,7 @@ jobs:
           path: _site
       - uses: actions/deploy-pages@v4
       - name: Save the deployed US build as last-good
-        run: |
-          python3 usclock/last_good.py save --site _site
-          git config user.name "debtclock-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add last-good-site usclock/last-good.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Save last-good US production snapshot"
-          git pull --rebase origin main
-          git push origin HEAD:main
+        run: bash usclock/save_last_good.sh
       - name: Close the production-refresh failure issue
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
