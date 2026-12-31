@@ -29,33 +29,50 @@
 
   var preview = document.getElementById("embed-preview");
   var box = document.getElementById("embed-code");
-  var lightBox = document.getElementById("embed-code-light");
   var copy = document.getElementById("copy-embed");
-  var embedBox = document.getElementById("embed-box");
+  var choicesEl = document.getElementById("embed-choices");
+  var choices = choicesEl ? JSON.parse(choicesEl.textContent) : null;
   var themeBtns = document.querySelectorAll("[data-embed-theme]");
-  function setEmbedTheme(theme) {
-    var light = theme === "light";
-    if (preview && embedBox) {
-      preview.src = light ? embedBox.getAttribute("data-light-src") : embedBox.getAttribute("data-dark-src");
+  var choiceBtns = document.querySelectorAll("[data-embed-choice]");
+  var currentChoice = "all";
+  var currentTheme = "dark";
+  function applyEmbed() {
+    if (!choices || !choices[currentChoice]) return;
+    var item = choices[currentChoice];
+    var light = currentTheme === "light";
+    if (preview) {
+      preview.src = light ? item.lightSrc : item.darkSrc;
+      preview.height = item.height;
     }
-    if (box) {
-      if (!box.getAttribute("data-dark-code")) box.setAttribute("data-dark-code", box.value);
-      box.value = light && lightBox ? lightBox.value : box.getAttribute("data-dark-code");
-    }
+    if (box) box.value = light ? item.lightCode : item.darkCode;
     themeBtns.forEach(function (el) {
-      var on = el.getAttribute("data-embed-theme") === (light ? "light" : "dark");
+      var on = el.getAttribute("data-embed-theme") === currentTheme;
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    choiceBtns.forEach(function (el) {
+      var on = el.getAttribute("data-embed-choice") === currentChoice;
       el.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
-  if (box) box.setAttribute("data-dark-code", box.value);
   themeBtns.forEach(function (el) {
-    el.addEventListener("click", function () { setEmbedTheme(el.getAttribute("data-embed-theme")); });
+    el.addEventListener("click", function () {
+      currentTheme = el.getAttribute("data-embed-theme") === "light" ? "light" : "dark";
+      applyEmbed();
+    });
+  });
+  choiceBtns.forEach(function (el) {
+    el.addEventListener("click", function () {
+      currentChoice = el.getAttribute("data-embed-choice") || "all";
+      applyEmbed();
+    });
   });
   if (copy && box) {
+    var copyTimer = null;
     copy.addEventListener("click", function () {
       var done = function () {
         copy.textContent = "Copied!";
-        setTimeout(function () { copy.textContent = "Copy embed code"; }, 1400);
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () { copy.textContent = "Copy embed code"; }, 1400);
       };
       var fail = function () {
         box.focus();
@@ -81,6 +98,7 @@
   var notice = document.getElementById("stale-notice");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var nf4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var population = Number(C.census_population_official);
 
   function value(now) {
@@ -105,7 +123,7 @@
     var total = value(now);
     if (live) live.textContent = nf.format(total);
     if (perPerson && population > 0) {
-      perPerson.textContent = nf.format(total / population);
+      perPerson.textContent = nf4.format(total / population);
       if (perPersonLabel) perPersonLabel.textContent = "Per person · live estimate";
     }
     if (headroom) {

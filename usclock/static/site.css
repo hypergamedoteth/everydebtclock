@@ -104,6 +104,11 @@ h1 {
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-weight: 650; font-size: clamp(1.05rem, 2.4vw, 1.35rem);
 }
+#per-person {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
 .fact .when { display: block; margin-top: 6px; color: var(--muted); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
 section.block { padding: 36px 0; border-top: 1px solid var(--line); }
 h2 { font-weight: 500; font-size: 26px; margin: 0 0 12px; }
@@ -116,13 +121,13 @@ p, li { color: var(--fg); }
 .embed-lead, .embed-steps, .embedbox .note {
   font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
 }
-.embed-theme { display: flex; gap: 8px; margin: 12px 0; }
-.embed-theme-btn {
+.embed-choices, .embed-theme { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.embed-choice-btn, .embed-theme-btn {
   appearance: none; border: 1px solid var(--line); background: var(--bg);
   color: var(--fg); border-radius: 999px; padding: 8px 14px; min-height: 36px;
   font: 650 13px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer;
 }
-.embed-theme-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.embed-choice-btn[aria-pressed="true"], .embed-theme-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .embed-preview { display: block; width: 100%; margin: 8px 0 14px; background: transparent; }
 .embedbox textarea {
   width: 100%; min-height: 108px; margin-top: 12px;

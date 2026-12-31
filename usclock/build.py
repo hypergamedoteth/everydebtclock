@@ -24,9 +24,16 @@ STATIC = os.path.join(ROOT, "usclock", "static")
 SITE = "https://everydebtclock.com"
 MODE = "preview"
 # Bump when clock.js, site.css, or embed.js changes so phones do not keep a cached copy.
-ASSET_V = "20261231a"
-# Tall enough for the default embed (total plus three ticking figures) on a narrow phone.
+ASSET_V = "20261231c"
+# Heights sized to each widget on a narrow phone, with a little room so nothing clips.
 EMBED_HEIGHT = 560
+EMBED_CHOICES = (
+    {"id": "total", "label": "Total", "suffix": "total/", "height": 172, "title": "US national debt"},
+    {"id": "per-person", "label": "Per person", "suffix": "per-person/", "height": 152, "title": "US debt per person"},
+    {"id": "debt-limit-room", "label": "Debt-limit room", "suffix": "debt-limit-room/", "height": 168, "title": "US debt-limit room left"},
+    {"id": "added-today", "label": "Added today", "suffix": "added-today/", "height": 152, "title": "US debt added today"},
+    {"id": "all", "label": "All four", "suffix": "", "height": EMBED_HEIGHT, "title": "US National Debt Ticker"},
+)
 
 
 def is_preview() -> bool:
@@ -179,37 +186,60 @@ def embed_href(path: str) -> str:
     return rel(path) + "embed/"
 
 
-def embed_src(theme: str | None = None, show: str | None = None) -> str:
+def embed_src(theme: str | None = None, show: str | None = None, suffix: str = "") -> str:
     query = []
     if theme == "light":
         query.append("theme=light")
     if show:
         query.append("show=" + show)
-    return f"{SITE}/embed/us/" + (("?" + "&".join(query)) if query else "")
+    return f"{SITE}/embed/us/{suffix}" + (("?" + "&".join(query)) if query else "")
 
 
-def embed_snippet(theme: str | None = None) -> str:
+def embed_snippet(theme: str | None = None, suffix: str = "", height: int | None = None, title: str = "US National Debt Ticker") -> str:
     return (
-        f'<iframe src="{embed_src(theme)}" title="US National Debt Ticker" width="100%" '
-        f'height="{EMBED_HEIGHT}" style="border:0;max-width:100%" loading="lazy"></iframe>\n'
+        f'<iframe src="{embed_src(theme, suffix=suffix)}" title="{esc(title)}" width="100%" '
+        f'height="{height or EMBED_HEIGHT}" style="border:0;max-width:100%" loading="lazy"></iframe>\n'
         f'<a href="{SITE}/">US National Debt Ticker</a>'
     )
 
 
+def embed_choice_payload(preview_base: str) -> dict:
+    base = preview_base if preview_base.endswith("/") else preview_base + "/"
+    choices = {}
+    for item in EMBED_CHOICES:
+        preview = base + item["suffix"]
+        choices[item["id"]] = {
+            "height": item["height"],
+            "darkSrc": preview,
+            "lightSrc": preview + "?theme=light",
+            "darkCode": embed_snippet(suffix=item["suffix"], height=item["height"], title=item["title"]),
+            "lightCode": embed_snippet("light", suffix=item["suffix"], height=item["height"], title=item["title"]),
+        }
+    return choices
+
+
 def embed_panel(preview_base: str) -> str:
-    dark = embed_snippet()
-    light = embed_snippet("light")
+    choices = embed_choice_payload(preview_base)
+    default = choices["all"]
+    buttons = "".join(
+        f'<button type="button" class="embed-choice-btn" data-embed-choice="{esc(item["id"])}" '
+        f'aria-pressed="{"true" if item["id"] == "all" else "false"}">{esc(item["label"])}</button>'
+        for item in EMBED_CHOICES
+    )
     return f"""
-    <div class="embedbox" id="embed-box" data-dark-src="{esc(preview_base)}" data-light-src="{esc(preview_base)}?theme=light">
+    <div class="embedbox" id="embed-box">
       <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <div class="embed-choices" role="group" aria-label="Which number to embed">
+        {buttons}
+      </div>
       <div class="embed-theme" role="group" aria-label="Embed colors">
         <button type="button" class="embed-theme-btn" data-embed-theme="dark" aria-pressed="true">Dark</button>
         <button type="button" class="embed-theme-btn" data-embed-theme="light" aria-pressed="false">Light</button>
       </div>
-      <iframe id="embed-preview" class="embed-preview" src="{esc(preview_base)}" title="Live preview of the US National Debt Ticker embed" width="100%" height="{EMBED_HEIGHT}" style="border:0"></iframe>
+      <iframe id="embed-preview" class="embed-preview" src="{esc(default["darkSrc"])}" title="Live preview of the US National Debt Ticker embed" width="100%" height="{default["height"]}" style="border:0"></iframe>
       <button class="copy" id="copy-embed" type="button">Copy embed code</button>
-      <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">{esc(dark)}</textarea>
-      <textarea id="embed-code-light" hidden readonly aria-hidden="true">{esc(light)}</textarea>
+      <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">{esc(default["darkCode"])}</textarea>
+      <script type="application/json" id="embed-choices">{json.dumps(choices)}</script>
       <ol class="embed-steps">
         <li>Copy the code.</li>
         <li>Paste it into your site’s HTML, or an HTML/Embed block in WordPress, Squarespace, Wix, Webflow, Ghost, or Substack-style editors.</li>
@@ -436,7 +466,7 @@ def contact() -> str:
 
 def embed_index(snap: dict) -> str:
     inner = f"""
-<p>One snippet puts the live US debt clock on your site. The preview below is exactly what visitors will see.</p>
+<p>Pick one number, or all four. The preview below is exactly what visitors will see.</p>
 {embed_panel("us/")}
 <p class="muted">Official close {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}.</p>
 <h2>WordPress</h2>
@@ -447,11 +477,11 @@ def embed_index(snap: dict) -> str:
 <h3>Does it update automatically?</h3>
 <p>Yes. The live estimates tick on their own, and the official figures refresh when this site updates each day.</p>
 <h3>Can I change the size?</h3>
-<p>Yes. Change the iframe height and keep <code>width="100%"</code> so it fits the page. For a shorter widget that shows only the total, use <code>{esc(embed_src(show="total"))}</code> and a smaller height.</p>
+<p>Yes. Each snippet already has a height that fits that widget. You can change the iframe height and keep <code>width="100%"</code> so it fits the page.</p>
 <h3>Dark or light?</h3>
 <p>Use the Dark and Light buttons above. Light adds <code>?theme=light</code> to the embed address, and the code updates with it.</p>
 <h3>What does it show?</h3>
-<p>By default the widget shows the live US national debt estimate, debt per person, debt-limit room left, and the amount added since midnight Central Time. Each live figure is an estimate. The official figure and date sit under each one.</p>
+<p>You can embed the live total, debt per person, debt-limit room left, the amount added since midnight Central Time, or all four together. Each live figure is an estimate. The official figure and date sit under it. The all-in-one widget stays at <code>{esc(embed_src())}</code>.</p>
 <h3>Where do the numbers come from?</h3>
 <p>Total debt and the daily pace come from U.S. Treasury Debt to the Penny. Debt-limit room comes from the Daily Treasury Statement. Per person uses the Census Vintage 2026 resident population.</p>
 """
@@ -509,6 +539,7 @@ body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
 .stat{{padding-top:8px;border-top:1px solid var(--line)}}
 .stat .lbl{{display:block;color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}}
 .stat .val{{display:block;color:var(--accent);font:700 18px/1.2 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-top:3px}}
+#per-person{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
 a{{color:var(--accent)}}
 html[data-show="total"] .stats{{display:none}}
 html:not([data-show*="per-person"]) #stat-per-person{{display:none}}
@@ -544,6 +575,92 @@ html:not([data-show*="added"]) #stat-added{{display:none}}
 </div>
 <script type="application/json" id="c">{json.dumps(payload)}</script>
 <script src="embed.js?v={ASSET_V}"></script>
+</body>
+</html>
+"""
+
+
+def embed_payload(snap: dict) -> dict:
+    return {
+        "base": snap["total_debt_official"],
+        "rate": snap["rate_per_second"],
+        "t0": snap["t0"],
+        "held": snap["held_at_debt_limit"],
+        "as_of": snap["treasury_record_date"],
+        "official": snap["total_debt_official"],
+        "population": snap["census_population_official"],
+        "per_person_official": snap["debt_per_person_official"],
+        "headroom": snap["debt_limit_headroom"],
+        "dts_date": snap["dts_record_date"],
+        "pace_per_day": snap["pace_per_day"],
+        "census_date": snap["census_population_date"],
+    }
+
+
+def embed_single(snap: dict, kind: str) -> str:
+    official = fmt_usd(snap["total_debt_official"])
+    date = fmt_date(snap["treasury_record_date"])
+    pp = fmt_usd(snap["debt_per_person_official"])
+    headroom = fmt_usd(snap["debt_limit_headroom"])
+    dts_date = fmt_date(snap["dts_record_date"])
+    pace = fmt_usd_short(snap["pace_per_day"])
+    pop = f"{snap['census_population_official']:,}"
+    census_date = fmt_date(snap["census_population_date"])
+    if kind == "total":
+        title = "US national debt"
+        body = f"""
+  <div class="n">US national debt · live estimate</div>
+  <div class="v" id="v">{esc(official)}</div>
+  <div class="r" id="r"></div>
+  <div class="s">Official: {esc(official)} as of {esc(date)}</div>"""
+    elif kind == "per-person":
+        title = "US debt per person"
+        body = f"""
+  <div class="n" id="per-person-label">Per person</div>
+  <div class="v" id="per-person">{esc(pp)}</div>
+  <div class="s">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</div>"""
+    elif kind == "debt-limit-room":
+        title = "US debt-limit room left"
+        body = f"""
+  <div class="n" id="headroom-label">Debt-limit room left</div>
+  <div class="v" id="headroom">{esc(headroom)}</div>
+  <div class="s">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</div>"""
+    elif kind == "added-today":
+        title = "US debt added today"
+        body = f"""
+  <div class="n" id="added-today-label">Pace per day</div>
+  <div class="v" id="added-today">{esc(pace)}</div>
+  <div class="s">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</div>"""
+    else:
+        raise ValueError(kind)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{esc(title)}</title>
+<script>if(new URLSearchParams(location.search).get("theme")==="light")document.documentElement.classList.add("light")</script>
+<style>
+:root{{color-scheme:dark;--bg:#0c0b0a;--fg:#f4efe6;--mut:#b3aa9c;--accent:#e0b15a;--line:#2a2620}}
+html.light{{color-scheme:light;--bg:#f6f1e7;--fg:#1c1812;--mut:#5e564b;--accent:#8a5a12;--line:#ddd2c0}}
+*{{box-sizing:border-box}}html,body{{margin:0;background:var(--bg);color:var(--fg)}}
+body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
+.w{{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-left:3px solid var(--accent)}}
+.n{{color:var(--mut);font-size:12px}}
+.v{{color:var(--accent);font:700 clamp(18px,6vw,28px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;word-break:break-word}}
+#per-person{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
+.r,.s{{color:var(--mut);font-variant-numeric:tabular-nums}}
+a{{color:var(--accent)}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>
+</head>
+<body>
+<div class="w">{body}
+  <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US National Debt Ticker</a></div>
+</div>
+<script type="application/json" id="c">{json.dumps(embed_payload(snap))}</script>
+<script src="../embed.js?v={ASSET_V}"></script>
 </body>
 </html>
 """
@@ -633,6 +750,8 @@ def build(out: str) -> dict:
     write(out, "embed/us/index.html", embed_widget(snap))
     shutil.copy(os.path.join(STATIC, "embed.js"), os.path.join(out, "embed", "us", "embed.js"))
     write(out, "embed/us/widget.js", widget_js())
+    for kind in ("total", "per-person", "debt-limit-room", "added-today"):
+        write(out, f"embed/us/{kind}/index.html", embed_single(snap, kind))
     os.makedirs(os.path.join(out, "api"), exist_ok=True)
     with open(os.path.join(out, "api", "daily.json"), "w", encoding="utf-8") as f:
         json.dump(daily, f, indent=2)
