@@ -1,0 +1,13 @@
+# Every Debt Clock
+https://everydebtclock.com/
+
+US national debt clock. Official total $40,898,974,607,447.85 as of Dec 29, 2026 (U.S. Treasury, Debt to the Penny). The live ticking figure is an estimate. Per person is $119,484.66, the official total divided by Census Vintage 2026 (342,294,771 residents on Jul 1, 2026).
+
+## Data
+- /api/daily.json
+- /data/us-debt-daily.csv
+- /data/us-debt-annual.csv
+- /data/validation_log.csv
+- /methodology/
+
+Independent site, not affiliated with the U.S. government.

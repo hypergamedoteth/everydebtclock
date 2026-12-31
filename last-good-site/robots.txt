@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /embed/us/
+Sitemap: https://everydebtclock.com/sitemap.xml

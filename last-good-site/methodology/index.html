@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Methodology | Every Debt Clock</title>
+<meta name="description" content="Methodology">
+<link rel="canonical" href="https://everydebtclock.com/methodology/">
+
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="../">Every Debt Clock</a>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+</header>
+<main class="prose"><h1>Methodology</h1>
+<p class="muted">Built 2026-12-30T18:54:12-06:00. Three official inputs, each with its own date.</p>
+<h2>Sources</h2>
+<ul>
+<li><b>Total public debt</b>, held by the public, and intragovernmental holdings: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny">Treasury Debt to the Penny</a>, as of Dec 29, 2026.</li>
+<li><b>Debt subject to the limit</b> and the statutory limit: <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit">Daily Treasury Statement Table III-C</a>, as of Dec 29, 2026. Headroom is the limit minus debt subject to the limit. Table III-C amounts are published in millions of dollars.</li>
+<li><b>Population</b>: Census Vintage 2026, 342,294,771 residents on Jul 1, 2026, released Dec 17, 2026. Per person is the official Treasury total divided by that count. The population is not projected.</li>
+</ul>
+<p>Total public debt and debt subject to the limit are different measures. The $41 trillion date uses total public debt. Headroom uses debt subject to the limit. Neither date is an X-date.</p>
+<h2>Live estimate</h2>
+<p><code>value(now) = latest official close + rate × (now − end of that record day, 11:59:59 PM Eastern)</code>. The rate is the 90-day least-squares slope of Debt to the Penny, currently $7.8 billion a day. When Treasury publishes a new record, the base resets. If debt subject to the limit reaches the statutory limit, the clock stops projecting growth and holds at the official figure.</p>
+<p>Weekends and federal holidays have no Debt to the Penny record. The clock keeps projecting from the last business-day close, and the as-of date stays on that close. Freshness is counted in business days.</p>
+<section class="block backtest" id="backtest">
+<h2>Backtest</h2>
+<p>Each of the last 20 business days is projected from the previous close and its then-trailing 90-day slope, then compared with the official figure. Average absolute error 0.061%. Largest 0.162%. Threshold 0.25%.</p>
+<div class="table-scroll"><table><thead><tr><th>Projected for</th><th>Projection</th><th>Treasury actual</th><th>Error</th></tr></thead><tbody><tr><td>Dec 15, 2026</td><td class='num'>$40,822,730,142,682.94</td><td class='num'>$40,888,775,757,971.03</td><td class='num'>-0.162%</td></tr><tr><td>Dec 16, 2026</td><td class='num'>$40,898,334,459,463.33</td><td class='num'>$40,863,725,428,295.45</td><td class='num'>+0.085%</td></tr><tr><td>Dec 17, 2026</td><td class='num'>$40,873,206,630,175.34</td><td class='num'>$40,859,375,553,777.73</td><td class='num'>+0.034%</td></tr><tr><td>Dec 18, 2026</td><td class='num'>$40,868,767,022,782.04</td><td class='num'>$40,858,694,366,824.34</td><td class='num'>+0.025%</td></tr><tr><td>Dec 21, 2026</td><td class='num'>$40,886,580,155,356.46</td><td class='num'>$40,866,811,799,353.39</td><td class='num'>+0.048%</td></tr><tr><td>Dec 22, 2026</td><td class='num'>$40,875,925,669,101.41</td><td class='num'>$40,865,066,749,677.99</td><td class='num'>+0.027%</td></tr><tr><td>Dec 23, 2026</td><td class='num'>$40,873,973,322,623.56</td><td class='num'>$40,833,934,536,082.87</td><td class='num'>+0.098%</td></tr><tr><td>Dec 24, 2026</td><td class='num'>$40,842,577,052,221.16</td><td class='num'>$40,867,328,461,903.86</td><td class='num'>-0.061%</td></tr><tr><td>Dec 28, 2026</td><td class='num'>$40,901,031,047,827.10</td><td class='num'>$40,913,914,962,918.97</td><td class='num'>-0.032%</td></tr><tr><td>Dec 29, 2026</td><td class='num'>$40,921,944,856,416.02</td><td class='num'>$40,898,974,607,447.85</td><td class='num'>+0.056%</td></tr></tbody></table></div>
+<p>The daily log is <a href="../data/validation_log.csv">validation_log.csv</a>.</p>
+</section>
+<h2>Revisions and missing days</h2>
+<p>Each refresh re-downloads recent Debt to the Penny history. If Treasury revised an earlier record, the stored series is updated and the change is logged. If a source cannot be read, the build stops rather than publishing a guessed figure.</p>
+</main>
+<footer class="site-foot">
+  <a href="../methodology/">Methodology</a> ·
+  <a href="../about/">About</a> ·
+  <a href="../privacy/">Privacy</a> ·
+  <a href="../terms/">Terms</a> ·
+  <a href="../contact/">Contact</a><br>
+  Independent site, not affiliated with the U.S. government.
+</footer>
+</div>
+<script src="../clock.js"></script>
+</body>
+</html>
