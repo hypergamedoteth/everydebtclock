@@ -16,23 +16,24 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from usclock.holidays import at_least_one_business_day_behind
+from usclock.households import load_households
 from usclock.net import get_json
-from usclock.model import D, money
+from usclock.model import D, money, per_person
 
 SNAPSHOT = os.path.join(ROOT, "data", "us_clock.json")
 STATIC = os.path.join(ROOT, "usclock", "static")
 SITE = "https://everydebtclock.com"
 MODE = "preview"
 # Bump when clock.js, site.css, or embed.js changes so phones do not keep a cached copy.
-ASSET_V = "20261231c"
+ASSET_V = "20261231e"
 # Heights sized to each widget on a narrow phone, with a little room so nothing clips.
 EMBED_HEIGHT = 560
 EMBED_CHOICES = (
     {"id": "total", "label": "Total", "suffix": "total/", "height": 172, "title": "US national debt"},
-    {"id": "per-person", "label": "Per person", "suffix": "per-person/", "height": 152, "title": "US debt per person"},
     {"id": "debt-limit-room", "label": "Debt-limit room", "suffix": "debt-limit-room/", "height": 168, "title": "US debt-limit room left"},
-    {"id": "added-today", "label": "Added today", "suffix": "added-today/", "height": 152, "title": "US debt added today"},
-    {"id": "all", "label": "All four", "suffix": "", "height": EMBED_HEIGHT, "title": "US National Debt Ticker"},
+    {"id": "per-household", "label": "Per household", "suffix": "per-household/", "height": 168, "title": "US debt per household"},
+    {"id": "per-person", "label": "Per person", "suffix": "per-person/", "height": 152, "title": "US debt per person"},
+    {"id": "all", "label": "All", "suffix": "", "height": EMBED_HEIGHT, "title": "US National Debt Ticker"},
 )
 
 
@@ -300,12 +301,14 @@ def daily_payload(snap: dict, latest: str | None) -> dict:
 
 
 def homepage(snap: dict, daily: dict) -> str:
+    hh = load_households()
     official = fmt_usd(snap["total_debt_official"])
     date = fmt_date(snap["treasury_record_date"])
     pp = fmt_usd(snap["debt_per_person_official"])
+    ph = fmt_usd(per_person(D(snap["total_debt_official"]), int(hh["households"])))
     headroom = fmt_usd(snap["debt_limit_headroom"])
-    pace = fmt_usd_short(snap["pace_per_day"])
     pop = f"{snap['census_population_official']:,}"
+    households = f"{int(hh['households']):,}"
     census_date = fmt_date(snap["census_population_date"])
     dts_date = fmt_date(snap["dts_record_date"])
     stale_hidden = "" if daily["stale"] else " hidden"
@@ -331,13 +334,13 @@ def homepage(snap: dict, daily: dict) -> str:
     <p class="quiet">Live estimate · Official: {esc(official)} as of {esc(date)} · U.S. Treasury, Debt to the Penny</p>
     <p class="notice" id="stale-notice"{stale_hidden}>Update pending: Treasury has published a newer figure. The official amount on this page is {esc(official)} as of {esc(date)}.</p>
     <noscript>
-      <p>The official US national debt is {esc(official)} as of {esc(date)}. Per person is {esc(pp)}. Debt-limit room left is {esc(headroom)} as of {esc(dts_date)}. The pace is {esc(pace)} a day. Source: U.S. Treasury. The live estimates need JavaScript.</p>
+      <p>The official US national debt is {esc(official)} as of {esc(date)}. Debt-limit room left is {esc(headroom)} as of {esc(dts_date)}. Per household is {esc(ph)}. Per person is {esc(pp)}. Source: U.S. Treasury and the Census Bureau. The live estimates need JavaScript.</p>
     </noscript>
   </section>
   <section class="facts" aria-label="Live estimates">
-    <div class="fact"><span class="lbl" id="per-person-label">Per person</span><span class="val num" id="per-person">{esc(pp)}</span><span class="when">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
     <div class="fact"><span class="lbl" id="headroom-label">Debt-limit room left</span><span class="val num" id="headroom">{esc(headroom)}</span><span class="when">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</span></div>
-    <div class="fact"><span class="lbl" id="added-today-label">Pace per day</span><span class="val num" id="added-today">{esc(pace)}</span><span class="when">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</span></div>
+    <div class="fact"><span class="lbl" id="per-household-label">Per household</span><span class="val num" id="per-household">{esc(ph)}</span><span class="when">Official: {esc(ph)}, Treasury {esc(date)} ÷ Census HH-1 {esc(households)} households, 2026</span></div>
+    <div class="fact"><span class="lbl" id="per-person-label">Per person</span><span class="val num" id="per-person">{esc(pp)}</span><span class="when">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
   </section>
   <section class="block">
     <h2>Official figure</h2>
@@ -367,6 +370,7 @@ def homepage(snap: dict, daily: dict) -> str:
         "held_at_debt_limit": snap["held_at_debt_limit"],
         "census_population_official": snap["census_population_official"],
         "debt_per_person_official": snap["debt_per_person_official"],
+        "census_households_official": int(load_households()["households"]),
         "debt_limit_headroom": snap["debt_limit_headroom"],
         "pace_per_day": snap["pace_per_day"],
         "stale": daily["stale"],
@@ -404,6 +408,7 @@ def methodology(snap: dict) -> str:
 <li><b>Total public debt</b>, held by the public, and intragovernmental holdings: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny">Treasury Debt to the Penny</a>, as of {esc(fmt_date(snap['treasury_record_date']))}.</li>
 <li><b>Debt subject to the limit</b> and the statutory limit: <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit">Daily Treasury Statement Table III-C</a>, as of {esc(fmt_date(snap['dts_record_date']))}. Headroom is the limit minus debt subject to the limit. Table III-C amounts are published in millions of dollars.</li>
 <li><b>Population</b>: Census Vintage 2026, {snap['census_population_official']:,} residents on {esc(fmt_date(snap['census_population_date']))}, released {esc(fmt_date(snap['inputs']['census_population']['released']))}. Per person is the official Treasury total divided by that count. The population is not projected.</li>
+<li><b>Households</b>: Census Table HH-1, {int(load_households()['households']):,} households in 2026, published as {int(load_households()['published_total_households_thousands']):,} thousand. Source: <a href="{esc(load_households()['source_url'])}">HH-1 spreadsheet</a>, from the <a href="{esc(load_households()['table_url'])}">Historical Households Tables</a>. Per household is the official Treasury total divided by that count. The household count is not projected. HH-1 counts households from the CPS ASEC, not housing units.</li>
 </ul>
 <p>Total public debt and debt subject to the limit are different measures. The $41 trillion date uses total public debt. Headroom uses debt subject to the limit. Neither date is an X-date.</p>
 <h2>Live estimate</h2>
@@ -466,7 +471,7 @@ def contact() -> str:
 
 def embed_index(snap: dict) -> str:
     inner = f"""
-<p>Pick one number, or all four. The preview below is exactly what visitors will see.</p>
+<p>Pick one number, or all of them. The preview below is exactly what visitors will see.</p>
 {embed_panel("us/")}
 <p class="muted">Official close {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}.</p>
 <h2>WordPress</h2>
@@ -481,9 +486,9 @@ def embed_index(snap: dict) -> str:
 <h3>Dark or light?</h3>
 <p>Use the Dark and Light buttons above. Light adds <code>?theme=light</code> to the embed address, and the code updates with it.</p>
 <h3>What does it show?</h3>
-<p>You can embed the live total, debt per person, debt-limit room left, the amount added since midnight Central Time, or all four together. Each live figure is an estimate. The official figure and date sit under it. The all-in-one widget stays at <code>{esc(embed_src())}</code>.</p>
+<p>You can embed the live total, debt-limit room left, debt per household, debt per person, or all of them together. Each live figure is an estimate. The official figure and date sit under it. The all-in-one widget stays at <code>{esc(embed_src())}</code>.</p>
 <h3>Where do the numbers come from?</h3>
-<p>Total debt and the daily pace come from U.S. Treasury Debt to the Penny. Debt-limit room comes from the Daily Treasury Statement. Per person uses the Census Vintage 2026 resident population.</p>
+<p>Total debt comes from U.S. Treasury Debt to the Penny. Debt-limit room comes from the Daily Treasury Statement. Per person uses the Census Vintage 2026 resident population. Per household uses Census Table HH-1, 137,100,000 households in 2026.</p>
 """
     return simple_page("/embed/", "Put the US debt clock on your site | US National Debt Ticker", "Put this clock on your site", inner)
 
@@ -498,6 +503,7 @@ def embed_widget(snap: dict) -> str:
         "official": snap["total_debt_official"],
         "population": snap["census_population_official"],
         "per_person_official": snap["debt_per_person_official"],
+        "households": int(load_households()["households"]),
         "headroom": snap["debt_limit_headroom"],
         "dts_date": snap["dts_record_date"],
         "pace_per_day": snap["pace_per_day"],
@@ -506,10 +512,12 @@ def embed_widget(snap: dict) -> str:
     official = fmt_usd(snap["total_debt_official"])
     date = fmt_date(snap["treasury_record_date"])
     pp = fmt_usd(snap["debt_per_person_official"])
+    hh = load_households()
+    ph = fmt_usd(per_person(D(snap["total_debt_official"]), int(hh["households"])))
     headroom = fmt_usd(snap["debt_limit_headroom"])
     dts_date = fmt_date(snap["dts_record_date"])
-    pace = fmt_usd_short(snap["pace_per_day"])
     pop = f"{snap['census_population_official']:,}"
+    households = f"{int(hh['households']):,}"
     census_date = fmt_date(snap["census_population_date"])
     return f"""<!doctype html>
 <html lang="en">
@@ -522,7 +530,7 @@ def embed_widget(snap: dict) -> str:
 (function(){{
   var q=new URLSearchParams(location.search);
   if(q.get("theme")==="light")document.documentElement.classList.add("light");
-  var show=(q.get("show")||"total,per-person,room,added").split(",");
+  var show=(q.get("show")||"total,room,per-person,per-household").split(",");
   document.documentElement.setAttribute("data-show", show.join(","));
 }})();
 </script>
@@ -539,12 +547,12 @@ body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
 .stat{{padding-top:8px;border-top:1px solid var(--line)}}
 .stat .lbl{{display:block;color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}}
 .stat .val{{display:block;color:var(--accent);font:700 18px/1.2 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-top:3px}}
-#per-person{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
+#per-person,#per-household{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
 a{{color:var(--accent)}}
 html[data-show="total"] .stats{{display:none}}
 html:not([data-show*="per-person"]) #stat-per-person{{display:none}}
 html:not([data-show*="room"]) #stat-room{{display:none}}
-html:not([data-show*="added"]) #stat-added{{display:none}}
+html:not([data-show*="per-household"]) #stat-per-household{{display:none}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 </head>
@@ -555,20 +563,20 @@ html:not([data-show*="added"]) #stat-added{{display:none}}
   <div class="r" id="r"></div>
   <div class="s">Official: {esc(official)} as of {esc(date)}</div>
   <div class="stats">
-    <div class="stat" id="stat-per-person">
-      <span class="lbl" id="per-person-label">Per person</span>
-      <span class="val" id="per-person">{esc(pp)}</span>
-      <span class="s">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span>
-    </div>
     <div class="stat" id="stat-room">
       <span class="lbl" id="headroom-label">Debt-limit room left</span>
       <span class="val" id="headroom">{esc(headroom)}</span>
       <span class="s">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</span>
     </div>
-    <div class="stat" id="stat-added">
-      <span class="lbl" id="added-today-label">Pace per day</span>
-      <span class="val" id="added-today">{esc(pace)}</span>
-      <span class="s">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</span>
+    <div class="stat" id="stat-per-household">
+      <span class="lbl" id="per-household-label">Per household</span>
+      <span class="val" id="per-household">{esc(ph)}</span>
+      <span class="s">Official: {esc(ph)}, Treasury {esc(date)} ÷ Census HH-1 {esc(households)} households, 2026</span>
+    </div>
+    <div class="stat" id="stat-per-person">
+      <span class="lbl" id="per-person-label">Per person</span>
+      <span class="val" id="per-person">{esc(pp)}</span>
+      <span class="s">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span>
     </div>
   </div>
   <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US National Debt Ticker</a></div>
@@ -590,6 +598,7 @@ def embed_payload(snap: dict) -> dict:
         "official": snap["total_debt_official"],
         "population": snap["census_population_official"],
         "per_person_official": snap["debt_per_person_official"],
+        "households": int(load_households()["households"]),
         "headroom": snap["debt_limit_headroom"],
         "dts_date": snap["dts_record_date"],
         "pace_per_day": snap["pace_per_day"],
@@ -603,9 +612,11 @@ def embed_single(snap: dict, kind: str) -> str:
     pp = fmt_usd(snap["debt_per_person_official"])
     headroom = fmt_usd(snap["debt_limit_headroom"])
     dts_date = fmt_date(snap["dts_record_date"])
-    pace = fmt_usd_short(snap["pace_per_day"])
     pop = f"{snap['census_population_official']:,}"
     census_date = fmt_date(snap["census_population_date"])
+    hh = load_households()
+    ph = fmt_usd(per_person(D(snap["total_debt_official"]), int(hh["households"])))
+    households = f"{int(hh['households']):,}"
     if kind == "total":
         title = "US national debt"
         body = f"""
@@ -625,12 +636,12 @@ def embed_single(snap: dict, kind: str) -> str:
   <div class="n" id="headroom-label">Debt-limit room left</div>
   <div class="v" id="headroom">{esc(headroom)}</div>
   <div class="s">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</div>"""
-    elif kind == "added-today":
-        title = "US debt added today"
+    elif kind == "per-household":
+        title = "US debt per household"
         body = f"""
-  <div class="n" id="added-today-label">Pace per day</div>
-  <div class="v" id="added-today">{esc(pace)}</div>
-  <div class="s">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</div>"""
+  <div class="n" id="per-household-label">Per household</div>
+  <div class="v" id="per-household">{esc(ph)}</div>
+  <div class="s">Official: {esc(ph)}, Treasury {esc(date)} ÷ Census HH-1 {esc(households)} households, 2026</div>"""
     else:
         raise ValueError(kind)
     return f"""<!doctype html>
@@ -649,7 +660,7 @@ body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
 .w{{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-left:3px solid var(--accent)}}
 .n{{color:var(--mut);font-size:12px}}
 .v{{color:var(--accent);font:700 clamp(18px,6vw,28px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;word-break:break-word}}
-#per-person{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
+#per-person,#per-household{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}}
 .r,.s{{color:var(--mut);font-variant-numeric:tabular-nums}}
 a{{color:var(--accent)}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
@@ -661,6 +672,22 @@ a{{color:var(--accent)}}
 </div>
 <script type="application/json" id="c">{json.dumps(embed_payload(snap))}</script>
 <script src="../embed.js?v={ASSET_V}"></script>
+</body>
+</html>
+"""
+
+
+def retired_added_today() -> str:
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Embed options | US National Debt Ticker</title>
+</head>
+<body>
+<p>This embed is no longer available. See the current <a href="{SITE}/embed/">embed options</a>.</p>
 </body>
 </html>
 """
@@ -750,8 +777,9 @@ def build(out: str) -> dict:
     write(out, "embed/us/index.html", embed_widget(snap))
     shutil.copy(os.path.join(STATIC, "embed.js"), os.path.join(out, "embed", "us", "embed.js"))
     write(out, "embed/us/widget.js", widget_js())
-    for kind in ("total", "per-person", "debt-limit-room", "added-today"):
+    for kind in ("total", "debt-limit-room", "per-person", "per-household"):
         write(out, f"embed/us/{kind}/index.html", embed_single(snap, kind))
+    write(out, "embed/us/added-today/index.html", retired_added_today())
     os.makedirs(os.path.join(out, "api"), exist_ok=True)
     with open(os.path.join(out, "api", "daily.json"), "w", encoding="utf-8") as f:
         json.dump(daily, f, indent=2)
@@ -777,17 +805,12 @@ def build(out: str) -> dict:
         )
     write(out, "openapi.json", openapi())
     write(out, "404.html", not_found_page())
-    # Guard: preview output must not contain country or state pages, or per-household figures.
+    # Guard: preview output must not contain country or state pages.
     for dirpath, dirnames, filenames in os.walk(out):
         for name in dirnames + filenames:
             low = name.lower()
             if low in {"countries", "states", "world"}:
                 raise SystemExit(f"preview output contains dropped path {name}")
-        for name in filenames:
-            if name.endswith((".html", ".json", ".txt", ".csv")):
-                text = open(os.path.join(dirpath, name), encoding="utf-8", errors="ignore").read().lower()
-                if "per household" in text or "per-household" in text:
-                    raise SystemExit(f"per-household figure found in {name}")
     print(f"built {out} official {snap['total_debt_official']} as of {snap['treasury_record_date']} stale={daily['stale']}")
     return daily
 

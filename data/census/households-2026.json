@@ -1,0 +1,15 @@
+{
+  "vintage": "2026",
+  "survey": "Current Population Survey Annual Social and Economic Supplement (CPS ASEC)",
+  "table": "HH-1. Households by Type: 1940 to Present",
+  "year_label": "2026t",
+  "released": "2026-11",
+  "published_unit": "thousands",
+  "published_total_households_thousands": 137100,
+  "households": 137100000,
+  "rounding_note": "HH-1 publishes numbers in thousands. Starting in 2026, estimates are rounded to a maximum of four significant digits.",
+  "source_name": "U.S. Census Bureau, America's Families and Living Arrangements, Table HH-1",
+  "source_url": "https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls",
+  "table_url": "https://www.census.gov/data/tables/time-series/demo/families/households.html",
+  "sha256": "7708ddfb9b676494a5747c82eb56a8e7d410b5545c4b62f0ca77bd32e50ee75f"
+}
