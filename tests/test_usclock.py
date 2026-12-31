@@ -133,9 +133,10 @@ class CheckFailureTests(unittest.TestCase):
         self.assertIn("if: failure()", refresh)
         self.assertIn("usclock/save_last_good.sh", refresh)
         saver = open(os.path.join(ROOT, "usclock/save_last_good.sh"), encoding="utf-8").read()
-        self.assertIn("git pull --rebase --autostash origin main", saver)
+        self.assertIn("git reset --hard origin/main", saver)
         self.assertIn("git push origin HEAD:main", saver)
         self.assertIn("data/us_clock.json", saver)
+        self.assertNotIn("git pull --rebase", saver)
         self.assertIn("usclock/last_good.py restore", rollback)
         self.assertNotIn("usclock/build.py --mode production", rollback)
         self.assertIn("manual, deliberate; turns the switch off first", rollback)
@@ -446,6 +447,63 @@ setTimeout(() => {
             self.assertTrue(payload["hidden"])
             self.assertIn("debt subject to the limit", home)
             self.assertIn("Needs JavaScript", home)
+
+    def test_concurrent_snapshot_commit_is_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = os.path.join(tmp, "remote.git")
+            seed = os.path.join(tmp, "seed")
+            work = os.path.join(tmp, "work")
+            other = os.path.join(tmp, "other")
+            subprocess.check_call(["git", "init", "--bare", remote])
+            os.makedirs(os.path.join(seed, "usclock"))
+            for name in ("save_last_good.sh", "last_good.py"):
+                src = os.path.join(ROOT, "usclock", name)
+                dst = os.path.join(seed, "usclock", name)
+                with open(src, encoding="utf-8") as src_f, open(dst, "w", encoding="utf-8") as dst_f:
+                    dst_f.write(src_f.read())
+            subprocess.check_call(["git", "init"], cwd=seed)
+            subprocess.check_call(["git", "checkout", "-B", "main"], cwd=seed)
+            subprocess.check_call(["git", "config", "user.name", "test"], cwd=seed)
+            subprocess.check_call(["git", "config", "user.email", "test@example.com"], cwd=seed)
+            subprocess.check_call(["git", "add", "usclock"], cwd=seed)
+            subprocess.check_call(["git", "commit", "-m", "seed"], cwd=seed)
+            subprocess.check_call(["git", "remote", "add", "origin", remote], cwd=seed)
+            subprocess.check_call(["git", "push", "-u", "origin", "main"], cwd=seed)
+            subprocess.check_call(["git", "-C", remote, "symbolic-ref", "HEAD", "refs/heads/main"])
+
+            def write_site(path, marker):
+                os.makedirs(os.path.join(path, "api"), exist_ok=True)
+                with open(os.path.join(path, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(marker)
+                with open(os.path.join(path, "api", "daily.json"), "w", encoding="utf-8") as f:
+                    json.dump(
+                        {
+                            "treasury_record_date": "2026-12-29",
+                            "total_debt_official_exact": "40898974607447.85",
+                            "built_at": marker,
+                        },
+                        f,
+                    )
+
+            subprocess.check_call(["git", "clone", remote, work])
+            subprocess.check_call(["git", "clone", remote, other])
+            write_site(os.path.join(other, "_site"), "concurrent-build")
+            subprocess.check_call(["bash", "usclock/save_last_good.sh"], cwd=other)
+            write_site(os.path.join(work, "_site"), "newest-build")
+            subprocess.check_call(["bash", "usclock/save_last_good.sh"], cwd=work)
+            subprocess.check_call(["git", "-C", work, "fetch", "origin", "main"])
+            shown = subprocess.check_output(
+                ["git", "-C", work, "show", "origin/main:last-good-site/index.html"],
+                text=True,
+            )
+            self.assertEqual(shown, "newest-build")
+            pointer = json.loads(
+                subprocess.check_output(
+                    ["git", "-C", work, "show", "origin/main:usclock/last-good.json"],
+                    text=True,
+                )
+            )
+            self.assertEqual(pointer["built_at"], "newest-build")
 
 
 if __name__ == "__main__":

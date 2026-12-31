@@ -61,7 +61,8 @@ jobs:
           grep -q "if: failure()" .github/workflows/refresh.yml
           grep -q "usclock/save_last_good.sh" .github/workflows/refresh.yml
           grep -q "usclock/save_last_good.sh" .github/workflows/us-production.yml
-          grep -q "git pull --rebase --autostash origin main" usclock/save_last_good.sh
+          grep -q "git reset --hard origin/main" usclock/save_last_good.sh
+          grep -q "The newest successful deploy wins" usclock/save_last_good.sh
           grep -q "usclock/last_good.py restore" .github/workflows/us-rollback.yml
           grep -q "manual, deliberate; turns the switch off first" .github/workflows/us-rollback.yml
           grep -q "Turn PRODUCTION_SWITCH off before the old-site rollback" .github/workflows/us-rollback.yml
