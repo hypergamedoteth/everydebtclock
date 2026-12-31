@@ -1,7 +1,7 @@
 {
-  "active": false,
-  "note": "Not active. Wes chooses a variant at switch time. This file does not change Cloudflare.",
-  "chosen_variant": null,
+  "active": true,
+  "note": "Variant A is chosen. GitHub Pages cannot send 410. The US-only production deploy stops publishing the 239 dropped URLs, so they return 404. A real 410 needs Cloudflare. This file does not change Cloudflare or DNS.",
+  "chosen_variant": "all_410",
   "variants": {
     "all_410": {
       "label": "410 every dropped sitemap URL",
@@ -3857,7 +3857,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/alaska/",
@@ -3865,7 +3865,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/arizona/",
@@ -3873,7 +3873,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/arkansas/",
@@ -3881,7 +3881,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/california/",
@@ -3889,7 +3889,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/colorado/",
@@ -3897,7 +3897,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/connecticut/",
@@ -3905,7 +3905,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/delaware/",
@@ -3913,7 +3913,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/district-of-columbia/",
@@ -3921,7 +3921,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/florida/",
@@ -3929,7 +3929,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/georgia/",
@@ -3937,7 +3937,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/hawaii/",
@@ -3945,7 +3945,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/idaho/",
@@ -3953,7 +3953,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/illinois/",
@@ -3961,7 +3961,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/indiana/",
@@ -3969,7 +3969,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/iowa/",
@@ -3977,7 +3977,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/kansas/",
@@ -3985,7 +3985,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/kentucky/",
@@ -3993,7 +3993,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/louisiana/",
@@ -4001,7 +4001,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/maine/",
@@ -4009,7 +4009,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/maryland/",
@@ -4017,7 +4017,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/massachusetts/",
@@ -4025,7 +4025,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/michigan/",
@@ -4033,7 +4033,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/minnesota/",
@@ -4041,7 +4041,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/mississippi/",
@@ -4049,7 +4049,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/missouri/",
@@ -4057,7 +4057,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/montana/",
@@ -4065,7 +4065,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/nebraska/",
@@ -4073,7 +4073,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/nevada/",
@@ -4081,7 +4081,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/new-hampshire/",
@@ -4089,7 +4089,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/new-jersey/",
@@ -4097,7 +4097,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/new-mexico/",
@@ -4105,7 +4105,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/new-york/",
@@ -4113,7 +4113,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/north-carolina/",
@@ -4121,7 +4121,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/north-dakota/",
@@ -4129,7 +4129,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/ohio/",
@@ -4137,7 +4137,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/oklahoma/",
@@ -4145,7 +4145,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/oregon/",
@@ -4153,7 +4153,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/pennsylvania/",
@@ -4161,7 +4161,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/rhode-island/",
@@ -4169,7 +4169,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/south-carolina/",
@@ -4177,7 +4177,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/south-dakota/",
@@ -4185,7 +4185,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/tennessee/",
@@ -4193,7 +4193,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/texas/",
@@ -4201,7 +4201,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/utah/",
@@ -4209,7 +4209,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/vermont/",
@@ -4217,7 +4217,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/virginia/",
@@ -4225,7 +4225,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/washington/",
@@ -4233,7 +4233,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/west-virginia/",
@@ -4241,7 +4241,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/wisconsin/",
@@ -4249,7 +4249,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/wyoming/",
@@ -4257,7 +4257,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/states/",
@@ -4265,7 +4265,7 @@
       "action": "410",
       "target": null,
       "reason": "State and local debt is not the US national debt clock.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/argentina/",
@@ -4273,7 +4273,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/australia/",
@@ -4281,7 +4281,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/austria/",
@@ -4289,7 +4289,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bangladesh/",
@@ -4297,7 +4297,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/belgium/",
@@ -4305,7 +4305,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/brazil/",
@@ -4313,7 +4313,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bulgaria/",
@@ -4321,7 +4321,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/canada/",
@@ -4329,7 +4329,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/chile/",
@@ -4337,7 +4337,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/china/",
@@ -4345,7 +4345,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/croatia/",
@@ -4353,7 +4353,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/cyprus/",
@@ -4361,7 +4361,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/czechia/",
@@ -4369,7 +4369,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/denmark/",
@@ -4377,7 +4377,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/egypt/",
@@ -4385,7 +4385,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/estonia/",
@@ -4393,7 +4393,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/finland/",
@@ -4401,7 +4401,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/france/",
@@ -4409,7 +4409,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/germany/",
@@ -4417,7 +4417,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/ghana/",
@@ -4425,7 +4425,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/greece/",
@@ -4433,7 +4433,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/hungary/",
@@ -4441,7 +4441,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/india/",
@@ -4449,7 +4449,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/indonesia/",
@@ -4457,7 +4457,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/ireland/",
@@ -4465,7 +4465,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/italy/",
@@ -4473,7 +4473,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/japan/",
@@ -4481,7 +4481,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kenya/",
@@ -4489,7 +4489,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/latvia/",
@@ -4497,7 +4497,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/lithuania/",
@@ -4505,7 +4505,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/luxembourg/",
@@ -4513,7 +4513,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/malaysia/",
@@ -4521,7 +4521,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/malta/",
@@ -4529,7 +4529,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mexico/",
@@ -4537,7 +4537,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/netherlands/",
@@ -4545,7 +4545,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/nigeria/",
@@ -4553,7 +4553,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/norway/",
@@ -4561,7 +4561,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/peru/",
@@ -4569,7 +4569,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/poland/",
@@ -4577,7 +4577,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/portugal/",
@@ -4585,7 +4585,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/qatar/",
@@ -4593,7 +4593,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/romania/",
@@ -4601,7 +4601,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/russia/",
@@ -4609,7 +4609,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/saudi-arabia/",
@@ -4617,7 +4617,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/singapore/",
@@ -4625,7 +4625,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/slovakia/",
@@ -4633,7 +4633,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/slovenia/",
@@ -4641,7 +4641,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/south-africa/",
@@ -4649,7 +4649,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/south-korea/",
@@ -4657,7 +4657,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/spain/",
@@ -4665,7 +4665,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/sweden/",
@@ -4673,7 +4673,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/switzerland/",
@@ -4681,7 +4681,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/taiwan/",
@@ -4689,7 +4689,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/thailand/",
@@ -4697,7 +4697,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/turkey/",
@@ -4705,7 +4705,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/united-kingdom/",
@@ -4713,7 +4713,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/",
@@ -4721,7 +4721,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/world/",
@@ -4729,7 +4729,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/albania/",
@@ -4737,7 +4737,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/algeria/",
@@ -4745,7 +4745,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/andorra/",
@@ -4753,7 +4753,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/angola/",
@@ -4761,7 +4761,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/antigua-and-barbuda/",
@@ -4769,7 +4769,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/armenia/",
@@ -4777,7 +4777,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/aruba/",
@@ -4785,7 +4785,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/azerbaijan/",
@@ -4793,7 +4793,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bahrain/",
@@ -4801,7 +4801,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/barbados/",
@@ -4809,7 +4809,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/belarus/",
@@ -4817,7 +4817,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/belize/",
@@ -4825,7 +4825,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/benin/",
@@ -4833,7 +4833,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bhutan/",
@@ -4841,7 +4841,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bolivia/",
@@ -4849,7 +4849,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bosnia-and-herzegovina/",
@@ -4857,7 +4857,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/botswana/",
@@ -4865,7 +4865,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/brunei/",
@@ -4873,7 +4873,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/burkina-faso/",
@@ -4881,7 +4881,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/burundi/",
@@ -4889,7 +4889,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/cabo-verde/",
@@ -4897,7 +4897,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/cambodia/",
@@ -4905,7 +4905,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/cameroon/",
@@ -4913,7 +4913,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/central-african-republic/",
@@ -4921,7 +4921,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/chad/",
@@ -4929,7 +4929,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/colombia/",
@@ -4937,7 +4937,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/comoros/",
@@ -4945,7 +4945,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/costa-rica/",
@@ -4953,7 +4953,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/cote-divoire/",
@@ -4961,7 +4961,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/democratic-republic-of-the-congo/",
@@ -4969,7 +4969,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/djibouti/",
@@ -4977,7 +4977,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/dominica/",
@@ -4985,7 +4985,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/dominican-republic/",
@@ -4993,7 +4993,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/el-salvador/",
@@ -5001,7 +5001,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/equatorial-guinea/",
@@ -5009,7 +5009,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/eswatini/",
@@ -5017,7 +5017,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/ethiopia/",
@@ -5025,7 +5025,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/fiji/",
@@ -5033,7 +5033,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/gabon/",
@@ -5041,7 +5041,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/georgia/",
@@ -5049,7 +5049,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/grenada/",
@@ -5057,7 +5057,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/guatemala/",
@@ -5065,7 +5065,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/guinea/",
@@ -5073,7 +5073,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/guinea-bissau/",
@@ -5081,7 +5081,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/guyana/",
@@ -5089,7 +5089,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/haiti/",
@@ -5097,7 +5097,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/honduras/",
@@ -5105,7 +5105,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/hong-kong/",
@@ -5113,7 +5113,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/iceland/",
@@ -5121,7 +5121,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/iran/",
@@ -5129,7 +5129,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/iraq/",
@@ -5137,7 +5137,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/israel/",
@@ -5145,7 +5145,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/jamaica/",
@@ -5153,7 +5153,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/jordan/",
@@ -5161,7 +5161,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kazakhstan/",
@@ -5169,7 +5169,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kiribati/",
@@ -5177,7 +5177,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kosovo/",
@@ -5185,7 +5185,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kuwait/",
@@ -5193,7 +5193,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/kyrgyzstan/",
@@ -5201,7 +5201,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/laos/",
@@ -5209,7 +5209,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/lesotho/",
@@ -5217,7 +5217,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/liberia/",
@@ -5225,7 +5225,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/libya/",
@@ -5233,7 +5233,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/liechtenstein/",
@@ -5241,7 +5241,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/madagascar/",
@@ -5249,7 +5249,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/malawi/",
@@ -5257,7 +5257,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/maldives/",
@@ -5265,7 +5265,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mali/",
@@ -5273,7 +5273,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/marshall-islands/",
@@ -5281,7 +5281,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mauritania/",
@@ -5289,7 +5289,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mauritius/",
@@ -5297,7 +5297,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/micronesia/",
@@ -5305,7 +5305,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/moldova/",
@@ -5313,7 +5313,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mongolia/",
@@ -5321,7 +5321,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/montenegro/",
@@ -5329,7 +5329,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/morocco/",
@@ -5337,7 +5337,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/mozambique/",
@@ -5345,7 +5345,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/myanmar/",
@@ -5353,7 +5353,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/namibia/",
@@ -5361,7 +5361,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/nauru/",
@@ -5369,7 +5369,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/nepal/",
@@ -5377,7 +5377,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/new-zealand/",
@@ -5385,7 +5385,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/nicaragua/",
@@ -5393,7 +5393,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/niger/",
@@ -5401,7 +5401,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/north-macedonia/",
@@ -5409,7 +5409,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/oman/",
@@ -5417,7 +5417,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/pakistan/",
@@ -5425,7 +5425,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/palau/",
@@ -5433,7 +5433,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/panama/",
@@ -5441,7 +5441,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/papua-new-guinea/",
@@ -5449,7 +5449,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/paraguay/",
@@ -5457,7 +5457,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/philippines/",
@@ -5465,7 +5465,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/puerto-rico/",
@@ -5473,7 +5473,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/republic-of-the-congo/",
@@ -5481,7 +5481,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/rwanda/",
@@ -5489,7 +5489,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/saint-kitts-and-nevis/",
@@ -5497,7 +5497,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/saint-lucia/",
@@ -5505,7 +5505,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/saint-vincent-and-the-grenadines/",
@@ -5513,7 +5513,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/samoa/",
@@ -5521,7 +5521,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/san-marino/",
@@ -5529,7 +5529,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/serbia/",
@@ -5537,7 +5537,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/seychelles/",
@@ -5545,7 +5545,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/sierra-leone/",
@@ -5553,7 +5553,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/solomon-islands/",
@@ -5561,7 +5561,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/south-sudan/",
@@ -5569,7 +5569,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/sri-lanka/",
@@ -5577,7 +5577,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/sudan/",
@@ -5585,7 +5585,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/suriname/",
@@ -5593,7 +5593,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/sao-tome-and-principe/",
@@ -5601,7 +5601,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/tajikistan/",
@@ -5609,7 +5609,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/tanzania/",
@@ -5617,7 +5617,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/bahamas/",
@@ -5625,7 +5625,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/gambia/",
@@ -5633,7 +5633,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/timor-leste/",
@@ -5641,7 +5641,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/togo/",
@@ -5649,7 +5649,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/tonga/",
@@ -5657,7 +5657,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/trinidad-and-tobago/",
@@ -5665,7 +5665,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/tunisia/",
@@ -5673,7 +5673,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/turkmenistan/",
@@ -5681,7 +5681,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/tuvalu/",
@@ -5689,7 +5689,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/uganda/",
@@ -5697,7 +5697,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/ukraine/",
@@ -5705,7 +5705,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/united-arab-emirates/",
@@ -5713,7 +5713,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/uruguay/",
@@ -5721,7 +5721,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/uzbekistan/",
@@ -5729,7 +5729,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/vanuatu/",
@@ -5737,7 +5737,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/vietnam/",
@@ -5745,7 +5745,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/zambia/",
@@ -5753,7 +5753,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     },
     {
       "url": "https://everydebtclock.com/countries/zimbabwe/",
@@ -5761,7 +5761,7 @@
       "action": "410",
       "target": null,
       "reason": "Country and world pages have no US national-debt equivalent.",
-      "active": false
+      "active": true
     }
   ],
   "extra_us_equivalents": [

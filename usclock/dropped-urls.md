@@ -1,7 +1,8 @@
-# Dropped URL plan (not active)
+# Dropped URL plan (Variant A)
 
-This plan is not live. It does not change Cloudflare, DNS, or GitHub Pages.
-Wes chooses one variant at switch time. Nothing here is applied by this repository.
+Wes chose Variant A on Dec 30, 2026. GitHub Pages cannot send 410.
+The US-only production deploy stops publishing these 239 URLs, so they return 404.
+A real 410 needs Cloudflare. This file does not change Cloudflare, DNS, or GitHub Pages settings.
 
 ## Variant A: 410 every dropped URL
 
@@ -13,7 +14,7 @@ The 52 US state pages 301 to `https://everydebtclock.com/`. Country and world pa
 
 A 301 is also listed for `/countries/united-states/`, which is the US clock itself. That URL is not one of the 239 sitemap drops.
 
-Dropped sitemap URLs: 239. All are marked inactive.
+Dropped sitemap URLs: 239. Variant A is the chosen plan.
 
 ### Variant A
 
