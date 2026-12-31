@@ -93,29 +93,18 @@
   var perPersonLabel = document.getElementById("per-person-label");
   var headroom = document.getElementById("headroom");
   var headroomLabel = document.getElementById("headroom-label");
-  var addedToday = document.getElementById("added-today");
-  var addedTodayLabel = document.getElementById("added-today-label");
+  var perHousehold = document.getElementById("per-household");
+  var perHouseholdLabel = document.getElementById("per-household-label");
   var notice = document.getElementById("stale-notice");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   var nf4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var population = Number(C.census_population_official);
+  var households = Number(C.census_households_official);
 
   function value(now) {
     if (C.held_at_debt_limit || now <= C.t0) return Number(C.total_debt_official);
     return Number(C.total_debt_official) + Number(C.rate_per_second) * (now - C.t0);
-  }
-  function secondsSinceMidnightCT(nowMs) {
-    var parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Chicago",
-      hourCycle: "h23",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    }).formatToParts(new Date(nowMs));
-    var map = {};
-    parts.forEach(function (part) { map[part.type] = part.value; });
-    return Number(map.hour) * 3600 + Number(map.minute) * 60 + Number(map.second) + (nowMs % 1000) / 1000;
   }
   function paint() {
     var nowMs = Date.now();
@@ -133,9 +122,9 @@
       headroom.textContent = left <= 0 ? "At the limit (estimate)" : nf.format(left);
       if (headroomLabel) headroomLabel.textContent = "Debt-limit room left · Estimate";
     }
-    if (addedToday) {
-      addedToday.textContent = nf.format(Number(C.rate_per_second) * secondsSinceMidnightCT(nowMs));
-      if (addedTodayLabel) addedTodayLabel.textContent = "Added since midnight CT · Estimate";
+    if (perHousehold && households > 0) {
+      perHousehold.textContent = nf4.format(total / households);
+      if (perHouseholdLabel) perHouseholdLabel.textContent = "Per household · live estimate";
     }
   }
   function startClock() {

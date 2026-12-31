@@ -21,6 +21,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from usclock.census import verify_against_census_file
+from usclock.households import load_households
 from usclock.checks import run_checks
 from usclock.holidays import at_least_one_business_day_behind
 from usclock.net import fiscal
@@ -239,6 +240,7 @@ def build_snapshot(download_census: bool = True) -> dict:
     utc, now_ct, now_et = _now()
     stored = load_snapshot()
     census = verify_against_census_file(download=download_census)
+    households = load_households()
     recent = fetch_penny_recent()
     full = fetch_penny_full()
     dts_rows = fetch_dts()
@@ -283,6 +285,16 @@ def build_snapshot(download_census: bool = True) -> dict:
                 "source": census["source_name"],
                 "source_url": census["source_url"],
             },
+            "census_households": {
+                "as_of": households["vintage"],
+                "vintage": "CPS ASEC 2026, Table HH-1",
+                "released": households["released"],
+                "households": int(households["households"]),
+                "published_thousands": int(households["published_total_households_thousands"]),
+                "source": households["source_name"],
+                "source_url": households["source_url"],
+                "table_url": households["table_url"],
+            },
         },
         "treasury_record_date": treasury_latest,
         "total_debt_official": money(total),
@@ -309,6 +321,9 @@ def build_snapshot(download_census: bool = True) -> dict:
         "census_population_date": census["population_date"],
         "census_population_vintage": "Census Vintage 2026 (NST-EST2026)",
         "debt_per_person_official": money(per_person(total, pop)),
+        "census_households_official": int(households["households"]),
+        "census_households_vintage": "CPS ASEC 2026, Table HH-1",
+        "debt_per_household_official": money(per_person(total, int(households["households"]))),
         "crossing_41t": crossing_41t(total, treasury_latest, rate),
         "validation": validation,
         "revisions": revisions,

@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from usclock.census import EXPECTED_POP, load_stored, population_from_csv
+from usclock.households import EXPECTED_HOUSEHOLDS, EXPECTED_THOUSANDS, SOURCE_URL, load_households
 from usclock.checks import CheckError, move_limit, run_checks
 from usclock.alert_failure import ISSUE_TITLE as FAILURE_TITLE
 from usclock.alert_failure import issue_body
@@ -74,6 +75,20 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(vintage["resident_population"], 342294771)
         with open(os.path.join(ROOT, "data", "census", "NST-EST2026-ALLDATA.csv"), encoding="utf-8") as f:
             self.assertEqual(population_from_csv(f.read()), EXPECTED_POP)
+
+    def test_hh1_2026_households(self):
+        import xlrd
+
+        meta = load_households()
+        self.assertEqual(meta["households"], EXPECTED_HOUSEHOLDS)
+        self.assertEqual(meta["published_total_households_thousands"], EXPECTED_THOUSANDS)
+        self.assertEqual(meta["source_url"], SOURCE_URL)
+        self.assertEqual(EXPECTED_HOUSEHOLDS, EXPECTED_THOUSANDS * 1000)
+        sheet = xlrd.open_workbook(os.path.join(ROOT, "data", "census", "hh1.xls")).sheet_by_index(0)
+        self.assertIn("Numbers in thousands", str(sheet.cell_value(2, 0)))
+        self.assertEqual(sheet.cell_value(11, 0), "2026t")
+        self.assertEqual(int(sheet.cell_value(11, 1)), EXPECTED_THOUSANDS)
+        self.assertEqual(int(sheet.cell_value(11, 1)) * 1000, EXPECTED_HOUSEHOLDS)
 
 
 class MathTests(unittest.TestCase):
@@ -177,9 +192,19 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("https://everydebtclock.com/embed/us/total/", home)
         self.assertIn("https://everydebtclock.com/embed/us/per-person/", home)
         self.assertIn("https://everydebtclock.com/embed/us/debt-limit-room/", home)
-        self.assertIn("https://everydebtclock.com/embed/us/added-today/", home)
+        self.assertIn("https://everydebtclock.com/embed/us/per-household/", home)
+        self.assertLess(home.index('id="headroom"'), home.index('id="per-household"'))
+        self.assertLess(home.index('id="per-household"'), home.index('id="per-person"'))
+        self.assertLess(home.index('data-embed-choice="total"'), home.index('data-embed-choice="debt-limit-room"'))
+        self.assertLess(home.index('data-embed-choice="debt-limit-room"'), home.index('data-embed-choice="per-household"'))
+        self.assertLess(home.index('data-embed-choice="per-household"'), home.index('data-embed-choice="per-person"'))
+        self.assertLess(home.index('data-embed-choice="per-person"'), home.index('data-embed-choice="all"'))
+        self.assertNotIn("https://everydebtclock.com/embed/us/added-today/", home)
         self.assertIn('data-embed-choice="all"', home)
+        self.assertIn(">All</button>", home)
+        self.assertNotIn("All four", home)
         self.assertIn('data-embed-choice="per-person"', home)
+        self.assertNotIn('data-embed-choice="added-today"', home)
         code = home.split('id="embed-code"', 1)[1].split("</textarea>", 1)[0]
         self.assertNotIn('src="embed/us/"', code)
         self.assertIn("clock.js?v=", home)
@@ -187,9 +212,12 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn('href="#put-on-your-site"', home)
         self.assertIn("Copy embed code", home)
         self.assertIn("Copy the code.", home)
-        self.assertIn('id="added-today"', home)
-        self.assertIn("a day, 90-day trend", home)
-        self.assertNotIn("per household", home.lower())
+        self.assertNotIn('id="added-today"', home)
+        self.assertNotIn("Added since midnight", home)
+        self.assertNotIn("$7.8 billion a day", home)
+        self.assertIn("Per household", home)
+        self.assertIn("137,100,000", home)
+        self.assertIn("Census HH-1", home)
         self.assertIn('content="noindex,nofollow"', home)
         with open(os.path.join(site, "robots.txt"), encoding="utf-8") as f:
             self.assertIn("Disallow: /", f.read())
@@ -200,8 +228,10 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("https://everydebtclock.com/embed/us/", embed)
         self.assertIn("https://everydebtclock.com/embed/us/?theme=light", embed)
         self.assertIn("https://everydebtclock.com/embed/us/total/?theme=light", embed)
-        self.assertIn("All four", embed)
-        self.assertIn("Added today", embed)
+        self.assertIn(">All</button>", embed)
+        self.assertNotIn("All four", embed)
+        self.assertNotIn("Added today", embed)
+        self.assertNotIn("added since midnight", embed.lower())
         self.assertIn(">US National Debt Ticker</a>", embed)
         self.assertIn("Is it free?", embed)
         self.assertIn("Does it update automatically?", embed)
@@ -217,14 +247,17 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn('content="noindex,nofollow"', widget)
         self.assertIn('id="per-person"', widget)
         self.assertIn('id="headroom"', widget)
-        self.assertIn('id="added-today"', widget)
+        self.assertIn('id="per-household"', widget)
+        self.assertLess(widget.index('id="headroom"'), widget.index('id="per-household"'))
+        self.assertLess(widget.index('id="per-household"'), widget.index('id="per-person"'))
+        self.assertNotIn('id="added-today"', widget)
         self.assertIn("embed.js?v=", widget)
         self.assertIn('href="https://everydebtclock.com/"', widget)
         for kind, needle in (
             ("total", 'id="v"'),
             ("per-person", 'id="per-person"'),
             ("debt-limit-room", 'id="headroom"'),
-            ("added-today", 'id="added-today"'),
+            ("per-household", 'id="per-household"'),
         ):
             with open(os.path.join(site, "embed", "us", kind, "index.html"), encoding="utf-8") as f:
                 single = f.read()
@@ -233,6 +266,11 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn("../embed.js?v=", single)
             self.assertIn('href="https://everydebtclock.com/"', single)
             self.assertIn("US National Debt Ticker", single)
+        with open(os.path.join(site, "embed", "us", "added-today", "index.html"), encoding="utf-8") as f:
+            retired = f.read()
+        self.assertIn('content="noindex,nofollow"', retired)
+        self.assertIn("https://everydebtclock.com/embed/", retired)
+        self.assertNotIn('id="added-today"', retired)
         with open(os.path.join(site, "404.html"), encoding="utf-8") as f:
             missing = f.read()
         self.assertIn('href="/site.css', missing)
@@ -267,7 +305,8 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("/embed/us/per-person/", sitemap)
             self.assertNotIn("/embed/us/debt-limit-room/", sitemap)
             self.assertNotIn("/embed/us/added-today/", sitemap)
-            for kind in ("total", "per-person", "debt-limit-room", "added-today"):
+            self.assertNotIn("/embed/us/per-household/", sitemap)
+            for kind in ("total", "per-person", "debt-limit-room", "per-household"):
                 with open(os.path.join(tmp, "embed", "us", kind, "index.html"), encoding="utf-8") as f:
                     single = f.read()
                 self.assertIn('content="noindex,nofollow"', single)
@@ -276,7 +315,12 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn('content="noindex,nofollow"', widget)
             self.assertIn("Per person", widget)
             self.assertIn("Debt-limit room left", widget)
-            self.assertIn("90-day trend", widget)
+            self.assertNotIn("added-today", widget)
+            with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
+                method = f.read()
+            self.assertIn("$7.8 billion a day", method)
+            self.assertIn("137,100,000", method)
+            self.assertIn("https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls", method)
             with open(os.path.join(tmp, "CNAME"), encoding="utf-8") as f:
                 self.assertEqual(f.read().strip(), "everydebtclock.com")
             with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
@@ -459,16 +503,18 @@ class SnapshotTests(unittest.TestCase):
                 css = f.read()
             self.assertIn("#per-person", css)
             self.assertIn("ui-monospace", css)
-            self.assertIn("clock.js?v=20261231c", home)
+            self.assertIn("clock.js?v=20261231e", home)
             self.assertIn('id="stale-notice" hidden', home)
             self.assertIn('id="headroom"', home)
             self.assertIn("$409,293,000,000.00", home)
+            self.assertIn('id="per-household"', home)
+            self.assertIn("$298,314.91", home)
+            self.assertNotIn("$298,314.9133", home)
             with open(os.path.join(tmp, "embed", "us", "index.html"), encoding="utf-8") as f:
                 embed = f.read()
             self.assertIn("per person", embed.lower())
-            self.assertIn('id="added-today-label"', home)
-            with open(os.path.join(tmp, "clock.js"), encoding="utf-8") as f:
-                self.assertIn("Added since midnight CT", f.read())
+            self.assertIn("per household", embed.lower())
+            self.assertNotIn("added-today", home)
             script = os.path.join(tmp, "clock.js")
             node = r"""
 const fs = require("fs");
@@ -479,10 +525,10 @@ const nodes = {
   live: { textContent: "" },
   "per-person": { textContent: "$119,484.66" },
   "per-person-label": { textContent: "Per person" },
+  "per-household": { textContent: "$298,314.91" },
+  "per-household-label": { textContent: "Per household" },
   headroom: { textContent: "$409,293,000,000.00" },
   "headroom-label": { textContent: "Debt-limit room left" },
-  "added-today": { textContent: "$7.8 billion" },
-  "added-today-label": { textContent: "Pace per day" },
   "stale-notice": { hidden: true, textContent: "Update pending" },
   theme: null,
 };
@@ -502,38 +548,41 @@ global.fetch = async () => ({ json: async () => ({ data: [{ record_date: "2026-1
 eval(fs.readFileSync(process.argv[2], "utf8"));
 const four = /^\$\d{1,3}(,\d{3})*\.\d{4}$/;
 const firstPer = nodes["per-person"].textContent;
+const firstHh = nodes["per-household"].textContent;
 setTimeout(() => {
   const per = nodes["per-person"].textContent;
+  const house = nodes["per-household"].textContent;
   const head = nodes.headroom.textContent;
-  const added = nodes["added-today"].textContent;
   const hidden = nodes["stale-notice"].hidden;
   const label = nodes["per-person-label"].textContent;
+  const houseLabel = nodes["per-household-label"].textContent;
   const headLabel = nodes["headroom-label"].textContent;
-  const addedLabel = nodes["added-today-label"].textContent;
   if (!label.includes("live estimate")) throw new Error("label " + label);
+  if (!houseLabel.includes("live estimate")) throw new Error("household label " + houseLabel);
   if (!headLabel.includes("Estimate")) throw new Error("headroom label " + headLabel);
-  if (!addedLabel.includes("Added since midnight CT")) throw new Error("added label " + addedLabel);
   if (!four.test(firstPer) || !four.test(per)) throw new Error("per person is not 4 decimals: " + firstPer + " / " + per);
+  if (!four.test(firstHh) || !four.test(house)) throw new Error("per household is not 4 decimals: " + firstHh + " / " + house);
   if (per === firstPer) throw new Error("per person did not tick within a second: " + per);
+  if (house === firstHh) throw new Error("per household did not tick within a second: " + house);
   if (head === "$409,293,000,000.00") throw new Error("headroom did not tick: " + head);
-  if (!added || added === "$7.8 billion") throw new Error("added today did not tick: " + added);
   if (!hidden) throw new Error("banner shown for current Treasury date");
-  console.log(JSON.stringify({ per, firstPer, head, added, hidden, label, headLabel, addedLabel, live: nodes.live.textContent }));
+  console.log(JSON.stringify({ per, firstPer, house, firstHh, head, hidden, label, houseLabel, headLabel, live: nodes.live.textContent }));
   process.exit(0);
 }, 900);
 """
             out = subprocess.check_output(["node", "-e", node, os.path.join(tmp, "index.html"), script], cwd=ROOT, text=True, timeout=10)
             payload = json.loads(out)
             self.assertIn("live estimate", payload["label"])
+            self.assertIn("live estimate", payload["houseLabel"])
             self.assertIn("Estimate", payload["headLabel"])
-            self.assertIn("Added since midnight CT", payload["addedLabel"])
             self.assertRegex(payload["per"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
+            self.assertRegex(payload["house"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
             self.assertNotEqual(payload["per"], payload["firstPer"])
+            self.assertNotEqual(payload["house"], payload["firstHh"])
             self.assertNotEqual(payload["head"], "$409,293,000,000.00")
-            self.assertNotEqual(payload["added"], "$7.8 billion")
             self.assertTrue(payload["hidden"])
             self.assertIn("debt subject to the limit", home)
-            self.assertIn("$7.8 billion a day, 90-day trend", home)
+            self.assertNotIn("$7.8 billion a day", home)
 
             embed_node = r"""
 const fs = require("fs");
@@ -545,10 +594,10 @@ const nodes = {
   r: { textContent: "" },
   "per-person": { textContent: "$119,484.66" },
   "per-person-label": { textContent: "Per person" },
+  "per-household": { textContent: "$298,314.91" },
+  "per-household-label": { textContent: "Per household" },
   headroom: { textContent: "$409,293,000,000.00" },
   "headroom-label": { textContent: "Debt-limit room left" },
-  "added-today": { textContent: "$7.8 billion" },
-  "added-today-label": { textContent: "Pace per day" },
 };
 global.document = {
   getElementById(id) { return nodes[id] || null; },
@@ -560,15 +609,17 @@ global.requestAnimationFrame = global.window.requestAnimationFrame;
 eval(fs.readFileSync(process.argv[2], "utf8"));
 const four = /^\$\d{1,3}(,\d{3})*\.\d{4}$/;
 const firstPer = nodes["per-person"].textContent;
+const firstHh = nodes["per-household"].textContent;
 setTimeout(() => {
   const per = nodes["per-person"].textContent;
+  const house = nodes["per-household"].textContent;
   const head = nodes.headroom.textContent;
-  const added = nodes["added-today"].textContent;
   if (!four.test(firstPer) || !four.test(per)) throw new Error("embed per person is not 4 decimals: " + firstPer + " / " + per);
+  if (!four.test(firstHh) || !four.test(house)) throw new Error("embed per household is not 4 decimals: " + firstHh + " / " + house);
   if (per === firstPer) throw new Error("embed per person did not tick within a second: " + per);
+  if (house === firstHh) throw new Error("embed per household did not tick within a second: " + house);
   if (head === "$409,293,000,000.00") throw new Error("embed headroom did not tick: " + head);
-  if (!added || added === "$7.8 billion") throw new Error("embed added today did not tick: " + added);
-  console.log(JSON.stringify({ per, firstPer, head, added, live: nodes.v.textContent }));
+  console.log(JSON.stringify({ per, firstPer, house, firstHh, head, live: nodes.v.textContent }));
   process.exit(0);
 }, 900);
 """
@@ -580,9 +631,10 @@ setTimeout(() => {
             )
             embed_payload = json.loads(embed_out)
             self.assertRegex(embed_payload["per"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
+            self.assertRegex(embed_payload["house"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
             self.assertNotEqual(embed_payload["per"], embed_payload["firstPer"])
+            self.assertNotEqual(embed_payload["house"], embed_payload["firstHh"])
             self.assertNotEqual(embed_payload["head"], "$409,293,000,000.00")
-            self.assertNotEqual(embed_payload["added"], "$7.8 billion")
 
     def test_concurrent_snapshot_commit_is_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:

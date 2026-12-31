@@ -5,6 +5,7 @@ import datetime as dt
 from decimal import Decimal
 
 from usclock.census import EXPECTED_POP
+from usclock.households import EXPECTED_HOUSEHOLDS, load_households
 from usclock.holidays import business_days_behind
 from usclock.model import D, per_person
 
@@ -84,6 +85,15 @@ def run_checks(snap: dict, stored: dict | None = None, today: dt.date | None = N
     expect_pp = per_person(total, pop)
     if D(snap["debt_per_person_official"]) != expect_pp:
         _fail(f"per person {snap['debt_per_person_official']} != total/population {expect_pp}")
+
+    if "census_households_official" in snap:
+        load_households()
+        hh = int(snap["census_households_official"])
+        if hh != EXPECTED_HOUSEHOLDS:
+            _fail(f"households {hh} is not Census HH-1 2026 {EXPECTED_HOUSEHOLDS}")
+        expect_ph = per_person(total, hh)
+        if D(snap["debt_per_household_official"]) != expect_ph:
+            _fail(f"per household {snap['debt_per_household_official']} != total/households {expect_ph}")
 
     v = snap["validation"]
     if abs(v["last_error_pct"]) > BACKTEST_THRESHOLD:

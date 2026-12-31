@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install the HH-1 spreadsheet reader
+        run: pip install xlrd==2.0.1
       - name: Fetch the three official US inputs
         run: python3 usclock/fetch.py
       - name: Build the US-only preview site
@@ -66,13 +68,14 @@ jobs:
           grep -q "usclock/last_good.py restore" .github/workflows/us-rollback.yml
           grep -q "manual, deliberate; turns the switch off first" .github/workflows/us-rollback.yml
           grep -q "Turn PRODUCTION_SWITCH off before the old-site rollback" .github/workflows/us-rollback.yml
-      - name: Preview must not publish country or household figures
+      - name: Preview must not publish country or state pages
         run: |
           test ! -d preview-site/countries
           test ! -d preview-site/states
           test -f preview-site/index.html
           test -f preview-site/api/daily.json
           test -f preview-site/embed/us/index.html
+          test -f preview-site/embed/us/per-household/index.html
           grep -q "US National Debt Ticker: Live National Debt" preview-site/index.html
           grep -q 'rel="canonical" href="https://everydebtclock.com/"' preview-site/index.html
           grep -q "US National Debt Ticker" preview-site/llms.txt
@@ -81,10 +84,8 @@ jobs:
             exit 1
           fi
           grep -q "342294771\|342,294,771" preview-site/index.html
-          if grep -RIl "per household" preview-site; then
-            echo "per-household figure found"
-            exit 1
-          fi
+          grep -q "137,100,000" preview-site/index.html
+          grep -q "Per household" preview-site/index.html
       - name: Production publish stays off this branch
         run: |
           if grep -n "deploy-pages" .github/workflows/preview.yml .github/workflows/freshness.yml; then

@@ -104,7 +104,7 @@ h1 {
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-weight: 650; font-size: clamp(1.05rem, 2.4vw, 1.35rem);
 }
-#per-person {
+#per-person, #per-household {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
