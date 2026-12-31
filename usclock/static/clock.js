@@ -27,6 +27,47 @@
     });
   }
 
+  var preview = document.getElementById("embed-preview");
+  var box = document.getElementById("embed-code");
+  var lightBox = document.getElementById("embed-code-light");
+  var copy = document.getElementById("copy-embed");
+  var embedBox = document.getElementById("embed-box");
+  var themeBtns = document.querySelectorAll("[data-embed-theme]");
+  function setEmbedTheme(theme) {
+    var light = theme === "light";
+    if (preview && embedBox) {
+      preview.src = light ? embedBox.getAttribute("data-light-src") : embedBox.getAttribute("data-dark-src");
+    }
+    if (box) {
+      if (!box.getAttribute("data-dark-code")) box.setAttribute("data-dark-code", box.value);
+      box.value = light && lightBox ? lightBox.value : box.getAttribute("data-dark-code");
+    }
+    themeBtns.forEach(function (el) {
+      var on = el.getAttribute("data-embed-theme") === (light ? "light" : "dark");
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  if (box) box.setAttribute("data-dark-code", box.value);
+  themeBtns.forEach(function (el) {
+    el.addEventListener("click", function () { setEmbedTheme(el.getAttribute("data-embed-theme")); });
+  });
+  if (copy && box) {
+    copy.addEventListener("click", function () {
+      var done = function () {
+        copy.textContent = "Copied!";
+        setTimeout(function () { copy.textContent = "Copy embed code"; }, 1400);
+      };
+      var fail = function () {
+        box.focus();
+        box.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        done();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, fail);
+      else fail();
+    });
+  }
+
   var dataEl = document.getElementById("clock-data");
   if (!dataEl) return;
   var C = JSON.parse(dataEl.textContent);
@@ -36,6 +77,7 @@
   var headroom = document.getElementById("headroom");
   var headroomLabel = document.getElementById("headroom-label");
   var addedToday = document.getElementById("added-today");
+  var addedTodayLabel = document.getElementById("added-today-label");
   var notice = document.getElementById("stale-notice");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -55,7 +97,7 @@
     }).formatToParts(new Date(nowMs));
     var map = {};
     parts.forEach(function (part) { map[part.type] = part.value; });
-    return Number(map.hour) * 3600 + Number(map.minute) * 60 + Number(map.second);
+    return Number(map.hour) * 3600 + Number(map.minute) * 60 + Number(map.second) + (nowMs % 1000) / 1000;
   }
   function paint() {
     var nowMs = Date.now();
@@ -75,14 +117,25 @@
     }
     if (addedToday) {
       addedToday.textContent = nf.format(Number(C.rate_per_second) * secondsSinceMidnightCT(nowMs));
+      if (addedTodayLabel) addedTodayLabel.textContent = "Added since midnight CT · Estimate";
     }
   }
-  paint();
-  if (!reduce) {
-    (function loop() { paint(); requestAnimationFrame(loop); })();
-  } else {
-    setInterval(paint, 1000);
+  function startClock() {
+    paint();
+    if (reduce) {
+      setInterval(paint, 1000);
+      return;
+    }
+    (function loop() {
+      paint();
+      requestAnimationFrame(loop);
+    })();
+    // Mobile Safari can pause animation frames; keep the three cards moving anyway.
+    setInterval(paint, 250);
   }
+  startClock();
+  document.addEventListener("visibilitychange", paint);
+  window.addEventListener("pageshow", paint);
 
   function holidays(y) {
     function nth(m, n) { var d = new Date(Date.UTC(y, m, 1)); d.setUTCDate(1 + ((1 - d.getUTCDay() + 7) % 7) + 7 * (n - 1)); return d.toISOString().slice(0, 10); }
@@ -134,14 +187,4 @@
       if (latest) showStale(latest);
     })
     .catch(function () {});
-
-  var copy = document.getElementById("copy-embed");
-  var box = document.getElementById("embed-code");
-  if (copy && box) {
-    copy.addEventListener("click", function () {
-      var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy code"; }, 1400); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, function () { box.select(); document.execCommand("copy"); done(); });
-      else { box.select(); document.execCommand("copy"); done(); }
-    });
-  }
 })();

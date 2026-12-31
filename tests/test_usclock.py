@@ -174,7 +174,14 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("Official: $119,484.66, Treasury", home)
         self.assertIn('id="stale-notice" hidden', home)
         self.assertIn("https://everydebtclock.com/embed/us/", home)
-        self.assertNotIn('src="embed/us/"', home.split("embed-code", 1)[1])
+        self.assertNotIn('src="embed/us/"', home.split('id="embed-code"', 1)[1])
+        self.assertIn("clock.js?v=", home)
+        self.assertIn("site.css?v=", home)
+        self.assertIn('href="#put-on-your-site"', home)
+        self.assertIn("Copy embed code", home)
+        self.assertIn("Copy the code.", home)
+        self.assertIn('id="added-today"', home)
+        self.assertIn("a day, 90-day trend", home)
         self.assertNotIn("per household", home.lower())
         self.assertIn('content="noindex,nofollow"', home)
         with open(os.path.join(site, "robots.txt"), encoding="utf-8") as f:
@@ -186,10 +193,26 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("https://everydebtclock.com/embed/us/", embed)
         self.assertIn("https://everydebtclock.com/embed/us/?theme=light", embed)
         self.assertIn(">US National Debt Ticker</a>", embed)
+        self.assertIn("Is it free?", embed)
+        self.assertIn("Does it update automatically?", embed)
+        self.assertIn("Can I change the size?", embed)
+        self.assertIn("Dark or light?", embed)
+        self.assertIn("What does it show?", embed)
+        self.assertIn("Where do the numbers come from?", embed)
+        self.assertIn("Custom HTML block", embed)
+        self.assertIn("Census", embed)
         self.assertNotIn("EveryDebtClock.com", embed)
+        with open(os.path.join(site, "embed", "us", "index.html"), encoding="utf-8") as f:
+            widget = f.read()
+        self.assertIn('content="noindex,nofollow"', widget)
+        self.assertIn('id="per-person"', widget)
+        self.assertIn('id="headroom"', widget)
+        self.assertIn('id="added-today"', widget)
+        self.assertIn("embed.js?v=", widget)
+        self.assertIn('href="https://everydebtclock.com/"', widget)
         with open(os.path.join(site, "404.html"), encoding="utf-8") as f:
             missing = f.read()
-        self.assertIn('href="/site.css"', missing)
+        self.assertIn('href="/site.css', missing)
         self.assertNotIn("../", missing)
         self.assertNotIn("This preview keeps", missing)
         with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
@@ -216,6 +239,13 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("/countries/", sitemap)
             self.assertNotIn("/states/", sitemap)
             self.assertNotIn("/world/", sitemap)
+            self.assertNotIn("/embed/us/", sitemap)
+            with open(os.path.join(tmp, "embed", "us", "index.html"), encoding="utf-8") as f:
+                widget = f.read()
+            self.assertIn('content="noindex,nofollow"', widget)
+            self.assertIn("Per person", widget)
+            self.assertIn("Debt-limit room left", widget)
+            self.assertIn("90-day trend", widget)
             with open(os.path.join(tmp, "CNAME"), encoding="utf-8") as f:
                 self.assertEqual(f.read().strip(), "everydebtclock.com")
             with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
@@ -392,7 +422,10 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn("$409,293,000,000.00", home)
             with open(os.path.join(tmp, "embed", "us", "index.html"), encoding="utf-8") as f:
                 embed = f.read()
-            self.assertNotIn("per person", embed.lower())
+            self.assertIn("per person", embed.lower())
+            self.assertIn('id="added-today-label"', home)
+            with open(os.path.join(tmp, "clock.js"), encoding="utf-8") as f:
+                self.assertIn("Added since midnight CT", f.read())
             script = os.path.join(tmp, "clock.js")
             node = r"""
 const fs = require("fs");
@@ -405,7 +438,8 @@ const nodes = {
   "per-person-label": { textContent: "Per person" },
   headroom: { textContent: "$409,293,000,000.00" },
   "headroom-label": { textContent: "Debt-limit room left" },
-  "added-today": { textContent: "Needs JavaScript" },
+  "added-today": { textContent: "$7.8 billion" },
+  "added-today-label": { textContent: "Pace per day" },
   "stale-notice": { hidden: true, textContent: "Update pending" },
   theme: null,
 };
@@ -413,10 +447,12 @@ global.document = {
   documentElement: { classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} } },
   getElementById(id) { return nodes[id] || null; },
   querySelector() { return null; },
+  querySelectorAll() { return []; },
+  addEventListener() {},
 };
 global.localStorage = { getItem() { return null; }, setItem() {} };
 global.location = { search: "" };
-global.window = { matchMedia() { return { matches: true }; } };
+global.window = { matchMedia() { return { matches: true }; }, addEventListener() {} };
 global.matchMedia = global.window.matchMedia;
 global.fetch = async () => ({ json: async () => ({ data: [{ record_date: "2026-12-29" }] }) });
 eval(fs.readFileSync(process.argv[2], "utf8"));
@@ -427,13 +463,15 @@ setTimeout(() => {
   const hidden = nodes["stale-notice"].hidden;
   const label = nodes["per-person-label"].textContent;
   const headLabel = nodes["headroom-label"].textContent;
+  const addedLabel = nodes["added-today-label"].textContent;
   if (!label.includes("live estimate")) throw new Error("label " + label);
   if (!headLabel.includes("Estimate")) throw new Error("headroom label " + headLabel);
+  if (!addedLabel.includes("Added since midnight CT")) throw new Error("added label " + addedLabel);
   if (per === "$119,484.66") throw new Error("per person did not tick: " + per);
   if (head === "$409,293,000,000.00") throw new Error("headroom did not tick: " + head);
-  if (!added || added === "Needs JavaScript") throw new Error("added today missing: " + added);
+  if (!added || added === "$7.8 billion") throw new Error("added today did not tick: " + added);
   if (!hidden) throw new Error("banner shown for current Treasury date");
-  console.log(JSON.stringify({ per, head, added, hidden, label, headLabel, live: nodes.live.textContent }));
+  console.log(JSON.stringify({ per, head, added, hidden, label, headLabel, addedLabel, live: nodes.live.textContent }));
   process.exit(0);
 }, 30);
 """
@@ -441,12 +479,57 @@ setTimeout(() => {
             payload = json.loads(out)
             self.assertIn("live estimate", payload["label"])
             self.assertIn("Estimate", payload["headLabel"])
+            self.assertIn("Added since midnight CT", payload["addedLabel"])
             self.assertNotEqual(payload["per"], "$119,484.66")
             self.assertNotEqual(payload["head"], "$409,293,000,000.00")
-            self.assertNotEqual(payload["added"], "Needs JavaScript")
+            self.assertNotEqual(payload["added"], "$7.8 billion")
             self.assertTrue(payload["hidden"])
             self.assertIn("debt subject to the limit", home)
-            self.assertIn("Needs JavaScript", home)
+            self.assertIn("$7.8 billion a day, 90-day trend", home)
+
+            embed_node = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const data = html.split('id="c">')[1].split("</script>")[0];
+const nodes = {
+  c: { textContent: data },
+  v: { textContent: "" },
+  r: { textContent: "" },
+  "per-person": { textContent: "$119,484.66" },
+  "per-person-label": { textContent: "Per person" },
+  headroom: { textContent: "$409,293,000,000.00" },
+  "headroom-label": { textContent: "Debt-limit room left" },
+  "added-today": { textContent: "$7.8 billion" },
+  "added-today-label": { textContent: "Pace per day" },
+};
+global.document = {
+  getElementById(id) { return nodes[id] || null; },
+  addEventListener() {},
+};
+global.window = { matchMedia() { return { matches: true }; }, addEventListener() {} };
+global.matchMedia = global.window.matchMedia;
+eval(fs.readFileSync(process.argv[2], "utf8"));
+setTimeout(() => {
+  const per = nodes["per-person"].textContent;
+  const head = nodes.headroom.textContent;
+  const added = nodes["added-today"].textContent;
+  if (per === "$119,484.66") throw new Error("embed per person did not tick: " + per);
+  if (head === "$409,293,000,000.00") throw new Error("embed headroom did not tick: " + head);
+  if (!added || added === "$7.8 billion") throw new Error("embed added today did not tick: " + added);
+  console.log(JSON.stringify({ per, head, added, live: nodes.v.textContent }));
+  process.exit(0);
+}, 30);
+"""
+            embed_out = subprocess.check_output(
+                ["node", "-e", embed_node, os.path.join(tmp, "embed", "us", "index.html"), os.path.join(tmp, "embed", "us", "embed.js")],
+                cwd=ROOT,
+                text=True,
+                timeout=10,
+            )
+            embed_payload = json.loads(embed_out)
+            self.assertNotEqual(embed_payload["per"], "$119,484.66")
+            self.assertNotEqual(embed_payload["head"], "$409,293,000,000.00")
+            self.assertNotEqual(embed_payload["added"], "$7.8 billion")
 
     def test_concurrent_snapshot_commit_is_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:

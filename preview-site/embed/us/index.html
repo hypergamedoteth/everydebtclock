@@ -4,18 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>US debt clock</title>
-<script>if(new URLSearchParams(location.search).get("theme")==="light")document.documentElement.classList.add("light")</script>
+<title>US National Debt Ticker</title>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get("theme")==="light")document.documentElement.classList.add("light");
+  var show=(q.get("show")||"total,per-person,room,added").split(",");
+  document.documentElement.setAttribute("data-show", show.join(","));
+})();
+</script>
 <style>
 :root{color-scheme:dark;--bg:#0c0b0a;--fg:#f4efe6;--mut:#b3aa9c;--accent:#e0b15a;--line:#2a2620}
 html.light{color-scheme:light;--bg:#f6f1e7;--fg:#1c1812;--mut:#5e564b;--accent:#8a5a12;--line:#ddd2c0}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg)}
 body{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}
-.w{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:10px 12px;border-left:3px solid var(--accent)}
+.w{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-left:3px solid var(--accent)}
 .n{color:var(--mut);font-size:12px}
-.v{color:var(--accent);font:700 clamp(16px,5vw,26px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.v{color:var(--accent);font:700 clamp(18px,6vw,28px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;word-break:break-word}
 .r,.s{color:var(--mut);font-variant-numeric:tabular-nums}
+.stats{display:grid;gap:8px;margin-top:4px}
+.stat{padding-top:8px;border-top:1px solid var(--line)}
+.stat .lbl{display:block;color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.stat .val{display:block;color:var(--accent);font:700 18px/1.2 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-top:3px}
 a{color:var(--accent)}
+html[data-show="total"] .stats{display:none}
+html:not([data-show*="per-person"]) #stat-per-person{display:none}
+html:not([data-show*="room"]) #stat-room{display:none}
+html:not([data-show*="added"]) #stat-added{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -25,9 +40,26 @@ a{color:var(--accent)}
   <div class="v" id="v">$40,898,974,607,447.85</div>
   <div class="r" id="r"></div>
   <div class="s">Official: $40,898,974,607,447.85 as of Dec 29, 2026</div>
+  <div class="stats">
+    <div class="stat" id="stat-per-person">
+      <span class="lbl" id="per-person-label">Per person</span>
+      <span class="val" id="per-person">$119,484.66</span>
+      <span class="s">Official: $119,484.66, Treasury Dec 29, 2026 ÷ Census 342,294,771 residents on Jul 1, 2026</span>
+    </div>
+    <div class="stat" id="stat-room">
+      <span class="lbl" id="headroom-label">Debt-limit room left</span>
+      <span class="val" id="headroom">$409,293,000,000.00</span>
+      <span class="s">Official: $409,293,000,000.00, Daily Treasury Statement, Dec 29, 2026. The official limit uses debt subject to the limit, not total public debt.</span>
+    </div>
+    <div class="stat" id="stat-added">
+      <span class="lbl" id="added-today-label">Pace per day</span>
+      <span class="val" id="added-today">$7.8 billion</span>
+      <span class="s">$7.8 billion a day, 90-day trend. An estimate, not an official daily change.</span>
+    </div>
+  </div>
   <div class="s"><a href="https://everydebtclock.com/" target="_blank" rel="noopener">US National Debt Ticker</a></div>
 </div>
-<script type="application/json" id="c">{"base": "40898974607447.85", "rate": 90534.69835518055, "t0": 1798606799.0, "held": false, "as_of": "2026-12-29", "official": "40898974607447.85"}</script>
-<script src="embed.js"></script>
+<script type="application/json" id="c">{"base": "40898974607447.85", "rate": 90534.69835518055, "t0": 1798606799.0, "held": false, "as_of": "2026-12-29", "official": "40898974607447.85", "population": 342294771, "per_person_official": "119484.66", "headroom": "409293000000.00", "dts_date": "2026-12-29", "pace_per_day": 7822197937.887599, "census_date": "2026-07-01"}</script>
+<script src="embed.js?v=20261231a"></script>
 </body>
 </html>
