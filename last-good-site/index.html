@@ -18,7 +18,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}, {"@type": "WebSite", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}]}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=20261231a">
+<link rel="stylesheet" href="site.css?v=20261231c">
 
 </head>
 <body>
@@ -64,8 +64,11 @@
   <section class="block" id="put-on-your-site">
     <h2>Put this clock on your site</h2>
     
-    <div class="embedbox" id="embed-box" data-dark-src="embed/us/" data-light-src="embed/us/?theme=light">
+    <div class="embedbox" id="embed-box">
       <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <div class="embed-choices" role="group" aria-label="Which number to embed">
+        <button type="button" class="embed-choice-btn" data-embed-choice="total" aria-pressed="false">Total</button><button type="button" class="embed-choice-btn" data-embed-choice="per-person" aria-pressed="false">Per person</button><button type="button" class="embed-choice-btn" data-embed-choice="debt-limit-room" aria-pressed="false">Debt-limit room</button><button type="button" class="embed-choice-btn" data-embed-choice="added-today" aria-pressed="false">Added today</button><button type="button" class="embed-choice-btn" data-embed-choice="all" aria-pressed="true">All four</button>
+      </div>
       <div class="embed-theme" role="group" aria-label="Embed colors">
         <button type="button" class="embed-theme-btn" data-embed-theme="dark" aria-pressed="true">Dark</button>
         <button type="button" class="embed-theme-btn" data-embed-theme="light" aria-pressed="false">Light</button>
@@ -74,8 +77,7 @@
       <button class="copy" id="copy-embed" type="button">Copy embed code</button>
       <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
 &lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
-      <textarea id="embed-code-light" hidden readonly aria-hidden="true">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/?theme=light&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
-&lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
+      <script type="application/json" id="embed-choices">{"total": {"height": 172, "darkSrc": "embed/us/total/", "lightSrc": "embed/us/total/?theme=light", "darkCode": "<iframe src=\"https://everydebtclock.com/embed/us/total/\" title=\"US national debt\" width=\"100%\" height=\"172\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>", "lightCode": "<iframe src=\"https://everydebtclock.com/embed/us/total/?theme=light\" title=\"US national debt\" width=\"100%\" height=\"172\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>"}, "per-person": {"height": 152, "darkSrc": "embed/us/per-person/", "lightSrc": "embed/us/per-person/?theme=light", "darkCode": "<iframe src=\"https://everydebtclock.com/embed/us/per-person/\" title=\"US debt per person\" width=\"100%\" height=\"152\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>", "lightCode": "<iframe src=\"https://everydebtclock.com/embed/us/per-person/?theme=light\" title=\"US debt per person\" width=\"100%\" height=\"152\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>"}, "debt-limit-room": {"height": 168, "darkSrc": "embed/us/debt-limit-room/", "lightSrc": "embed/us/debt-limit-room/?theme=light", "darkCode": "<iframe src=\"https://everydebtclock.com/embed/us/debt-limit-room/\" title=\"US debt-limit room left\" width=\"100%\" height=\"168\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>", "lightCode": "<iframe src=\"https://everydebtclock.com/embed/us/debt-limit-room/?theme=light\" title=\"US debt-limit room left\" width=\"100%\" height=\"168\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>"}, "added-today": {"height": 152, "darkSrc": "embed/us/added-today/", "lightSrc": "embed/us/added-today/?theme=light", "darkCode": "<iframe src=\"https://everydebtclock.com/embed/us/added-today/\" title=\"US debt added today\" width=\"100%\" height=\"152\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>", "lightCode": "<iframe src=\"https://everydebtclock.com/embed/us/added-today/?theme=light\" title=\"US debt added today\" width=\"100%\" height=\"152\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>"}, "all": {"height": 560, "darkSrc": "embed/us/", "lightSrc": "embed/us/?theme=light", "darkCode": "<iframe src=\"https://everydebtclock.com/embed/us/\" title=\"US National Debt Ticker\" width=\"100%\" height=\"560\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>", "lightCode": "<iframe src=\"https://everydebtclock.com/embed/us/?theme=light\" title=\"US National Debt Ticker\" width=\"100%\" height=\"560\" style=\"border:0;max-width:100%\" loading=\"lazy\"></iframe>\n<a href=\"https://everydebtclock.com/\">US National Debt Ticker</a>"}}</script>
       <ol class="embed-steps">
         <li>Copy the code.</li>
         <li>Paste it into your site’s HTML, or an HTML/Embed block in WordPress, Squarespace, Wix, Webflow, Ghost, or Substack-style editors.</li>
@@ -97,6 +99,6 @@
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="clock.js?v=20261231a"></script>
+<script src="clock.js?v=20261231c"></script>
 </body>
 </html>
