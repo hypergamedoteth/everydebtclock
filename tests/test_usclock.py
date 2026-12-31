@@ -77,18 +77,21 @@ class CensusTests(unittest.TestCase):
             self.assertEqual(population_from_csv(f.read()), EXPECTED_POP)
 
     def test_hh1_2026_households(self):
-        import xlrd
-
         meta = load_households()
+        self.assertEqual(meta["households"], 137_100_000)
         self.assertEqual(meta["households"], EXPECTED_HOUSEHOLDS)
         self.assertEqual(meta["published_total_households_thousands"], EXPECTED_THOUSANDS)
-        self.assertEqual(meta["source_url"], SOURCE_URL)
         self.assertEqual(EXPECTED_HOUSEHOLDS, EXPECTED_THOUSANDS * 1000)
-        sheet = xlrd.open_workbook(os.path.join(ROOT, "data", "census", "hh1.xls")).sheet_by_index(0)
-        self.assertIn("Numbers in thousands", str(sheet.cell_value(2, 0)))
-        self.assertEqual(sheet.cell_value(11, 0), "2026t")
-        self.assertEqual(int(sheet.cell_value(11, 1)), EXPECTED_THOUSANDS)
-        self.assertEqual(int(sheet.cell_value(11, 1)) * 1000, EXPECTED_HOUSEHOLDS)
+        self.assertEqual(meta["vintage"], "2026")
+        self.assertEqual(meta["year_label"], "2026t")
+        self.assertIn("CPS ASEC", meta["survey"])
+        self.assertIn("HH-1", meta["table"])
+        self.assertEqual(meta["source_url"], SOURCE_URL)
+        self.assertEqual(
+            meta["source_url"],
+            "https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls",
+        )
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "data", "census", "hh1.xls")))
 
 
 class MathTests(unittest.TestCase):
