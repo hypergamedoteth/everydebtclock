@@ -18,29 +18,56 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}, {"@type": "WebSite", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}]}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site.css?v=20261231a">
 
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="../">US National Debt Ticker</a>
-  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  <nav class="top-nav" aria-label="Site">
+    <a class="embed-link" href="../embed/">Embed</a>
+    <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  </nav>
 </header>
 <main class="prose"><h1>Put this clock on your site</h1>
-<p>Paste one of these snippets. The widget shows the live estimate, the per-second pace, the official as-of date, and a credit link. It sets no cookies and loads no analytics.</p>
-<h2>Dark</h2>
-<iframe src="us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>
-<textarea readonly rows="4">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/&quot; title=&quot;US debt clock&quot; width=&quot;100%&quot; height=&quot;168&quot; style=&quot;border:0&quot;&gt;&lt;/iframe&gt;
+<p>One snippet puts the live US debt clock on your site. The preview below is exactly what visitors will see.</p>
+
+    <div class="embedbox" id="embed-box" data-dark-src="us/" data-light-src="us/?theme=light">
+      <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <div class="embed-theme" role="group" aria-label="Embed colors">
+        <button type="button" class="embed-theme-btn" data-embed-theme="dark" aria-pressed="true">Dark</button>
+        <button type="button" class="embed-theme-btn" data-embed-theme="light" aria-pressed="false">Light</button>
+      </div>
+      <iframe id="embed-preview" class="embed-preview" src="us/" title="Live preview of the US National Debt Ticker embed" width="100%" height="560" style="border:0"></iframe>
+      <button class="copy" id="copy-embed" type="button">Copy embed code</button>
+      <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
 &lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
-<h2>Light</h2>
-<iframe src="us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>
-<textarea readonly rows="4">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/?theme=light&quot; title=&quot;US debt clock&quot; width=&quot;100%&quot; height=&quot;168&quot; style=&quot;border:0&quot;&gt;&lt;/iframe&gt;
+      <textarea id="embed-code-light" hidden readonly aria-hidden="true">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/?theme=light&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
 &lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
-<h2>Script snippet</h2>
-<textarea readonly rows="4">&lt;script src=&quot;https://everydebtclock.com/embed/us/widget.js&quot; async&gt;&lt;/script&gt;
-&lt;div data-everydebtclock=&quot;us&quot;&gt;&lt;/div&gt;</textarea>
+      <ol class="embed-steps">
+        <li>Copy the code.</li>
+        <li>Paste it into your site’s HTML, or an HTML/Embed block in WordPress, Squarespace, Wix, Webflow, Ghost, or Substack-style editors.</li>
+        <li>Done. It updates itself every day.</li>
+      </ol>
+    </div>
+
 <p class="muted">Official close $40,898,974,607,447.85 as of Dec 29, 2026.</p>
+<h2>WordPress</h2>
+<p>In WordPress, add a Custom HTML block and paste the code into that block.</p>
+<h2>FAQ</h2>
+<h3>Is it free?</h3>
+<p>Yes. You can put the clock on your site at no cost.</p>
+<h3>Does it update automatically?</h3>
+<p>Yes. The live estimates tick on their own, and the official figures refresh when this site updates each day.</p>
+<h3>Can I change the size?</h3>
+<p>Yes. Change the iframe height and keep <code>width="100%"</code> so it fits the page. For a shorter widget that shows only the total, use <code>https://everydebtclock.com/embed/us/?show=total</code> and a smaller height.</p>
+<h3>Dark or light?</h3>
+<p>Use the Dark and Light buttons above. Light adds <code>?theme=light</code> to the embed address, and the code updates with it.</p>
+<h3>What does it show?</h3>
+<p>By default the widget shows the live US national debt estimate, debt per person, debt-limit room left, and the amount added since midnight Central Time. Each live figure is an estimate. The official figure and date sit under each one.</p>
+<h3>Where do the numbers come from?</h3>
+<p>Total debt and the daily pace come from U.S. Treasury Debt to the Penny. Debt-limit room comes from the Daily Treasury Statement. Per person uses the Census Vintage 2026 resident population.</p>
 </main>
 <footer class="site-foot">
   <a href="../methodology/">Methodology</a> ·
@@ -51,6 +78,6 @@
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="../clock.js"></script>
+<script src="../clock.js?v=20261231a"></script>
 </body>
 </html>

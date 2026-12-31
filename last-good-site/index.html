@@ -18,14 +18,17 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}, {"@type": "WebSite", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}]}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=20261231a">
 
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="./">US National Debt Ticker</a>
-  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  <nav class="top-nav" aria-label="Site">
+    <a class="embed-link" href="#put-on-your-site">Embed</a>
+    <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  </nav>
 </header>
 
 <main>
@@ -39,10 +42,10 @@
       <p>The official US national debt is $40,898,974,607,447.85 as of Dec 29, 2026. Per person is $119,484.66. Debt-limit room left is $409,293,000,000.00 as of Dec 29, 2026. The pace is $7.8 billion a day. Source: U.S. Treasury. The live estimates need JavaScript.</p>
     </noscript>
   </section>
-  <section class="facts" aria-label="Official figures">
+  <section class="facts" aria-label="Live estimates">
     <div class="fact"><span class="lbl" id="per-person-label">Per person</span><span class="val num" id="per-person">$119,484.66</span><span class="when">Official: $119,484.66, Treasury Dec 29, 2026 ÷ Census 342,294,771 residents on Jul 1, 2026</span></div>
     <div class="fact"><span class="lbl" id="headroom-label">Debt-limit room left</span><span class="val num" id="headroom">$409,293,000,000.00</span><span class="when">Official: $409,293,000,000.00, Daily Treasury Statement, Dec 29, 2026. The official limit uses debt subject to the limit, not total public debt.</span></div>
-    <div class="fact"><span class="lbl">Pace per day</span><span class="val num">$7.8 billion</span><span class="when">90-day least-squares trend. An estimate, not an official daily change.</span><span class="when">Added since midnight CT (estimate): <span class="num" id="added-today">Needs JavaScript</span></span></div>
+    <div class="fact"><span class="lbl" id="added-today-label">Pace per day</span><span class="val num" id="added-today">$7.8 billion</span><span class="when">$7.8 billion a day, 90-day trend. An estimate, not an official daily change.</span></div>
   </section>
   <section class="block">
     <h2>Official figure</h2>
@@ -58,16 +61,29 @@
     <h2>$41 trillion</h2>
     <p>At the recent pace, total public debt is projected to cross <b>$41 trillion</b> on <b>January 11, 2027</b>, around 8:57 PM CT. That date is a projection from the latest official close, not a Treasury forecast. It is total public debt, not debt subject to the statutory limit.</p>
   </section>
-  <section class="block">
+  <section class="block" id="put-on-your-site">
     <h2>Put this clock on your site</h2>
-    <div class="embedbox">
-      <p>Free US debt clock. No cookies and no analytics inside the widget. Credit stays on the widget.</p>
-      <button class="copy" id="copy-embed" type="button">Copy code</button>
-      <iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>
-      <textarea id="embed-code" readonly spellcheck="false">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/&quot; title=&quot;US debt clock&quot; width=&quot;100%&quot; height=&quot;168&quot; style=&quot;border:0&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
+    
+    <div class="embedbox" id="embed-box" data-dark-src="embed/us/" data-light-src="embed/us/?theme=light">
+      <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <div class="embed-theme" role="group" aria-label="Embed colors">
+        <button type="button" class="embed-theme-btn" data-embed-theme="dark" aria-pressed="true">Dark</button>
+        <button type="button" class="embed-theme-btn" data-embed-theme="light" aria-pressed="false">Light</button>
+      </div>
+      <iframe id="embed-preview" class="embed-preview" src="embed/us/" title="Live preview of the US National Debt Ticker embed" width="100%" height="560" style="border:0"></iframe>
+      <button class="copy" id="copy-embed" type="button">Copy embed code</button>
+      <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
 &lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
-      <p><a href="embed/">Embed options</a>, including a light version.</p>
+      <textarea id="embed-code-light" hidden readonly aria-hidden="true">&lt;iframe src=&quot;https://everydebtclock.com/embed/us/?theme=light&quot; title=&quot;US National Debt Ticker&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0;max-width:100%&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;
+&lt;a href=&quot;https://everydebtclock.com/&quot;&gt;US National Debt Ticker&lt;/a&gt;</textarea>
+      <ol class="embed-steps">
+        <li>Copy the code.</li>
+        <li>Paste it into your site’s HTML, or an HTML/Embed block in WordPress, Squarespace, Wix, Webflow, Ghost, or Substack-style editors.</li>
+        <li>Done. It updates itself every day.</li>
+      </ol>
     </div>
+
+    <p class="note"><a href="embed/">Embed help and FAQ</a>.</p>
   </section>
 </main>
 <script type="application/json" id="clock-data">{"treasury_record_date": "2026-12-29", "total_debt_official": "40898974607447.85", "t0": 1798606799.0, "rate_per_second": 90534.69835518055, "held_at_debt_limit": false, "census_population_official": 342294771, "debt_per_person_official": "119484.66", "debt_limit_headroom": "409293000000.00", "pace_per_day": 7822197937.887599, "stale": false, "treasury_latest_seen": "2026-12-29"}</script>
@@ -81,6 +97,6 @@
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="clock.js"></script>
+<script src="clock.js?v=20261231a"></script>
 </body>
 </html>
