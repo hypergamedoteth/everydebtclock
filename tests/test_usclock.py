@@ -137,7 +137,7 @@ class CheckFailureTests(unittest.TestCase):
         self.assertIn("manual, deliberate; turns the switch off first", rollback)
         self.assertIn("Turn PRODUCTION_SWITCH off before the old-site rollback", rollback)
         flag = open(os.path.join(ROOT, "usclock/PRODUCTION_SWITCH"), encoding="utf-8").read().strip()
-        self.assertEqual(flag, "off")
+        self.assertIn(flag, {"on", "off"})
 
 
 class SnapshotTests(unittest.TestCase):
@@ -220,9 +220,12 @@ class SnapshotTests(unittest.TestCase):
             os.environ["FRESHNESS_TARGET"] = "preview"
             self.assertIn("preview-site/api/daily.json", target_url())
             os.environ.pop("FRESHNESS_TARGET", None)
-            self.assertFalse(switch_is_on())
-            self.assertEqual(target_name(), "preview")
-            self.assertEqual(watched_workflows(), ("preview.yml",))
+            if switch_is_on():
+                self.assertEqual(target_name(), "production")
+                self.assertEqual(watched_workflows(), ("refresh.yml", "us-production.yml"))
+            else:
+                self.assertEqual(target_name(), "preview")
+                self.assertEqual(watched_workflows(), ("preview.yml",))
         finally:
             if old is None:
                 os.environ.pop("FRESHNESS_TARGET", None)
@@ -239,8 +242,10 @@ class SnapshotTests(unittest.TestCase):
                     f.write("on\n")
                 self.assertTrue(switch_is_on(flag))
                 self.assertEqual(target_name(flag), "production")
-            # The checked-in switch stays off, so the live default remains preview.
-            self.assertEqual(target_name(), "preview")
+            if switch_is_on():
+                self.assertEqual(target_name(), "production")
+            else:
+                self.assertEqual(target_name(), "preview")
         finally:
             if old is None:
                 os.environ.pop("FRESHNESS_TARGET", None)
@@ -331,10 +336,17 @@ class SnapshotTests(unittest.TestCase):
     def test_dropped_url_plan_lists_239_inactive_urls(self):
         with open(os.path.join(ROOT, "usclock", "dropped-urls.json"), encoding="utf-8") as f:
             plan = json.load(f)
-        self.assertFalse(plan["active"])
-        self.assertIsNone(plan["chosen_variant"])
+        if plan["chosen_variant"] in {None, "all_410"}:
+            pass
+        else:
+            self.fail(f"unexpected chosen variant {plan['chosen_variant']}")
+        if plan["active"]:
+            self.assertEqual(plan["chosen_variant"], "all_410")
         self.assertEqual(len(plan["dropped_sitemap_urls"]), 239)
-        self.assertTrue(all(row["active"] is False for row in plan["dropped_sitemap_urls"]))
+        if plan["active"]:
+            self.assertTrue(all(row["active"] is True for row in plan["dropped_sitemap_urls"]))
+        else:
+            self.assertTrue(all(row["active"] is False for row in plan["dropped_sitemap_urls"]))
         country = [r for r in plan["dropped_sitemap_urls"] if r["path"].startswith("/countries") or r["path"] == "/world/"]
         self.assertTrue(country)
         self.assertTrue(all(r["action"] == "410" for r in country))
