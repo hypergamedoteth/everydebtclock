@@ -31,17 +31,51 @@
   if (!dataEl) return;
   var C = JSON.parse(dataEl.textContent);
   var live = document.getElementById("live");
+  var perPerson = document.getElementById("per-person");
+  var perPersonLabel = document.getElementById("per-person-label");
+  var headroom = document.getElementById("headroom");
+  var headroomLabel = document.getElementById("headroom-label");
+  var addedToday = document.getElementById("added-today");
   var notice = document.getElementById("stale-notice");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var population = Number(C.census_population_official);
 
   function value(now) {
     if (C.held_at_debt_limit || now <= C.t0) return Number(C.total_debt_official);
     return Number(C.total_debt_official) + Number(C.rate_per_second) * (now - C.t0);
   }
+  function secondsSinceMidnightCT(nowMs) {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Chicago",
+      hourCycle: "h23",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    }).formatToParts(new Date(nowMs));
+    var map = {};
+    parts.forEach(function (part) { map[part.type] = part.value; });
+    return Number(map.hour) * 3600 + Number(map.minute) * 60 + Number(map.second);
+  }
   function paint() {
-    if (!live) return;
-    live.textContent = nf.format(value(Date.now() / 1000));
+    var nowMs = Date.now();
+    var now = nowMs / 1000;
+    var total = value(now);
+    if (live) live.textContent = nf.format(total);
+    if (perPerson && population > 0) {
+      perPerson.textContent = nf.format(total / population);
+      if (perPersonLabel) perPersonLabel.textContent = "Per person · live estimate";
+    }
+    if (headroom) {
+      var left = Number(C.debt_limit_headroom);
+      if (!C.held_at_debt_limit && now > C.t0) left -= Number(C.rate_per_second) * (now - C.t0);
+      if (left < 0) left = 0;
+      headroom.textContent = left <= 0 ? "At the limit (estimate)" : nf.format(left);
+      if (headroomLabel) headroomLabel.textContent = "Debt-limit room left · Estimate";
+    }
+    if (addedToday) {
+      addedToday.textContent = nf.format(Number(C.rate_per_second) * secondsSinceMidnightCT(nowMs));
+    }
   }
   paint();
   if (!reduce) {
@@ -64,7 +98,12 @@
     var y = d.getUTCFullYear();
     return holidays(y).indexOf(iso) < 0 && holidays(y + 1).indexOf(iso) < 0;
   }
+  function day(iso) {
+    return iso ? String(iso).slice(0, 10) : "";
+  }
   function bdayBehind(site, newest) {
+    site = day(site);
+    newest = day(newest);
     if (!site || !newest || newest <= site) return false;
     var d = new Date(site + "T00:00:00Z");
     var n = 0;
@@ -78,9 +117,12 @@
   }
   function showStale(treasuryDate) {
     if (!notice) return;
-    if (bdayBehind(C.treasury_record_date, treasuryDate) || C.stale) {
+    var behind = bdayBehind(C.treasury_record_date, treasuryDate);
+    if (behind) {
       notice.hidden = false;
       notice.textContent = "Update pending: Treasury has published a newer figure than this page. The official amount below is still the last figure this clock stored, with its real date.";
+    } else if (!C.stale) {
+      notice.hidden = true;
     }
   }
   if (C.stale) showStale(C.treasury_latest_seen || C.treasury_record_date);

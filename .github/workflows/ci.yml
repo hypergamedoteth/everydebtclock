@@ -72,7 +72,13 @@ jobs:
           test -f preview-site/index.html
           test -f preview-site/api/daily.json
           test -f preview-site/embed/us/index.html
-          grep -q "US Debt Clock: Live National Debt" preview-site/index.html
+          grep -q "US National Debt Ticker: Live National Debt" preview-site/index.html
+          grep -q 'rel="canonical" href="https://everydebtclock.com/"' preview-site/index.html
+          grep -q "US National Debt Ticker" preview-site/llms.txt
+          if grep -RIl "Every Debt Clock" preview-site; then
+            echo "old brand found in preview"
+            exit 1
+          fi
           grep -q "342294771\|342,294,771" preview-site/index.html
           if grep -RIl "per household" preview-site; then
             echo "per-household figure found"

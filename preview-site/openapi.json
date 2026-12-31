@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Every Debt Clock US feeds",
+    "title": "US National Debt Ticker US feeds",
     "version": "3.0.0",
-    "description": "Static JSON and CSV files. Free. Attribution: Every Debt Clock, from U.S. Treasury Debt to the Penny."
+    "description": "Static JSON and CSV files. Free. Attribution: US National Debt Ticker, from U.S. Treasury Debt to the Penny."
   },
   "paths": {
     "/api/daily.json": {

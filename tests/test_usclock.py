@@ -158,12 +158,20 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(daily["as_of"]["census_population"], "2026-07-01")
         with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
             home = f.read()
-        self.assertIn("US Debt Clock: Live National Debt", home)
+        self.assertIn("US National Debt Ticker: Live National Debt", home)
+        self.assertIn("US National Debt Ticker", home)
+        self.assertNotIn("Every Debt Clock", home)
+        self.assertIn('property="og:site_name" content="US National Debt Ticker"', home)
+        self.assertIn('"name": "US National Debt Ticker"', home)
         whole, frac = snap["total_debt_official"].split(".")
         pretty = f"${int(whole):,}.{frac}"
         self.assertIn(pretty, home)
         self.assertIn(snap["debt_per_person_official"], home.replace(",", "").replace("$", "") or home)
         self.assertIn("Live estimate", home)
+        self.assertIn('id="per-person"', home)
+        self.assertIn('id="headroom"', home)
+        self.assertIn("Official: $119,484.66, Treasury", home)
+        self.assertIn('id="stale-notice" hidden', home)
         self.assertIn("https://everydebtclock.com/embed/us/", home)
         self.assertNotIn('src="embed/us/"', home.split("embed-code", 1)[1])
         self.assertNotIn("per household", home.lower())
@@ -176,6 +184,8 @@ class SnapshotTests(unittest.TestCase):
             embed = f.read()
         self.assertIn("https://everydebtclock.com/embed/us/", embed)
         self.assertIn("https://everydebtclock.com/embed/us/?theme=light", embed)
+        self.assertIn(">US National Debt Ticker</a>", embed)
+        self.assertNotIn("EveryDebtClock.com", embed)
         with open(os.path.join(site, "404.html"), encoding="utf-8") as f:
             missing = f.read()
         self.assertIn('href="/site.css"', missing)
@@ -211,6 +221,8 @@ class SnapshotTests(unittest.TestCase):
                 privacy = f.read()
             self.assertNotIn("This preview", privacy)
             self.assertIn("This site and the US clock pages", privacy)
+            self.assertIn("US National Debt Ticker", privacy)
+            self.assertNotIn("Every Debt Clock", home)
             with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
                 method = f.read()
             self.assertIn('class="block backtest"', method)
@@ -362,6 +374,78 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(country_b)
         self.assertTrue(all(r["action"] == "410" for r in country_b))
         self.assertTrue(all(r["active"] is False for r in variant_b))
+
+    def test_per_person_ticks_and_banner_stays_hidden_when_current(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call(
+                [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", "production", "--out", tmp],
+                cwd=ROOT,
+            )
+            with open(os.path.join(tmp, "index.html"), encoding="utf-8") as f:
+                home = f.read()
+            self.assertIn('id="per-person"', home)
+            self.assertIn("$119,484.66", home)
+            self.assertIn("Official: $119,484.66, Treasury Dec 29, 2026", home)
+            self.assertIn('id="stale-notice" hidden', home)
+            self.assertIn('id="headroom"', home)
+            self.assertIn("$409,293,000,000.00", home)
+            with open(os.path.join(tmp, "embed", "us", "index.html"), encoding="utf-8") as f:
+                embed = f.read()
+            self.assertNotIn("per person", embed.lower())
+            script = os.path.join(tmp, "clock.js")
+            node = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const data = html.split('id="clock-data">')[1].split("</script>")[0];
+const nodes = {
+  "clock-data": { textContent: data },
+  live: { textContent: "" },
+  "per-person": { textContent: "$119,484.66" },
+  "per-person-label": { textContent: "Per person" },
+  headroom: { textContent: "$409,293,000,000.00" },
+  "headroom-label": { textContent: "Debt-limit room left" },
+  "added-today": { textContent: "Needs JavaScript" },
+  "stale-notice": { hidden: true, textContent: "Update pending" },
+  theme: null,
+};
+global.document = {
+  documentElement: { classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} } },
+  getElementById(id) { return nodes[id] || null; },
+  querySelector() { return null; },
+};
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.location = { search: "" };
+global.window = { matchMedia() { return { matches: true }; } };
+global.matchMedia = global.window.matchMedia;
+global.fetch = async () => ({ json: async () => ({ data: [{ record_date: "2026-12-29" }] }) });
+eval(fs.readFileSync(process.argv[2], "utf8"));
+setTimeout(() => {
+  const per = nodes["per-person"].textContent;
+  const head = nodes.headroom.textContent;
+  const added = nodes["added-today"].textContent;
+  const hidden = nodes["stale-notice"].hidden;
+  const label = nodes["per-person-label"].textContent;
+  const headLabel = nodes["headroom-label"].textContent;
+  if (!label.includes("live estimate")) throw new Error("label " + label);
+  if (!headLabel.includes("Estimate")) throw new Error("headroom label " + headLabel);
+  if (per === "$119,484.66") throw new Error("per person did not tick: " + per);
+  if (head === "$409,293,000,000.00") throw new Error("headroom did not tick: " + head);
+  if (!added || added === "Needs JavaScript") throw new Error("added today missing: " + added);
+  if (!hidden) throw new Error("banner shown for current Treasury date");
+  console.log(JSON.stringify({ per, head, added, hidden, label, headLabel, live: nodes.live.textContent }));
+  process.exit(0);
+}, 30);
+"""
+            out = subprocess.check_output(["node", "-e", node, os.path.join(tmp, "index.html"), script], cwd=ROOT, text=True, timeout=10)
+            payload = json.loads(out)
+            self.assertIn("live estimate", payload["label"])
+            self.assertIn("Estimate", payload["headLabel"])
+            self.assertNotEqual(payload["per"], "$119,484.66")
+            self.assertNotEqual(payload["head"], "$409,293,000,000.00")
+            self.assertNotEqual(payload["added"], "Needs JavaScript")
+            self.assertTrue(payload["hidden"])
+            self.assertIn("debt subject to the limit", home)
+            self.assertIn("Needs JavaScript", home)
 
 
 if __name__ == "__main__":

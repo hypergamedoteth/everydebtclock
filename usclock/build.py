@@ -117,6 +117,21 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(canon)}">
 {robots}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="US National Debt Ticker">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:url" content="{esc(canon)}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(description)}">
+<script type="application/ld+json">{json.dumps({
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "Organization", "name": "US National Debt Ticker", "url": SITE + "/"},
+            {"@type": "WebSite", "name": "US National Debt Ticker", "url": SITE + "/"},
+        ],
+    })}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="{rel(path)}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{rel(path)}site.css">
@@ -125,7 +140,7 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="{rel(path) or './'}">Every Debt Clock</a>
+  <a class="brand" href="{rel(path) or './'}">US National Debt Ticker</a>
   <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
 </header>
 {body}
@@ -135,7 +150,7 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
   <a href="{rel(path)}privacy/">Privacy</a> ·
   <a href="{rel(path)}terms/">Terms</a> ·
   <a href="{rel(path)}contact/">Contact</a><br>
-  Independent site, not affiliated with the U.S. government.
+  US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
 <script src="{rel(path)}clock.js"></script>
@@ -227,24 +242,24 @@ def homepage(snap: dict, daily: dict) -> str:
     preview_frame = '<iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>'
     embed = (
         f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>\n'
-        f'<a href="{SITE}/">US debt clock by EveryDebtClock.com</a>'
+        f'<a href="{SITE}/">US National Debt Ticker</a>'
     )
     body = f"""
 <main>
   <section class="hero">
     <p class="kicker">Live estimate</p>
-    <h1>US Debt Clock: Live National Debt</h1>
+    <h1>US National Debt Ticker: Live National Debt</h1>
     <p class="live num" id="live">{esc(official)}</p>
     <p class="quiet">Live estimate · Official: {esc(official)} as of {esc(date)} · U.S. Treasury, Debt to the Penny</p>
     <p class="notice" id="stale-notice"{stale_hidden}>Update pending: Treasury has published a newer figure. The official amount on this page is {esc(official)} as of {esc(date)}.</p>
     <noscript>
-      <p>The official US national debt is {esc(official)} as of {esc(date)}. Source: U.S. Treasury, Debt to the Penny. The live estimate needs JavaScript.</p>
+      <p>The official US national debt is {esc(official)} as of {esc(date)}. Per person is {esc(pp)}. Debt-limit room left is {esc(headroom)} as of {esc(dts_date)}. The pace is {esc(pace)} a day. Source: U.S. Treasury. The live estimates need JavaScript.</p>
     </noscript>
   </section>
   <section class="facts" aria-label="Official figures">
-    <div class="fact"><span class="lbl">Per person</span><span class="val num">{esc(pp)}</span><span class="when">Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
-    <div class="fact"><span class="lbl">Debt-limit room left</span><span class="val num">{esc(headroom)}</span><span class="when">Daily Treasury Statement, {esc(dts_date)}</span></div>
-    <div class="fact"><span class="lbl">Pace per day</span><span class="val num">{esc(pace)}</span><span class="when">90-day least-squares trend. An estimate, not an official daily change.</span></div>
+    <div class="fact"><span class="lbl" id="per-person-label">Per person</span><span class="val num" id="per-person">{esc(pp)}</span><span class="when">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
+    <div class="fact"><span class="lbl" id="headroom-label">Debt-limit room left</span><span class="val num" id="headroom">{esc(headroom)}</span><span class="when">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</span></div>
+    <div class="fact"><span class="lbl">Pace per day</span><span class="val num">{esc(pace)}</span><span class="when">90-day least-squares trend. An estimate, not an official daily change.</span><span class="when">Added since midnight CT (estimate): <span class="num" id="added-today">Needs JavaScript</span></span></div>
   </section>
   <section class="block">
     <h2>Official figure</h2>
@@ -277,6 +292,10 @@ def homepage(snap: dict, daily: dict) -> str:
         "t0": snap["t0"],
         "rate_per_second": snap["rate_per_second"],
         "held_at_debt_limit": snap["held_at_debt_limit"],
+        "census_population_official": snap["census_population_official"],
+        "debt_per_person_official": snap["debt_per_person_official"],
+        "debt_limit_headroom": snap["debt_limit_headroom"],
+        "pace_per_day": snap["pace_per_day"],
         "stale": daily["stale"],
         "treasury_latest_seen": daily.get("treasury_latest_seen"),
     })}</script>
@@ -286,7 +305,7 @@ def homepage(snap: dict, daily: dict) -> str:
         f"{pp} per person. Live figure is an estimate from Treasury Debt to the Penny."
     )
     return layout(
-        "US Debt Clock: Live National Debt | Every Debt Clock",
+        "US National Debt Ticker: Live National Debt | US National Debt Ticker",
         body,
         "/",
         desc,
@@ -326,16 +345,16 @@ def methodology(snap: dict) -> str:
 <h2>Revisions and missing days</h2>
 <p>Each refresh re-downloads recent Debt to the Penny history. If Treasury revised an earlier record, the stored series is updated and the change is logged. If a source cannot be read, the build stops rather than publishing a guessed figure.</p>
 """
-    return simple_page("/methodology/", "Methodology | Every Debt Clock", "Methodology", inner)
+    return simple_page("/methodology/", "Methodology | US National Debt Ticker", "Methodology", inner)
 
 
 def about() -> str:
     inner = """
-<p>Every Debt Clock is an independent site run by Hypergame LLC, a Texas limited liability company. It publishes one US national debt clock from official figures.</p>
+<p>US National Debt Ticker is an independent site run by Hypergame LLC, a Texas limited liability company. It publishes one US national debt clock from official figures.</p>
 <p>The live number is an estimate. The official Treasury figure and its date sit beside it. Per person uses the Census resident population. Debt-limit room left uses the Daily Treasury Statement.</p>
 <p>We are not affiliated with the U.S. government. Nothing here is financial advice.</p>
 """
-    return simple_page("/about/", "About | Every Debt Clock", "About", inner)
+    return simple_page("/about/", "About | US National Debt Ticker", "About", inner)
 
 
 def privacy() -> str:
@@ -351,17 +370,17 @@ def privacy() -> str:
 <p>{host}</p>
 <p>Questions: <a href="../contact/">contact</a>.</p>
 """
-    return simple_page("/privacy/", "Privacy | Every Debt Clock", "Privacy", inner)
+    return simple_page("/privacy/", "Privacy | US National Debt Ticker", "Privacy", inner)
 
 
 def terms() -> str:
     inner = """
-<p>Every Debt Clock is operated by Hypergame LLC. The site is information only. It is not financial, investment, tax, or legal advice.</p>
+<p>US National Debt Ticker is operated by Hypergame LLC. The site is information only. It is not financial, investment, tax, or legal advice.</p>
 <p>Figures come from official sources named on the methodology page. A live clock is a projection from the latest official number, not a new official release.</p>
 <p>You may embed the US clock if you keep the credit link. Do not present it as an official government display.</p>
 <p>These terms are governed by the laws of the State of Texas.</p>
 """
-    return simple_page("/terms/", "Terms | Every Debt Clock", "Terms", inner)
+    return simple_page("/terms/", "Terms | US National Debt Ticker", "Terms", inner)
 
 
 def contact() -> str:
@@ -369,7 +388,7 @@ def contact() -> str:
 <p>Email <a href="mailto:hello@everydebtclock.com">hello@everydebtclock.com</a>.</p>
 <p>Use this address for questions about the figures, corrections, or the free embed. If you are writing about a number, include the figure and its date.</p>
 """
-    return simple_page("/contact/", "Contact | Every Debt Clock", "Contact", inner)
+    return simple_page("/contact/", "Contact | US National Debt Ticker", "Contact", inner)
 
 
 def embed_index(snap: dict) -> str:
@@ -385,15 +404,15 @@ def embed_index(snap: dict) -> str:
 <p>Paste one of these snippets. The widget shows the live estimate, the per-second pace, the official as-of date, and a credit link. It sets no cookies and loads no analytics.</p>
 <h2>Dark</h2>
 {dark_preview}
-<textarea readonly rows="4">{esc(dark + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
+<textarea readonly rows="4">{esc(dark + chr(10) + '<a href="https://everydebtclock.com/">US National Debt Ticker</a>')}</textarea>
 <h2>Light</h2>
 {light_preview}
-<textarea readonly rows="4">{esc(light + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
+<textarea readonly rows="4">{esc(light + chr(10) + '<a href="https://everydebtclock.com/">US National Debt Ticker</a>')}</textarea>
 <h2>Script snippet</h2>
 <textarea readonly rows="4">{esc(script)}</textarea>
 <p class="muted">Official close {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}.</p>
 """
-    return simple_page("/embed/", "Put the US debt clock on your site | Every Debt Clock", "Put this clock on your site", inner)
+    return simple_page("/embed/", "Put the US debt clock on your site | US National Debt Ticker", "Put this clock on your site", inner)
 
 
 def embed_widget(snap: dict) -> str:
@@ -432,7 +451,7 @@ a{{color:var(--accent)}}
   <div class="v" id="v">{esc(fmt_usd(snap['total_debt_official']))}</div>
   <div class="r" id="r"></div>
   <div class="s">Official: {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}</div>
-  <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US debt clock by EveryDebtClock.com</a></div>
+  <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US National Debt Ticker</a></div>
 </div>
 <script type="application/json" id="c">{json.dumps(payload)}</script>
 <script src="embed.js"></script>
@@ -457,7 +476,7 @@ def widget_js() -> str:
 
 
 def llms(snap: dict) -> str:
-    return f"""# Every Debt Clock
+    return f"""# US National Debt Ticker
 https://everydebtclock.com/
 
 US national debt clock. Official total {fmt_usd(snap['total_debt_official'])} as of {fmt_date(snap['treasury_record_date'])} (U.S. Treasury, Debt to the Penny). The live ticking figure is an estimate. Per person is {fmt_usd(snap['debt_per_person_official'])}, the official total divided by Census Vintage 2026 ({snap['census_population_official']:,} residents on {fmt_date(snap['census_population_date'])}).
@@ -487,9 +506,9 @@ def openapi() -> str:
         {
             "openapi": "3.0.3",
             "info": {
-                "title": "Every Debt Clock US feeds",
+                "title": "US National Debt Ticker US feeds",
                 "version": "3.0.0",
-                "description": "Static JSON and CSV files. Free. Attribution: Every Debt Clock, from U.S. Treasury Debt to the Penny.",
+                "description": "Static JSON and CSV files. Free. Attribution: US National Debt Ticker, from U.S. Treasury Debt to the Penny.",
             },
             "paths": {
                 "/api/daily.json": {"get": {"summary": "Latest official US total, dates, headroom, per person"}},
@@ -532,7 +551,9 @@ def build(out: str) -> dict:
     for name in ("us-debt-daily.csv", "us-debt-daily.json", "us-debt-annual.csv", "us-debt-annual.json", "us-debt-by-year.csv"):
         src = os.path.join(ROOT, "data", name)
         if os.path.exists(src):
-            shutil.copy(src, os.path.join(out, "data", name))
+            text = open(src, encoding="utf-8").read().replace("Every Debt Clock", "US National Debt Ticker")
+            with open(os.path.join(out, "data", name), "w", encoding="utf-8") as f:
+                f.write(text)
     val_src = os.path.join(ROOT, "data", "us_validation_log.csv")
     if os.path.exists(val_src):
         shutil.copy(val_src, os.path.join(out, "data", "validation_log.csv"))
@@ -569,7 +590,7 @@ def not_found_page() -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Not found | Every Debt Clock</title>
+<title>Not found | US National Debt Ticker</title>
 <meta name="description" content="Page not found">
 <link rel="canonical" href="https://everydebtclock.com/">
 <meta name="robots" content="noindex,nofollow">
@@ -579,17 +600,17 @@ def not_found_page() -> str:
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="/">Every Debt Clock</a>
+  <a class="brand" href="/">US National Debt Ticker</a>
   <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
 </header>
-<main class="prose"><h1>Page not found</h1><p>This address is not a page on Every Debt Clock. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
+<main class="prose"><h1>Page not found</h1><p>This address is not a page on US National Debt Ticker. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
 <footer class="site-foot">
   <a href="/methodology/">Methodology</a> ·
   <a href="/about/">About</a> ·
   <a href="/privacy/">Privacy</a> ·
   <a href="/terms/">Terms</a> ·
   <a href="/contact/">Contact</a><br>
-  Independent site, not affiliated with the U.S. government.
+  US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
 <script src="/clock.js"></script>
