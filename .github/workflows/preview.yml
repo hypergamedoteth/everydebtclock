@@ -1,0 +1,70 @@
+name: Preview US clock
+
+# Builds the US-only site and publishes preview-site/ on this branch.
+# Does not deploy GitHub Pages, does not publish a Worker, and does not touch
+# everydebtclock.com. Scheduled runs fire only after this file is on main;
+# until then use workflow_dispatch or a push to the preview branch.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/us-only-restart-79dc
+    paths-ignore:
+      - "preview-site/**"
+  schedule:
+    - cron: "30 11 * * *"
+    - cron: "*/15 19-20 * * 1-5"
+    - cron: "0 21 * * 1-5"
+    - cron: "30 20 * * 1-5"
+    - cron: "30 21 * * 1-5"
+    - cron: "45 21 * * 1-5"
+    - cron: "30 23 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-us-clock
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Remember the published official figure
+        id: before
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = "preview-site/api/daily.json"
+          daily = json.load(open(path)) if os.path.exists(path) else {}
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"date={daily.get('treasury_record_date','')}\n")
+              f.write(f"total={daily.get('total_debt_official_exact','')}\n")
+          PY
+      - name: Fetch US inputs
+        run: python3 usclock/fetch.py
+      - name: Build preview
+        run: python3 usclock/build.py --mode preview --out preview-site
+      - name: Test
+        run: python3 -m unittest tests.test_usclock -v
+      - name: Publish preview-site on this branch only
+        run: |
+          new_date=$(python3 -c "import json; print(json.load(open('preview-site/api/daily.json'))['treasury_record_date'])")
+          new_total=$(python3 -c "import json; print(json.load(open('preview-site/api/daily.json'))['total_debt_official_exact'])")
+          if [ "$new_date" = "${{ steps.before.outputs.date }}" ] && [ "$new_total" = "${{ steps.before.outputs.total }}" ]; then
+            echo "Official figure unchanged. Preview files already published."
+            exit 0
+          fi
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/us_clock.json data/us-debt-daily.csv data/us-debt-daily.json data/us_validation_log.csv preview-site
+          git diff --cached --quiet && exit 0
+          git commit -m "preview: refresh US clock $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

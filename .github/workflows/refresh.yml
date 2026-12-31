@@ -33,14 +33,32 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: refresh-deploy
   cancel-in-progress: false
 
 jobs:
+  # Production Pages publishing stays on main. A dispatch or other ref on this
+  # branch must not rebuild or deploy everydebtclock.com.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse production publish off main
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "Production refresh is disabled off main (${GITHUB_REF}). Use the preview workflow."
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            exit 1
+          fi
+
   # Cheap gate (no installs): decides whether this run fetches, commits and deploys.
   gate:
+    needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -60,13 +78,95 @@ jobs:
             echo "### No new Treasury record (latest ${{ steps.check.outputs.latest }}, committed ${{ steps.check.outputs.committed }}). Skipped fetch, commit and deploy." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  refresh:
+  switch:
     needs: gate
     if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      us: ${{ steps.read.outputs.us }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH 2>/dev/null || echo off)
+          echo "us=${flag:-off}" >> "$GITHUB_OUTPUT"
+          echo "US production switch is ${flag:-off}. Country guards stay on the old path until this is on."
+
+  # US-only production path. Off unless usclock/PRODUCTION_SWITCH is on.
+  # This path never runs pipeline/check_guards.py.
+  us_refresh:
+    needs: [gate, switch]
+    if: needs.gate.outputs.run == 'true' && needs.switch.outputs.us == 'on' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Exit unless the US switch is still on
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH 2>/dev/null || echo off)
+          if [ "$flag" != "on" ]; then
+            echo "PRODUCTION_SWITCH is $flag. US refresh exits."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the three official US inputs
+        run: python3 usclock/fetch.py
+      - name: Build production mode
+        run: python3 usclock/build.py --mode production --out _site
+      - name: US checks only
+        run: python3 -m unittest tests.test_usclock -v
+      - name: Re-check the switch just before deploy
+        run: |
+          git fetch origin main
+          flag=$(git show origin/main:usclock/PRODUCTION_SWITCH | tr -d '[:space:]')
+          if [ "$flag" != "on" ]; then
+            echo "PRODUCTION_SWITCH is $flag. Not deploying the US clock."
+            exit 1
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+      - name: Save the deployed US build as last-good
+        run: |
+          python3 usclock/last_good.py save --site _site
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-good-site usclock/last-good.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Save last-good US production snapshot"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Close the production-refresh failure issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 usclock/alert_failure.py --close
+      - name: Open an EDC ALERT issue for the failed production run
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 usclock/alert_failure.py
+
+  refresh:
+    needs: [gate, switch]
+    if: needs.gate.outputs.run == 'true' && needs.switch.outputs.us != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Exit right away if the US switch is on
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH 2>/dev/null || echo off)
+          if [ "$flag" = "on" ]; then
+            echo "PRODUCTION_SWITCH is on. Old refresh exits so it cannot restore the country site."
+            exit 1
+          fi
 
       - uses: actions/setup-python@v5
         with:
@@ -195,6 +295,15 @@ jobs:
           git push || { git pull --rebase origin main && git push; }
           if [ "$stashed" = 1 ]; then
             git stash pop
+          fi
+
+      - name: Re-check the switch just before deploy
+        run: |
+          git fetch origin main
+          flag=$(git show origin/main:usclock/PRODUCTION_SWITCH | tr -d '[:space:]')
+          if [ "$flag" = "on" ]; then
+            echo "PRODUCTION_SWITCH turned on during this run. Refusing to deploy the old country site."
+            exit 1
           fi
 
       - uses: actions/configure-pages@v5

@@ -1,0 +1,25 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Every Debt Clock US feeds",
+    "version": "3.0.0",
+    "description": "Static JSON and CSV files. Free. Attribution: Every Debt Clock, from U.S. Treasury Debt to the Penny."
+  },
+  "paths": {
+    "/api/daily.json": {
+      "get": {
+        "summary": "Latest official US total, dates, headroom, per person"
+      }
+    },
+    "/data/us-debt-daily.csv": {
+      "get": {
+        "summary": "Debt to the Penny history"
+      }
+    },
+    "/data/validation_log.csv": {
+      "get": {
+        "summary": "Backtest of the live estimate"
+      }
+    }
+  }
+}

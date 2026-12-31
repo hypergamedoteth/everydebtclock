@@ -1,0 +1,36 @@
+name: Freshness watcher
+
+# Independent of the build. Reads the published daily.json and Treasury, then
+# opens or updates a GitHub issue assigned to the repo owner.
+# Default target follows usclock/PRODUCTION_SWITCH: production when on, preview when off.
+on:
+  schedule:
+    - cron: "15 12 * * 1-5"
+    - cron: "15 23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "auto follows PRODUCTION_SWITCH; or force preview or production"
+        type: choice
+        options: [auto, preview, production]
+        default: auto
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare published daily.json with Treasury
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FRESHNESS_TARGET: ${{ github.event.inputs.target || vars.FRESHNESS_TARGET || 'auto' }}
+        run: python3 usclock/freshness.py

@@ -1,0 +1,84 @@
+name: US production switch
+
+# Off by default. This workflow does not run on a schedule, and it refuses
+# unless Wes has set usclock/PRODUCTION_SWITCH to on and typed YES.
+# It builds production mode and can deploy GitHub Pages. It never runs
+# pipeline/check_guards.py, so a country guard cannot block the US figure.
+# Do not run this until Wes approves the homepage switch.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type YES to deploy the US clock to GitHub Pages"
+        required: true
+        default: "no"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  issues: write
+
+concurrency:
+  group: refresh-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse unless the switch is on and confirmed
+        run: |
+          flag=$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH)
+          if [ "$flag" != "on" ]; then
+            echo "PRODUCTION_SWITCH is $flag. Production stays on the current site."
+            exit 1
+          fi
+          if [ "${{ inputs.confirm }}" != "YES" ]; then
+            echo "Confirmation was not YES. Not deploying."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and build the US clock
+        run: |
+          python3 usclock/fetch.py
+          python3 usclock/build.py --mode production --out _site
+          python3 -m unittest tests.test_usclock -v
+      - name: Re-check the switch just before deploy
+        run: |
+          git fetch origin main
+          flag=$(git show origin/main:usclock/PRODUCTION_SWITCH | tr -d '[:space:]')
+          if [ "$flag" != "on" ]; then
+            echo "PRODUCTION_SWITCH is $flag. Not deploying the US clock."
+            exit 1
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+      - name: Save the deployed US build as last-good
+        run: |
+          python3 usclock/last_good.py save --site _site
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-good-site usclock/last-good.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Save last-good US production snapshot"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Close the production-refresh failure issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 usclock/alert_failure.py --close
+      - name: Open an EDC ALERT issue for the failed production run
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 usclock/alert_failure.py

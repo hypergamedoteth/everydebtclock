@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""Build the US-only static site into preview-site/ (or --out)."""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import html
+import json
+import os
+import shutil
+import sys
+from decimal import Decimal
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from usclock.holidays import at_least_one_business_day_behind
+from usclock.net import get_json
+from usclock.model import D, money
+
+SNAPSHOT = os.path.join(ROOT, "data", "us_clock.json")
+STATIC = os.path.join(ROOT, "usclock", "static")
+SITE = "https://everydebtclock.com"
+MODE = "preview"
+
+
+def is_preview() -> bool:
+    return MODE != "production"
+PENNY_LATEST = (
+    "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
+    "v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1"
+    "&fields=record_date,tot_pub_debt_out_amt"
+)
+
+
+def esc(s) -> str:
+    return html.escape(str(s), quote=True)
+
+
+def fmt_usd(v) -> str:
+    n = D(v)
+    sign = "-" if n < 0 else ""
+    q = abs(n)
+    whole, frac = f"{q:.2f}".split(".")
+    grouped = f"{int(whole):,}"
+    return f"{sign}${grouped}.{frac}"
+
+
+def fmt_usd_short(v) -> str:
+    n = float(v)
+    if abs(n) >= 1e12:
+        return f"${n/1e12:.2f} trillion"
+    if abs(n) >= 1e9:
+        return f"${n/1e9:.1f} billion"
+    return fmt_usd(v)
+
+
+def fmt_date(iso: str) -> str:
+    d = dt.date.fromisoformat(iso)
+    return d.strftime("%b %-d, %Y")
+
+
+def treasury_latest() -> str | None:
+    try:
+        return get_json(PENNY_LATEST, timeout=20)["data"][0]["record_date"]
+    except Exception:
+        return None
+
+
+def load_annual() -> list[tuple[int, float]]:
+    path = os.path.join(ROOT, "data", "us-debt-annual.csv")
+    rows = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            year = int(r["fiscal_year"])
+            if year >= 1980:
+                rows.append((year, float(r["total_public_debt_outstanding_usd"])))
+    return rows
+
+
+def chart_svg(points: list[tuple[int, float]]) -> str:
+    if len(points) < 2:
+        return ""
+    w, h, pad = 720, 280, 36
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    minx, maxx = min(xs), max(xs)
+    maxy = max(ys) * 1.05
+    def X(x):
+        return pad + (x - minx) / (maxx - minx) * (w - 2 * pad)
+    def Y(y):
+        return h - pad - (y / maxy) * (h - 2 * pad)
+    poly = " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in points)
+    return (
+        f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" '
+        f'aria-label="US national debt by fiscal year, 1980 to {maxx}">'
+        f'<polyline fill="none" stroke="currentColor" stroke-width="2.2" points="{poly}"/>'
+        f'<text x="{pad}" y="{h-10}" fill="currentColor" font-size="12">{minx}</text>'
+        f'<text x="{w-pad}" y="{h-10}" text-anchor="end" fill="currentColor" font-size="12">{maxx}</text>'
+        f'<text x="{pad}" y="18" fill="currentColor" font-size="12">Chart scale top {fmt_usd_short(maxy)}, not today\'s debt</text>'
+        f"</svg>"
+    )
+
+
+def layout(title: str, body: str, path: str, description: str, extra_head: str = "", noindex: bool | None = None) -> str:
+    if noindex is None:
+        noindex = is_preview()
+    robots = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
+    canon = SITE + (path if path != "/404.html" else "/")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
+<link rel="canonical" href="{esc(canon)}">
+{robots}
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="{rel(path)}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{rel(path)}site.css">
+{extra_head}
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="{rel(path) or './'}">Every Debt Clock</a>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+</header>
+{body}
+<footer class="site-foot">
+  <a href="{rel(path)}methodology/">Methodology</a> ·
+  <a href="{rel(path)}about/">About</a> ·
+  <a href="{rel(path)}privacy/">Privacy</a> ·
+  <a href="{rel(path)}terms/">Terms</a> ·
+  <a href="{rel(path)}contact/">Contact</a><br>
+  Independent site, not affiliated with the U.S. government.
+</footer>
+</div>
+<script src="{rel(path)}clock.js"></script>
+</body>
+</html>
+"""
+
+
+def rel(path: str) -> str:
+    if path == "/":
+        return ""
+    depth = path.strip("/").count("/") + 1
+    return "../" * depth
+
+
+def write(out: str, path: str, text: str) -> None:
+    full = os.path.join(out, path.lstrip("/"))
+    os.makedirs(os.path.dirname(full) or out, exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def daily_payload(snap: dict, latest: str | None) -> dict:
+    stale = at_least_one_business_day_behind(snap["treasury_record_date"], latest or snap["treasury_record_date"])
+    c = snap.get("crossing_41t") or {}
+    return {
+        "schema_version": 3,
+        "built_at": snap["built_at"],
+        "built_at_utc": snap["built_at_utc"],
+        "as_of": {
+            "debt_to_penny": snap["inputs"]["debt_to_penny"]["as_of"],
+            "dts_table_iiic": snap["inputs"]["dts_table_iiic"]["as_of"],
+            "census_population": snap["inputs"]["census_population"]["as_of"],
+        },
+        "treasury_record_date": snap["treasury_record_date"],
+        "treasury_latest_seen": latest,
+        "total_debt_official": float(snap["total_debt_official"]),
+        "total_debt_official_exact": snap["total_debt_official"],
+        "debt_held_public": float(snap["debt_held_public"]),
+        "intragovernmental": float(snap["intragovernmental"]),
+        "live_estimate_is_estimate": True,
+        "per_second_rate": round(snap["rate_per_second"], 2),
+        "pace_per_day": round(snap["pace_per_day"], 2),
+        "t0": snap["t0"],
+        "held_at_debt_limit": snap["held_at_debt_limit"],
+        "per_second_rate_method": "90-day least-squares trend of Debt to the Penny",
+        "debt_per_person_official": float(snap["debt_per_person_official"]),
+        "census_population_official": snap["census_population_official"],
+        "census_population_vintage": snap["census_population_vintage"],
+        "census_population_date": snap["census_population_date"],
+        "per_person_basis": "Official Treasury total divided by Census Vintage 2026 resident population. Per person only.",
+        "debt_subject_to_limit": float(snap["debt_subject_to_limit"]),
+        "statutory_limit": float(snap["statutory_limit"]),
+        "dts_record_date": snap["dts_record_date"],
+        "debt_limit_headroom": float(snap["debt_limit_headroom"]),
+        "stale": stale,
+        "stale_rule": "stale is true when treasury_record_date is one or more US federal business days behind Treasury's latest Debt to the Penny record. Weekends and federal holidays do not count. This file is static between builds; compare treasury_record_date with Treasury, and read built_at.",
+        "source_url": snap["inputs"]["debt_to_penny"]["source_url"],
+        "source_api": snap["inputs"]["debt_to_penny"]["source_api"],
+        "site_url": SITE,
+        "total_debt_41t_crossing": c,
+        "preview": is_preview(),
+    }
+
+
+def homepage(snap: dict, daily: dict) -> str:
+    official = fmt_usd(snap["total_debt_official"])
+    date = fmt_date(snap["treasury_record_date"])
+    pp = fmt_usd(snap["debt_per_person_official"])
+    headroom = fmt_usd(snap["debt_limit_headroom"])
+    pace = fmt_usd_short(snap["pace_per_day"])
+    pop = f"{snap['census_population_official']:,}"
+    census_date = fmt_date(snap["census_population_date"])
+    dts_date = fmt_date(snap["dts_record_date"])
+    stale_hidden = "" if daily["stale"] else " hidden"
+    cross = snap.get("crossing_41t") or {}
+    if cross.get("already_crossed"):
+        cross_html = "<p>The official total is already at or above $41 trillion.</p>"
+    elif cross.get("date"):
+        cross_html = (
+            f"<p>At the recent pace, total public debt is projected to cross <b>$41 trillion</b> on "
+            f"<b>{esc(cross['date_label'])}</b>, around {esc(cross['time_label'])}. "
+            f"That date is a projection from the latest official close, not a Treasury forecast. "
+            f"It is total public debt, not debt subject to the statutory limit.</p>"
+        )
+    else:
+        cross_html = "<p>A $41 trillion projection is not available from the current pace.</p>"
+    chart = chart_svg(load_annual())
+    preview_frame = '<iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>'
+    embed = (
+        f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>\n'
+        f'<a href="{SITE}/">US debt clock by EveryDebtClock.com</a>'
+    )
+    body = f"""
+<main>
+  <section class="hero">
+    <p class="kicker">Live estimate</p>
+    <h1>US Debt Clock: Live National Debt</h1>
+    <p class="live num" id="live">{esc(official)}</p>
+    <p class="quiet">Live estimate · Official: {esc(official)} as of {esc(date)} · U.S. Treasury, Debt to the Penny</p>
+    <p class="notice" id="stale-notice"{stale_hidden}>Update pending: Treasury has published a newer figure. The official amount on this page is {esc(official)} as of {esc(date)}.</p>
+    <noscript>
+      <p>The official US national debt is {esc(official)} as of {esc(date)}. Source: U.S. Treasury, Debt to the Penny. The live estimate needs JavaScript.</p>
+    </noscript>
+  </section>
+  <section class="facts" aria-label="Official figures">
+    <div class="fact"><span class="lbl">Per person</span><span class="val num">{esc(pp)}</span><span class="when">Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
+    <div class="fact"><span class="lbl">Debt-limit room left</span><span class="val num">{esc(headroom)}</span><span class="when">Daily Treasury Statement, {esc(dts_date)}</span></div>
+    <div class="fact"><span class="lbl">Pace per day</span><span class="val num">{esc(pace)}</span><span class="when">90-day least-squares trend. An estimate, not an official daily change.</span></div>
+  </section>
+  <section class="block">
+    <h2>Official figure</h2>
+    <p>As of {esc(date)}, total public debt outstanding was <b>{esc(official)}</b>. Debt held by the public was {esc(fmt_usd(snap['debt_held_public']))}. Intragovernmental holdings were {esc(fmt_usd(snap['intragovernmental']))}. Source: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny" rel="noopener">U.S. Treasury, Debt to the Penny</a>.</p>
+    <p>The large number above is a live estimate. It starts from that official close and moves at the recent pace until Treasury publishes the next business day. On weekends and federal holidays there is no new official record, so the as-of date stays on the last business-day close.</p>
+  </section>
+  <section class="block">
+    <h2>History by year</h2>
+    {chart}
+    <p class="note">Fiscal-year totals from Treasury Historical Debt Outstanding. Source file: <a href="data/us-debt-annual.csv">us-debt-annual.csv</a>.</p>
+  </section>
+  <section class="block">
+    <h2>$41 trillion</h2>
+    {cross_html}
+  </section>
+  <section class="block">
+    <h2>Put this clock on your site</h2>
+    <div class="embedbox">
+      <p>Free US debt clock. No cookies and no analytics inside the widget. Credit stays on the widget.</p>
+      <button class="copy" id="copy-embed" type="button">Copy code</button>
+      {preview_frame}
+      <textarea id="embed-code" readonly spellcheck="false">{esc(embed)}</textarea>
+      <p><a href="embed/">Embed options</a>, including a light version.</p>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="clock-data">{json.dumps({
+        "treasury_record_date": snap["treasury_record_date"],
+        "total_debt_official": snap["total_debt_official"],
+        "t0": snap["t0"],
+        "rate_per_second": snap["rate_per_second"],
+        "held_at_debt_limit": snap["held_at_debt_limit"],
+        "stale": daily["stale"],
+        "treasury_latest_seen": daily.get("treasury_latest_seen"),
+    })}</script>
+"""
+    desc = (
+        f"US national debt clock. Official total {official} as of {date}, "
+        f"{pp} per person. Live figure is an estimate from Treasury Debt to the Penny."
+    )
+    return layout(
+        "US Debt Clock: Live National Debt | Every Debt Clock",
+        body,
+        "/",
+        desc,
+    )
+
+
+def simple_page(path: str, title: str, heading: str, inner: str) -> str:
+    body = f'<main class="prose"><h1>{esc(heading)}</h1>{inner}</main>'
+    return layout(title, body, path, heading)
+
+
+def methodology(snap: dict) -> str:
+    v = snap["validation"]
+    rows = "".join(
+        f"<tr><td>{esc(fmt_date(r['to']))}</td><td class='num'>{esc(fmt_usd(r['projected']))}</td>"
+        f"<td class='num'>{esc(fmt_usd(r['official']))}</td><td class='num'>{r['error_pct']:+.3f}%</td></tr>"
+        for r in v["rows"][-10:]
+    )
+    inner = f"""
+<p class="muted">Built {esc(snap['built_at'])}. Three official inputs, each with its own date.</p>
+<h2>Sources</h2>
+<ul>
+<li><b>Total public debt</b>, held by the public, and intragovernmental holdings: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny">Treasury Debt to the Penny</a>, as of {esc(fmt_date(snap['treasury_record_date']))}.</li>
+<li><b>Debt subject to the limit</b> and the statutory limit: <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit">Daily Treasury Statement Table III-C</a>, as of {esc(fmt_date(snap['dts_record_date']))}. Headroom is the limit minus debt subject to the limit. Table III-C amounts are published in millions of dollars.</li>
+<li><b>Population</b>: Census Vintage 2026, {snap['census_population_official']:,} residents on {esc(fmt_date(snap['census_population_date']))}, released {esc(fmt_date(snap['inputs']['census_population']['released']))}. Per person is the official Treasury total divided by that count. The population is not projected.</li>
+</ul>
+<p>Total public debt and debt subject to the limit are different measures. The $41 trillion date uses total public debt. Headroom uses debt subject to the limit. Neither date is an X-date.</p>
+<h2>Live estimate</h2>
+<p><code>value(now) = latest official close + rate × (now − end of that record day, 11:59:59 PM Eastern)</code>. The rate is the 90-day least-squares slope of Debt to the Penny, currently {esc(fmt_usd_short(snap['pace_per_day']))} a day. When Treasury publishes a new record, the base resets. If debt subject to the limit reaches the statutory limit, the clock stops projecting growth and holds at the official figure.</p>
+<p>Weekends and federal holidays have no Debt to the Penny record. The clock keeps projecting from the last business-day close, and the as-of date stays on that close. Freshness is counted in business days.</p>
+<section class="block backtest" id="backtest">
+<h2>Backtest</h2>
+<p>Each of the last {v['n']} business days is projected from the previous close and its then-trailing 90-day slope, then compared with the official figure. Average absolute error {v['mean_abs_error_pct']:.3f}%. Largest {v['max_abs_error_pct']:.3f}%. Threshold {v['threshold_pct']}%.</p>
+<div class="table-scroll"><table><thead><tr><th>Projected for</th><th>Projection</th><th>Treasury actual</th><th>Error</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p>The daily log is <a href="../data/validation_log.csv">validation_log.csv</a>.</p>
+</section>
+<h2>Revisions and missing days</h2>
+<p>Each refresh re-downloads recent Debt to the Penny history. If Treasury revised an earlier record, the stored series is updated and the change is logged. If a source cannot be read, the build stops rather than publishing a guessed figure.</p>
+"""
+    return simple_page("/methodology/", "Methodology | Every Debt Clock", "Methodology", inner)
+
+
+def about() -> str:
+    inner = """
+<p>Every Debt Clock is an independent site run by Hypergame LLC, a Texas limited liability company. It publishes one US national debt clock from official figures.</p>
+<p>The live number is an estimate. The official Treasury figure and its date sit beside it. Per person uses the Census resident population. Debt-limit room left uses the Daily Treasury Statement.</p>
+<p>We are not affiliated with the U.S. government. Nothing here is financial advice.</p>
+"""
+    return simple_page("/about/", "About | Every Debt Clock", "About", inner)
+
+
+def privacy() -> str:
+    if is_preview():
+        lead = "This preview and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
+        host = "If this preview is hosted on a public file mirror, that host may keep ordinary request logs. The production site, when published, is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
+    else:
+        lead = "This site and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
+        host = "The site is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
+    inner = f"""
+<p>{lead}</p>
+<p>The main clock can store a light or dark preference in your browser’s local storage, under the key <code>edc.theme</code>. That stays on your device.</p>
+<p>{host}</p>
+<p>Questions: <a href="../contact/">contact</a>.</p>
+"""
+    return simple_page("/privacy/", "Privacy | Every Debt Clock", "Privacy", inner)
+
+
+def terms() -> str:
+    inner = """
+<p>Every Debt Clock is operated by Hypergame LLC. The site is information only. It is not financial, investment, tax, or legal advice.</p>
+<p>Figures come from official sources named on the methodology page. A live clock is a projection from the latest official number, not a new official release.</p>
+<p>You may embed the US clock if you keep the credit link. Do not present it as an official government display.</p>
+<p>These terms are governed by the laws of the State of Texas.</p>
+"""
+    return simple_page("/terms/", "Terms | Every Debt Clock", "Terms", inner)
+
+
+def contact() -> str:
+    inner = """
+<p>Email <a href="mailto:hello@everydebtclock.com">hello@everydebtclock.com</a>.</p>
+<p>Use this address for questions about the figures, corrections, or the free embed. If you are writing about a number, include the figure and its date.</p>
+"""
+    return simple_page("/contact/", "Contact | Every Debt Clock", "Contact", inner)
+
+
+def embed_index(snap: dict) -> str:
+    dark_preview = '<iframe src="us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    light_preview = '<iframe src="us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    dark = f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    light = f'<iframe src="{SITE}/embed/us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
+    script = (
+        f'<script src="{SITE}/embed/us/widget.js" async></script>\n'
+        f'<div data-everydebtclock="us"></div>'
+    )
+    inner = f"""
+<p>Paste one of these snippets. The widget shows the live estimate, the per-second pace, the official as-of date, and a credit link. It sets no cookies and loads no analytics.</p>
+<h2>Dark</h2>
+{dark_preview}
+<textarea readonly rows="4">{esc(dark + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
+<h2>Light</h2>
+{light_preview}
+<textarea readonly rows="4">{esc(light + chr(10) + '<a href="https://everydebtclock.com/">US debt clock by EveryDebtClock.com</a>')}</textarea>
+<h2>Script snippet</h2>
+<textarea readonly rows="4">{esc(script)}</textarea>
+<p class="muted">Official close {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}.</p>
+"""
+    return simple_page("/embed/", "Put the US debt clock on your site | Every Debt Clock", "Put this clock on your site", inner)
+
+
+def embed_widget(snap: dict) -> str:
+    payload = {
+        "base": snap["total_debt_official"],
+        "rate": snap["rate_per_second"],
+        "t0": snap["t0"],
+        "held": snap["held_at_debt_limit"],
+        "as_of": snap["treasury_record_date"],
+        "official": snap["total_debt_official"],
+    }
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>US debt clock</title>
+<script>if(new URLSearchParams(location.search).get("theme")==="light")document.documentElement.classList.add("light")</script>
+<style>
+:root{{color-scheme:dark;--bg:#0c0b0a;--fg:#f4efe6;--mut:#b3aa9c;--accent:#e0b15a;--line:#2a2620}}
+html.light{{color-scheme:light;--bg:#f6f1e7;--fg:#1c1812;--mut:#5e564b;--accent:#8a5a12;--line:#ddd2c0}}
+*{{box-sizing:border-box}}html,body{{margin:0;height:100%;background:var(--bg);color:var(--fg)}}
+body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
+.w{{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:10px 12px;border-left:3px solid var(--accent)}}
+.n{{color:var(--mut);font-size:12px}}
+.v{{color:var(--accent);font:700 clamp(16px,5vw,26px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}}
+.r,.s{{color:var(--mut);font-variant-numeric:tabular-nums}}
+a{{color:var(--accent)}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="n">US national debt · live estimate</div>
+  <div class="v" id="v">{esc(fmt_usd(snap['total_debt_official']))}</div>
+  <div class="r" id="r"></div>
+  <div class="s">Official: {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}</div>
+  <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US debt clock by EveryDebtClock.com</a></div>
+</div>
+<script type="application/json" id="c">{json.dumps(payload)}</script>
+<script src="embed.js"></script>
+</body>
+</html>
+"""
+
+
+def widget_js() -> str:
+    return """(function(){
+  var nodes=document.querySelectorAll('[data-everydebtclock="us"]');
+  if(!nodes.length)return;
+  nodes.forEach(function(el){
+    var f=document.createElement('iframe');
+    f.src='https://everydebtclock.com/embed/us/';
+    f.title='US debt clock';
+    f.width='100%'; f.height='168'; f.style.border='0'; f.loading='lazy';
+    el.appendChild(f);
+  });
+})();
+"""
+
+
+def llms(snap: dict) -> str:
+    return f"""# Every Debt Clock
+https://everydebtclock.com/
+
+US national debt clock. Official total {fmt_usd(snap['total_debt_official'])} as of {fmt_date(snap['treasury_record_date'])} (U.S. Treasury, Debt to the Penny). The live ticking figure is an estimate. Per person is {fmt_usd(snap['debt_per_person_official'])}, the official total divided by Census Vintage 2026 ({snap['census_population_official']:,} residents on {fmt_date(snap['census_population_date'])}).
+
+## Data
+- /api/daily.json
+- /data/us-debt-daily.csv
+- /data/us-debt-annual.csv
+- /data/validation_log.csv
+- /methodology/
+
+Independent site, not affiliated with the U.S. government.
+"""
+
+
+def sitemap(snap: dict) -> str:
+    day = snap["treasury_record_date"]
+    urls = ["/", "/embed/", "/methodology/", "/about/", "/privacy/", "/terms/", "/contact/"]
+    items = "\n".join(
+        f"<url><loc>{SITE}{u}</loc><lastmod>{day}</lastmod></url>" for u in urls
+    )
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{items}\n</urlset>\n'
+
+
+def openapi() -> str:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {
+                "title": "Every Debt Clock US feeds",
+                "version": "3.0.0",
+                "description": "Static JSON and CSV files. Free. Attribution: Every Debt Clock, from U.S. Treasury Debt to the Penny.",
+            },
+            "paths": {
+                "/api/daily.json": {"get": {"summary": "Latest official US total, dates, headroom, per person"}},
+                "/data/us-debt-daily.csv": {"get": {"summary": "Debt to the Penny history"}},
+                "/data/validation_log.csv": {"get": {"summary": "Backtest of the live estimate"}},
+            },
+        },
+        indent=2,
+    )
+
+
+def build(out: str) -> dict:
+    with open(SNAPSHOT, encoding="utf-8") as f:
+        snap = json.load(f)
+    latest = treasury_latest()
+    daily = daily_payload(snap, latest)
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    shutil.copy(os.path.join(STATIC, "site.css"), os.path.join(out, "site.css"))
+    shutil.copy(os.path.join(STATIC, "clock.js"), os.path.join(out, "clock.js"))
+    shutil.copy(os.path.join(ROOT, "icon.svg"), os.path.join(out, "icon.svg"))
+    # GitHub Pages custom domain. Without this file the production deploy drops everydebtclock.com.
+    shutil.copy(os.path.join(ROOT, "CNAME"), os.path.join(out, "CNAME"))
+    write(out, "index.html", homepage(snap, daily))
+    write(out, "methodology/index.html", methodology(snap))
+    write(out, "about/index.html", about())
+    write(out, "privacy/index.html", privacy())
+    write(out, "terms/index.html", terms())
+    write(out, "contact/index.html", contact())
+    write(out, "embed/index.html", embed_index(snap))
+    os.makedirs(os.path.join(out, "embed", "us"), exist_ok=True)
+    write(out, "embed/us/index.html", embed_widget(snap))
+    shutil.copy(os.path.join(STATIC, "embed.js"), os.path.join(out, "embed", "us", "embed.js"))
+    write(out, "embed/us/widget.js", widget_js())
+    os.makedirs(os.path.join(out, "api"), exist_ok=True)
+    with open(os.path.join(out, "api", "daily.json"), "w", encoding="utf-8") as f:
+        json.dump(daily, f, indent=2)
+    os.makedirs(os.path.join(out, "data"), exist_ok=True)
+    for name in ("us-debt-daily.csv", "us-debt-daily.json", "us-debt-annual.csv", "us-debt-annual.json", "us-debt-by-year.csv"):
+        src = os.path.join(ROOT, "data", name)
+        if os.path.exists(src):
+            shutil.copy(src, os.path.join(out, "data", name))
+    val_src = os.path.join(ROOT, "data", "us_validation_log.csv")
+    if os.path.exists(val_src):
+        shutil.copy(val_src, os.path.join(out, "data", "validation_log.csv"))
+    write(out, "llms.txt", llms(snap))
+    write(out, "sitemap.xml", sitemap(snap))
+    if is_preview():
+        write(out, "robots.txt", "User-agent: *\nDisallow: /\n")
+    else:
+        write(
+            out,
+            "robots.txt",
+            "User-agent: *\nAllow: /\nDisallow: /embed/us/\nSitemap: https://everydebtclock.com/sitemap.xml\n",
+        )
+    write(out, "openapi.json", openapi())
+    write(out, "404.html", not_found_page())
+    # Guard: preview output must not contain country or state pages, or per-household figures.
+    for dirpath, dirnames, filenames in os.walk(out):
+        for name in dirnames + filenames:
+            low = name.lower()
+            if low in {"countries", "states", "world"}:
+                raise SystemExit(f"preview output contains dropped path {name}")
+        for name in filenames:
+            if name.endswith((".html", ".json", ".txt", ".csv")):
+                text = open(os.path.join(dirpath, name), encoding="utf-8", errors="ignore").read().lower()
+                if "per household" in text or "per-household" in text:
+                    raise SystemExit(f"per-household figure found in {name}")
+    print(f"built {out} official {snap['total_debt_official']} as of {snap['treasury_record_date']} stale={daily['stale']}")
+    return daily
+
+
+def not_found_page() -> str:
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Not found | Every Debt Clock</title>
+<meta name="description" content="Page not found">
+<link rel="canonical" href="https://everydebtclock.com/">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/">Every Debt Clock</a>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+</header>
+<main class="prose"><h1>Page not found</h1><p>This address is not a page on Every Debt Clock. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
+<footer class="site-foot">
+  <a href="/methodology/">Methodology</a> ·
+  <a href="/about/">About</a> ·
+  <a href="/privacy/">Privacy</a> ·
+  <a href="/terms/">Terms</a> ·
+  <a href="/contact/">Contact</a><br>
+  Independent site, not affiliated with the U.S. government.
+</footer>
+</div>
+<script src="/clock.js"></script>
+</body>
+</html>
+"""
+
+
+def main():
+    global MODE
+    out = os.path.join(ROOT, "preview-site")
+    if "--out" in sys.argv:
+        out = sys.argv[sys.argv.index("--out") + 1]
+    if "--mode" in sys.argv:
+        MODE = sys.argv[sys.argv.index("--mode") + 1]
+    else:
+        MODE = os.environ.get("DEBTCLOCK_BUILD_MODE", "preview")
+    if MODE not in {"preview", "production"}:
+        raise SystemExit("mode must be preview or production")
+    build(out)
+
+
+if __name__ == "__main__":
+    main()

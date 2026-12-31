@@ -1,0 +1,105 @@
+(function () {
+  var root = document.documentElement;
+  var stored = null;
+  try { stored = localStorage.getItem("edc.theme"); } catch (e) {}
+  var forced = new URLSearchParams(location.search).get("theme");
+  if (forced === "light" || (!forced && (stored === "light" || (!stored && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches)))) {
+    root.classList.add("light");
+  }
+  if (forced === "dark") root.classList.remove("light");
+  var btn = document.getElementById("theme");
+  var themeColor = document.querySelector('meta[name="theme-color"]');
+  function syncThemeButton() {
+    var light = root.classList.contains("light");
+    if (btn) {
+      btn.textContent = light ? "Dark mode" : "Light mode";
+      btn.setAttribute("aria-pressed", light ? "true" : "false");
+      btn.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
+    }
+    if (themeColor) themeColor.setAttribute("content", light ? "#f6f1e7" : "#0c0b0a");
+  }
+  syncThemeButton();
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.classList.toggle("light");
+      try { localStorage.setItem("edc.theme", root.classList.contains("light") ? "light" : "dark"); } catch (e) {}
+      syncThemeButton();
+    });
+  }
+
+  var dataEl = document.getElementById("clock-data");
+  if (!dataEl) return;
+  var C = JSON.parse(dataEl.textContent);
+  var live = document.getElementById("live");
+  var notice = document.getElementById("stale-notice");
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+  function value(now) {
+    if (C.held_at_debt_limit || now <= C.t0) return Number(C.total_debt_official);
+    return Number(C.total_debt_official) + Number(C.rate_per_second) * (now - C.t0);
+  }
+  function paint() {
+    if (!live) return;
+    live.textContent = nf.format(value(Date.now() / 1000));
+  }
+  paint();
+  if (!reduce) {
+    (function loop() { paint(); requestAnimationFrame(loop); })();
+  } else {
+    setInterval(paint, 1000);
+  }
+
+  function holidays(y) {
+    function nth(m, n) { var d = new Date(Date.UTC(y, m, 1)); d.setUTCDate(1 + ((1 - d.getUTCDay() + 7) % 7) + 7 * (n - 1)); return d.toISOString().slice(0, 10); }
+    function lastMon(m) { var d = new Date(Date.UTC(y, m + 1, 0)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+    function obs(iso) { var d = new Date(iso + "T00:00:00Z"); var w = d.getUTCDay(); if (w === 6) d.setUTCDate(d.getUTCDate() - 1); if (w === 0) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+    function nthThuNov() { var d = new Date(Date.UTC(y, 10, 1)); d.setUTCDate(1 + ((4 - d.getUTCDay() + 7) % 7) + 21); return d.toISOString().slice(0, 10); }
+    return [nth(0, 3), nth(1, 3), lastMon(4), nth(8, 1), nth(9, 2), nthThuNov(), obs(y + "-01-01"), obs(y + "-06-19"), obs(y + "-07-04"), obs(y + "-11-11"), obs(y + "-12-25")];
+  }
+  function isBday(iso) {
+    var d = new Date(iso + "T00:00:00Z");
+    var w = d.getUTCDay();
+    if (w === 0 || w === 6) return false;
+    var y = d.getUTCFullYear();
+    return holidays(y).indexOf(iso) < 0 && holidays(y + 1).indexOf(iso) < 0;
+  }
+  function bdayBehind(site, newest) {
+    if (!site || !newest || newest <= site) return false;
+    var d = new Date(site + "T00:00:00Z");
+    var n = 0;
+    while (d.toISOString().slice(0, 10) < newest) {
+      d.setUTCDate(d.getUTCDate() + 1);
+      var iso = d.toISOString().slice(0, 10);
+      if (isBday(iso) && iso <= newest) n += 1;
+      if (n >= 1) return true;
+    }
+    return false;
+  }
+  function showStale(treasuryDate) {
+    if (!notice) return;
+    if (bdayBehind(C.treasury_record_date, treasuryDate) || C.stale) {
+      notice.hidden = false;
+      notice.textContent = "Update pending: Treasury has published a newer figure than this page. The official amount below is still the last figure this clock stored, with its real date.";
+    }
+  }
+  if (C.stale) showStale(C.treasury_latest_seen || C.treasury_record_date);
+
+  fetch("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1&fields=record_date", { headers: { Accept: "application/json" } })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var latest = j && j.data && j.data[0] && j.data[0].record_date;
+      if (latest) showStale(latest);
+    })
+    .catch(function () {});
+
+  var copy = document.getElementById("copy-embed");
+  var box = document.getElementById("embed-code");
+  if (copy && box) {
+    copy.addEventListener("click", function () {
+      var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy code"; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, function () { box.select(); document.execCommand("copy"); done(); });
+      else { box.select(); document.execCommand("copy"); done(); }
+    });
+  }
+})();

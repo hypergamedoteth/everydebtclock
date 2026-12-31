@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""US-only clock checks. No country fetchers."""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from decimal import Decimal
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from usclock.census import EXPECTED_POP, load_stored, population_from_csv
+from usclock.checks import CheckError, move_limit, run_checks
+from usclock.alert_failure import ISSUE_TITLE as FAILURE_TITLE
+from usclock.alert_failure import issue_body
+from usclock.freshness import (
+    ISSUE_TITLE,
+    official_data_too_old,
+    production_refresh_failed,
+    stale_from_signals,
+    switch_is_on,
+    target_name,
+    target_url,
+    watched_workflows,
+)
+from usclock.last_good import restore, save
+from usclock.holidays import (
+    at_least_one_business_day_behind,
+    business_days_behind,
+    federal_holidays,
+    is_business_day,
+)
+from usclock.model import D, fold_dts, per_person
+
+
+def load_snap():
+    with open(os.path.join(ROOT, "data", "us_clock.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+class HolidayTests(unittest.TestCase):
+    def test_new_year_2027_and_mlk(self):
+        hol = federal_holidays(2027)
+        self.assertIn(dt.date(2027, 1, 1), hol)
+        self.assertIn(dt.date(2027, 1, 18), hol)
+        self.assertFalse(is_business_day(dt.date(2027, 1, 1)))
+        self.assertFalse(is_business_day(dt.date(2027, 1, 18)))
+        self.assertFalse(is_business_day(dt.date(2026, 12, 26)))
+
+    def test_weekend_is_not_a_missed_business_day(self):
+        # Friday Dec 25, 2026 is Christmas, observed Friday. Thursday Dec 24 is the prior business day.
+        self.assertFalse(at_least_one_business_day_behind("2026-12-24", "2026-12-24"))
+        self.assertEqual(business_days_behind("2026-12-24", "2026-12-24"), 0)
+        # Saturday and Sunday after a Thursday record are not a missed business day by themselves
+        # when Treasury's latest record is still that Thursday.
+        self.assertFalse(at_least_one_business_day_behind("2026-12-24", "2026-12-24"))
+
+    def test_missed_business_day_is_stale(self):
+        # Dec 24, 2026 is Thursday. The next business day is Monday Dec 28, because Dec 25 is a holiday.
+        self.assertEqual(business_days_behind("2026-12-24", "2026-12-28"), 1)
+        self.assertTrue(at_least_one_business_day_behind("2026-12-24", "2026-12-28"))
+        self.assertTrue(at_least_one_business_day_behind("2026-12-24", "2026-12-29"))
+
+
+class CensusTests(unittest.TestCase):
+    def test_vintage_2026(self):
+        vintage = load_stored()
+        self.assertEqual(vintage["resident_population"], 342294771)
+        with open(os.path.join(ROOT, "data", "census", "NST-EST2026-ALLDATA.csv"), encoding="utf-8") as f:
+            self.assertEqual(population_from_csv(f.read()), EXPECTED_POP)
+
+
+class MathTests(unittest.TestCase):
+    def test_per_person(self):
+        total = Decimal("40898974607447.85")
+        self.assertEqual(per_person(total, 342294771), Decimal("119484.66"))
+
+    def test_dts_headroom_identity(self):
+        rows = [
+            {"record_date": "2026-12-29", "debt_catg": "Debt Held by the Public", "debt_catg_desc": "null", "close_today_bal": "33078156"},
+            {"record_date": "2026-12-29", "debt_catg": "Intragovernmental Holdings", "debt_catg_desc": "null", "close_today_bal": "7820819"},
+            {"record_date": "2026-12-29", "debt_catg": "Debt Not Subject to Limit", "debt_catg_desc": "Other Debt (-)", "close_today_bal": "474"},
+            {"record_date": "2026-12-29", "debt_catg": "Debt Not Subject to Limit", "debt_catg_desc": "Unamortized Discount (-)", "close_today_bal": "200207"},
+            {"record_date": "2026-12-29", "debt_catg": "Debt Not Subject to Limit", "debt_catg_desc": "Federal Financing Bank (-)", "close_today_bal": "3591"},
+            {"record_date": "2026-12-29", "debt_catg": "Other Debt Subject to Limit", "debt_catg_desc": "Guaranteed Debt of Government Agencies", "close_today_bal": "0"},
+            {"record_date": "2026-12-29", "debt_catg": "Statutory Debt Limit", "debt_catg_desc": "null", "close_today_bal": "41103996"},
+        ]
+        day = fold_dts(rows)["2026-12-29"]
+        self.assertEqual(day["subject"], Decimal("40694703000000.00"))
+        self.assertEqual(day["headroom"], Decimal("409293000000.00"))
+
+    def test_multi_day_gap_relaxes_the_bound(self):
+        self.assertEqual(move_limit("2026-12-24", "2026-12-28"), Decimal("250000000000"))
+        self.assertEqual(move_limit("2026-12-24", "2026-12-29"), Decimal("500000000000"))
+
+
+class CheckFailureTests(unittest.TestCase):
+    def test_failing_us_check_blocks(self):
+        snap = load_snap()
+        bad = copy.deepcopy(snap)
+        bad["total_debt_official"] = "1.00"
+        with self.assertRaises(CheckError):
+            run_checks(bad, today=dt.date.fromisoformat(snap["today_et"]))
+
+    def test_country_guard_is_not_part_of_the_us_build(self):
+        for rel in ("usclock/fetch.py", "usclock/build.py", "usclock/checks.py", ".github/workflows/us-production.yml"):
+            text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+            self.assertNotIn("python3 pipeline/check_guards.py", text)
+        refresh = open(os.path.join(ROOT, ".github/workflows/refresh.yml"), encoding="utf-8").read()
+        self.assertIn("us_refresh:", refresh)
+        us_block = refresh.split("us_refresh:", 1)[1].split("refresh:", 1)[0]
+        self.assertNotIn("check_guards.py", us_block)
+        self.assertIn("group: refresh-deploy", refresh)
+        self.assertIn("Exit right away if the US switch is on", refresh)
+        self.assertIn("Re-check the switch just before deploy", refresh)
+        rollback = open(os.path.join(ROOT, ".github/workflows/us-rollback.yml"), encoding="utf-8").read()
+        self.assertNotIn("python3 pipeline/check_guards.py", rollback)
+        self.assertNotIn("pipeline/check_guards.py", rollback)
+        self.assertIn("group: refresh-deploy", rollback)
+        self.assertIn("workflow_dispatch", rollback)
+        self.assertNotIn("schedule:", rollback)
+        production = open(os.path.join(ROOT, ".github/workflows/us-production.yml"), encoding="utf-8").read()
+        self.assertIn("group: refresh-deploy", production)
+        self.assertIn("if: failure()", production)
+        self.assertIn("usclock/alert_failure.py", production)
+        self.assertIn("usclock/last_good.py save", production)
+        self.assertIn("if: failure()", refresh)
+        self.assertIn("usclock/last_good.py save", refresh)
+        self.assertIn("usclock/last_good.py restore", rollback)
+        self.assertNotIn("usclock/build.py --mode production", rollback)
+        self.assertIn("manual, deliberate; turns the switch off first", rollback)
+        self.assertIn("Turn PRODUCTION_SWITCH off before the old-site rollback", rollback)
+        flag = open(os.path.join(ROOT, "usclock/PRODUCTION_SWITCH"), encoding="utf-8").read().strip()
+        self.assertIn(flag, {"on", "off"})
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_build_publishes_current_us_data_without_countries(self):
+        snap = load_snap()
+        site = os.path.join(ROOT, "preview-site")
+        run_checks(snap, today=dt.date.fromisoformat(snap["today_et"]))
+        with open(os.path.join(site, "api", "daily.json"), encoding="utf-8") as f:
+            daily = json.load(f)
+        self.assertEqual(daily["treasury_record_date"], snap["treasury_record_date"])
+        self.assertEqual(daily["total_debt_official_exact"], snap["total_debt_official"])
+        self.assertEqual(daily["census_population_official"], 342294771)
+        self.assertIn("built_at", daily)
+        self.assertEqual(daily["as_of"]["census_population"], "2026-07-01")
+        with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
+            home = f.read()
+        self.assertIn("US Debt Clock: Live National Debt", home)
+        whole, frac = snap["total_debt_official"].split(".")
+        pretty = f"${int(whole):,}.{frac}"
+        self.assertIn(pretty, home)
+        self.assertIn(snap["debt_per_person_official"], home.replace(",", "").replace("$", "") or home)
+        self.assertIn("Live estimate", home)
+        self.assertIn("https://everydebtclock.com/embed/us/", home)
+        self.assertNotIn('src="embed/us/"', home.split("embed-code", 1)[1])
+        self.assertNotIn("per household", home.lower())
+        self.assertIn('content="noindex,nofollow"', home)
+        with open(os.path.join(site, "robots.txt"), encoding="utf-8") as f:
+            self.assertIn("Disallow: /", f.read())
+        self.assertFalse(os.path.exists(os.path.join(site, "countries")))
+        self.assertFalse(os.path.exists(os.path.join(site, "states")))
+        with open(os.path.join(site, "embed", "index.html"), encoding="utf-8") as f:
+            embed = f.read()
+        self.assertIn("https://everydebtclock.com/embed/us/", embed)
+        self.assertIn("https://everydebtclock.com/embed/us/?theme=light", embed)
+        with open(os.path.join(site, "404.html"), encoding="utf-8") as f:
+            missing = f.read()
+        self.assertIn('href="/site.css"', missing)
+        self.assertNotIn("../", missing)
+        self.assertNotIn("This preview keeps", missing)
+        with open(os.path.join(site, "index.html"), encoding="utf-8") as f:
+            self.assertIn("Chart scale top", home)
+
+    def test_production_mode_is_indexable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call(
+                [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", "production", "--out", tmp],
+                cwd=ROOT,
+            )
+            with open(os.path.join(tmp, "index.html"), encoding="utf-8") as f:
+                home = f.read()
+            self.assertNotIn("noindex", home)
+            self.assertIn('rel="canonical" href="https://everydebtclock.com/"', home)
+            with open(os.path.join(tmp, "robots.txt"), encoding="utf-8") as f:
+                robots = f.read()
+            self.assertIn("Allow: /", robots)
+            self.assertIn("Sitemap: https://everydebtclock.com/sitemap.xml", robots)
+            self.assertNotIn("Disallow: /\n", robots.replace("Disallow: /embed/us/\n", ""))
+            with open(os.path.join(tmp, "sitemap.xml"), encoding="utf-8") as f:
+                sitemap = f.read()
+            self.assertIn("https://everydebtclock.com/", sitemap)
+            self.assertNotIn("/countries/", sitemap)
+            self.assertNotIn("/states/", sitemap)
+            self.assertNotIn("/world/", sitemap)
+            with open(os.path.join(tmp, "CNAME"), encoding="utf-8") as f:
+                self.assertEqual(f.read().strip(), "everydebtclock.com")
+            with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
+                privacy = f.read()
+            self.assertNotIn("This preview", privacy)
+            self.assertIn("This site and the US clock pages", privacy)
+            with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
+                method = f.read()
+            self.assertIn('class="block backtest"', method)
+            self.assertIn("Light mode", method)
+
+    def test_freshness_target_is_configurable(self):
+        old = os.environ.get("FRESHNESS_TARGET")
+        try:
+            os.environ["FRESHNESS_TARGET"] = "production"
+            self.assertEqual(target_url(), "https://everydebtclock.com/api/daily.json")
+            os.environ["FRESHNESS_TARGET"] = "preview"
+            self.assertIn("preview-site/api/daily.json", target_url())
+            os.environ.pop("FRESHNESS_TARGET", None)
+            if switch_is_on():
+                self.assertEqual(target_name(), "production")
+                self.assertEqual(watched_workflows(), ("refresh.yml", "us-production.yml"))
+            else:
+                self.assertEqual(target_name(), "preview")
+                self.assertEqual(watched_workflows(), ("preview.yml",))
+        finally:
+            if old is None:
+                os.environ.pop("FRESHNESS_TARGET", None)
+            else:
+                os.environ["FRESHNESS_TARGET"] = old
+
+    def test_switch_on_defaults_watcher_to_production(self):
+        old = os.environ.get("FRESHNESS_TARGET")
+        try:
+            os.environ.pop("FRESHNESS_TARGET", None)
+            with tempfile.TemporaryDirectory() as tmp:
+                flag = os.path.join(tmp, "PRODUCTION_SWITCH")
+                with open(flag, "w", encoding="utf-8") as f:
+                    f.write("on\n")
+                self.assertTrue(switch_is_on(flag))
+                self.assertEqual(target_name(flag), "production")
+            if switch_is_on():
+                self.assertEqual(target_name(), "production")
+            else:
+                self.assertEqual(target_name(), "preview")
+        finally:
+            if old is None:
+                os.environ.pop("FRESHNESS_TARGET", None)
+            else:
+                os.environ["FRESHNESS_TARGET"] = old
+
+    def test_failed_production_refresh_raises_alert(self):
+        failed = production_refresh_failed(
+            {
+                "refresh.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "failure",
+                        "event": "schedule",
+                        "created_at": "2026-12-30T21:45:00Z",
+                    }
+                ],
+                "us-production.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "success",
+                        "event": "workflow_dispatch",
+                        "created_at": "2026-12-30T18:00:00Z",
+                    }
+                ],
+            }
+        )
+        self.assertTrue(failed)
+        self.assertTrue(stale_from_signals(behind=0, refresh_failed=failed, total_mismatch=False))
+        self.assertTrue(ISSUE_TITLE.startswith("[EDC ALERT]"))
+        self.assertTrue(FAILURE_TITLE.startswith("[EDC ALERT]"))
+        body = issue_body("https://github.com/hypergamedoteth/everydebtclock/actions/runs/1", "US production switch")
+        self.assertIn("@hypergamedoteth", body)
+
+    def test_official_data_more_than_two_business_days_old_is_loud(self):
+        # Friday Jan 1, 2027 is a holiday. Thursday Dec 31 is the prior business day.
+        self.assertFalse(official_data_too_old("2026-12-29", "2026-12-31"))
+        self.assertTrue(official_data_too_old("2026-12-24", "2026-12-31"))
+        self.assertTrue(stale_from_signals(behind=0, refresh_failed=False, total_mismatch=False, official_too_old=True))
+
+    def test_last_good_snapshot_round_trip(self):
+        import usclock.last_good as last_good
+
+        with tempfile.TemporaryDirectory() as tmp:
+            site = os.path.join(tmp, "built")
+            os.makedirs(os.path.join(site, "api"))
+            with open(os.path.join(site, "api", "daily.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "treasury_record_date": "2026-12-29",
+                        "total_debt_official_exact": "40898974607447.85",
+                        "built_at": "2026-12-30T23:00:00Z",
+                    },
+                    f,
+                )
+            with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
+                f.write("last good")
+            old_site, old_pointer, old_root = last_good.SITE_DIR, last_good.POINTER, last_good.ROOT
+            try:
+                last_good.ROOT = tmp
+                last_good.SITE_DIR = os.path.join(tmp, "last-good-site")
+                last_good.POINTER = os.path.join(tmp, "last-good.json")
+                saved = save(site)
+                self.assertEqual(saved["treasury_record_date"], "2026-12-29")
+                out = os.path.join(tmp, "restored")
+                restore(out)
+                with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), "last good")
+            finally:
+                last_good.SITE_DIR = old_site
+                last_good.POINTER = old_pointer
+                last_good.ROOT = old_root
+        ok = production_refresh_failed(
+            {
+                "refresh.yml": [
+                    {
+                        "status": "completed",
+                        "conclusion": "success",
+                        "event": "schedule",
+                        "created_at": "2026-12-30T21:45:00Z",
+                    }
+                ],
+                "us-production.yml": [],
+            }
+        )
+        self.assertFalse(ok)
+
+    def test_dropped_url_plan_lists_239_inactive_urls(self):
+        with open(os.path.join(ROOT, "usclock", "dropped-urls.json"), encoding="utf-8") as f:
+            plan = json.load(f)
+        if plan["chosen_variant"] in {None, "all_410"}:
+            pass
+        else:
+            self.fail(f"unexpected chosen variant {plan['chosen_variant']}")
+        if plan["active"]:
+            self.assertEqual(plan["chosen_variant"], "all_410")
+        self.assertEqual(len(plan["dropped_sitemap_urls"]), 239)
+        if plan["active"]:
+            self.assertTrue(all(row["active"] is True for row in plan["dropped_sitemap_urls"]))
+        else:
+            self.assertTrue(all(row["active"] is False for row in plan["dropped_sitemap_urls"]))
+        country = [r for r in plan["dropped_sitemap_urls"] if r["path"].startswith("/countries") or r["path"] == "/world/"]
+        self.assertTrue(country)
+        self.assertTrue(all(r["action"] == "410" for r in country))
+        variant_b = plan["variants"]["states_301"]["dropped_sitemap_urls"]
+        states = [r for r in variant_b if r["path"].startswith("/states")]
+        self.assertEqual(len(states), 52)
+        self.assertTrue(all(r["action"] == "301" and r["target"] == "https://everydebtclock.com/" for r in states))
+        country_b = [r for r in variant_b if r["path"].startswith("/countries") or r["path"].startswith("/world")]
+        self.assertTrue(country_b)
+        self.assertTrue(all(r["action"] == "410" for r in country_b))
+        self.assertTrue(all(r["active"] is False for r in variant_b))
+
+
+if __name__ == "__main__":
+    unittest.main()
