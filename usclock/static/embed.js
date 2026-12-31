@@ -11,6 +11,7 @@
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nf = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   var nf2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nf4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var population = Number(C.population);
   function value(now) {
     if (C.held || now <= C.t0) return Number(C.base);
@@ -36,7 +37,7 @@
     var rate = C.held ? 0 : Number(C.rate);
     if (r) r.textContent = (rate >= 0 ? "+" : "−") + nf2.format(Math.abs(rate)) + "/sec";
     if (perPerson && population > 0) {
-      perPerson.textContent = nf.format(total / population);
+      perPerson.textContent = nf4.format(total / population);
       if (perPersonLabel) perPersonLabel.textContent = "Per person · live estimate";
     }
     if (headroom) {
