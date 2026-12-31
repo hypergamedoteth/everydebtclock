@@ -22,7 +22,13 @@ from usclock.model import D, money, per_person
 
 SNAPSHOT = os.path.join(ROOT, "data", "us_clock.json")
 STATIC = os.path.join(ROOT, "usclock", "static")
+ANALYTICS_PATH = os.path.join(ROOT, "analytics.html")
 SITE = "https://everydebtclock.com"
+# Same GoatCounter site code the previous site used. Do not invent a new one.
+GOATCOUNTER_SNIPPET = (
+    '<script data-goatcounter="https://everydebtclock.goatcounter.com/count" '
+    'async src="//gc.zgo.at/count.js"></script>'
+)
 MODE = "preview"
 # Bump when clock.js, site.css, or embed.js changes so phones do not keep a cached copy.
 ASSET_V = "20261231e"
@@ -39,6 +45,17 @@ EMBED_CHOICES = (
 
 def is_preview() -> bool:
     return MODE != "production"
+
+
+def goatcounter_snippet() -> str:
+    """Return the committed GoatCounter tag. Main pages only; widgets stay untracked."""
+    with open(ANALYTICS_PATH, encoding="utf-8") as f:
+        snippet = f.read().strip()
+    if snippet != GOATCOUNTER_SNIPPET:
+        raise SystemExit("analytics.html does not match the stored GoatCounter snippet")
+    return snippet
+
+
 PENNY_LATEST = (
     "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
     "v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=1"
@@ -147,6 +164,7 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="{rel(path)}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{rel(path)}site.css?v={ASSET_V}">
+{goatcounter_snippet()}
 {extra_head}
 </head>
 <body>
@@ -229,7 +247,7 @@ def embed_panel(preview_base: str) -> str:
     )
     return f"""
     <div class="embedbox" id="embed-box">
-      <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <p class="embed-lead">Free. The widget sets no cookies and loads no tracking. The credit link stays on the widget, and it works on mobile.</p>
       <div class="embed-choices" role="group" aria-label="Which number to embed">
         {buttons}
       </div>
@@ -437,13 +455,13 @@ def about() -> str:
 
 def privacy() -> str:
     if is_preview():
-        lead = "This preview and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
         host = "If this preview is hosted on a public file mirror, that host may keep ordinary request logs. The production site, when published, is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
     else:
-        lead = "This site and the US clock pages do not use analytics or advertising cookies. The embed widget sets no cookies and loads no analytics."
         host = "The site is delivered through GitHub Pages and Cloudflare, which process IP addresses to serve pages."
     inner = f"""
-<p>{lead}</p>
+<p>The main pages use <a href="https://www.goatcounter.com/" rel="noopener">GoatCounter</a>, a privacy-focused analytics service. It does not use cookies and does not track you across other websites. It records the page you viewed, the site that referred you, your browser and operating system type, screen size, your browser’s language setting, and an approximate country. Your IP address is used only to work out the country and to avoid counting the same visit twice; GoatCounter does not store it. We see only totals, such as how many people viewed a page today. See <a href="https://www.goatcounter.com/help/privacy" rel="noopener">GoatCounter’s privacy policy</a>.</p>
+<p>The embed widgets under <code>/embed/us/</code> set no cookies and load no analytics, so a visit on another site is not counted here.</p>
+<p>This site does not use advertising cookies.</p>
 <p>The main clock can store a light or dark preference in your browser’s local storage, under the key <code>edc.theme</code>. That stays on your device.</p>
 <p>{host}</p>
 <p>Questions: <a href="../contact/">contact</a>.</p>
@@ -827,6 +845,7 @@ def not_found_page() -> str:
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site.css?v={ASSET_V}">
+{goatcounter_snippet()}
 </head>
 <body>
 <div class="wrap">
