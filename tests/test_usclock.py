@@ -459,6 +459,7 @@ setTimeout(() => {
             subprocess.check_call(["git", "-C", seed, "checkout", "-B", "main"])
             subprocess.check_call(["git", "-C", seed, "remote", "set-url", "origin", remote])
             subprocess.check_call(["git", "-C", seed, "push", "-u", "origin", "main"])
+            subprocess.check_call(["git", "-C", remote, "symbolic-ref", "HEAD", "refs/heads/main"])
 
             def write_site(path, marker):
                 os.makedirs(os.path.join(path, "api"), exist_ok=True)
