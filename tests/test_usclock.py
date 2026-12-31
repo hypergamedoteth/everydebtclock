@@ -455,10 +455,20 @@ setTimeout(() => {
             work = os.path.join(tmp, "work")
             other = os.path.join(tmp, "other")
             subprocess.check_call(["git", "init", "--bare", remote])
-            subprocess.check_call(["git", "clone", ROOT, seed])
-            subprocess.check_call(["git", "-C", seed, "checkout", "-B", "main"])
-            subprocess.check_call(["git", "-C", seed, "remote", "set-url", "origin", remote])
-            subprocess.check_call(["git", "-C", seed, "push", "-u", "origin", "main"])
+            os.makedirs(os.path.join(seed, "usclock"))
+            for name in ("save_last_good.sh", "last_good.py"):
+                src = os.path.join(ROOT, "usclock", name)
+                dst = os.path.join(seed, "usclock", name)
+                with open(src, encoding="utf-8") as src_f, open(dst, "w", encoding="utf-8") as dst_f:
+                    dst_f.write(src_f.read())
+            subprocess.check_call(["git", "init"], cwd=seed)
+            subprocess.check_call(["git", "checkout", "-B", "main"], cwd=seed)
+            subprocess.check_call(["git", "config", "user.name", "test"], cwd=seed)
+            subprocess.check_call(["git", "config", "user.email", "test@example.com"], cwd=seed)
+            subprocess.check_call(["git", "add", "usclock"], cwd=seed)
+            subprocess.check_call(["git", "commit", "-m", "seed"], cwd=seed)
+            subprocess.check_call(["git", "remote", "add", "origin", remote], cwd=seed)
+            subprocess.check_call(["git", "push", "-u", "origin", "main"], cwd=seed)
             subprocess.check_call(["git", "-C", remote, "symbolic-ref", "HEAD", "refs/heads/main"])
 
             def write_site(path, marker):
