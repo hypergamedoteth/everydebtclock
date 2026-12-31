@@ -29,6 +29,7 @@ jobs:
       - name: Production mode is indexable and the switch stays off
         run: |
           python3 usclock/build.py --mode production --out /tmp/us-production
+          test "$(tr -d '[:space:]' < /tmp/us-production/CNAME)" = "everydebtclock.com"
           grep -q 'rel="canonical" href="https://everydebtclock.com/"' /tmp/us-production/index.html
           if grep -q noindex /tmp/us-production/index.html; then
             echo "production homepage must be indexable"

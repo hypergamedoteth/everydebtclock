@@ -512,6 +512,8 @@ def build(out: str) -> dict:
     shutil.copy(os.path.join(STATIC, "site.css"), os.path.join(out, "site.css"))
     shutil.copy(os.path.join(STATIC, "clock.js"), os.path.join(out, "clock.js"))
     shutil.copy(os.path.join(ROOT, "icon.svg"), os.path.join(out, "icon.svg"))
+    # GitHub Pages custom domain. Without this file the production deploy drops everydebtclock.com.
+    shutil.copy(os.path.join(ROOT, "CNAME"), os.path.join(out, "CNAME"))
     write(out, "index.html", homepage(snap, daily))
     write(out, "methodology/index.html", methodology(snap))
     write(out, "about/index.html", about())

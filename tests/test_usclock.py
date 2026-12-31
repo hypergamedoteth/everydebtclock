@@ -196,7 +196,13 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn("Sitemap: https://everydebtclock.com/sitemap.xml", robots)
             self.assertNotIn("Disallow: /\n", robots.replace("Disallow: /embed/us/\n", ""))
             with open(os.path.join(tmp, "sitemap.xml"), encoding="utf-8") as f:
-                self.assertIn("https://everydebtclock.com/", f.read())
+                sitemap = f.read()
+            self.assertIn("https://everydebtclock.com/", sitemap)
+            self.assertNotIn("/countries/", sitemap)
+            self.assertNotIn("/states/", sitemap)
+            self.assertNotIn("/world/", sitemap)
+            with open(os.path.join(tmp, "CNAME"), encoding="utf-8") as f:
+                self.assertEqual(f.read().strip(), "everydebtclock.com")
             with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
                 privacy = f.read()
             self.assertNotIn("This preview", privacy)
