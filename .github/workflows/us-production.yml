@@ -14,9 +14,10 @@ on:
         default: "no"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: refresh-deploy
@@ -61,3 +62,23 @@ jobs:
         with:
           path: _site
       - uses: actions/deploy-pages@v4
+      - name: Save the deployed US build as last-good
+        run: |
+          python3 usclock/last_good.py save --site _site
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-good-site usclock/last-good.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Save last-good US production snapshot"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Close the production-refresh failure issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 usclock/alert_failure.py --close
+      - name: Open an EDC ALERT issue for the failed production run
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 usclock/alert_failure.py

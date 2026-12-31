@@ -1,14 +1,15 @@
-name: US clock rollback
+name: US clock rollback (old-site is manual, deliberate; turns the switch off first)
 
 # Manual rollback. Does not run the country accuracy guard.
-# last-good-us rebuilds production mode from the committed US data and deploys it.
-# old-site rebuilds the previous country site and deploys it without the country guard.
-# Refuses off main. Type YES to publish. This workflow does not change PRODUCTION_SWITCH.
+# last-good-us republishes the snapshot saved by the last successful production deploy.
+# old-site is manual and deliberate: it turns PRODUCTION_SWITCH off first, then rebuilds
+# the previous country site and deploys it without the country guard.
+# Refuses off main. Type YES to publish.
 on:
   workflow_dispatch:
     inputs:
       restore:
-        description: "last-good-us or old-site"
+        description: "last-good-us, or old-site (manual, deliberate; turns the switch off first)"
         type: choice
         options: [last-good-us, old-site]
         required: true
@@ -18,7 +19,7 @@ on:
         default: "no"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -39,14 +40,23 @@ jobs:
             echo "Confirmation was not YES. Not deploying."
             exit 1
           fi
+      - name: Turn PRODUCTION_SWITCH off before the old-site rollback
+        if: inputs.restore == 'old-site'
+        run: |
+          printf 'off\n' > usclock/PRODUCTION_SWITCH
+          git config user.name "debtclock-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add usclock/PRODUCTION_SWITCH
+          git diff --cached --quiet || git commit -m "Turn PRODUCTION_SWITCH off before old-site rollback"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          test "$(tr -d '[:space:]' < usclock/PRODUCTION_SWITCH)" = "off"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Rebuild the last good US clock
+      - name: Republish the last-good US snapshot
         if: inputs.restore == 'last-good-us'
-        run: |
-          python3 usclock/build.py --mode production --out _site
-          python3 -m unittest tests.test_usclock -v
+        run: python3 usclock/last_good.py restore --out _site
       - name: Rebuild the old site without the country guard
         if: inputs.restore == 'old-site'
         env:

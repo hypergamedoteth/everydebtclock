@@ -17,8 +17,11 @@ sys.path.insert(0, ROOT)
 
 from usclock.census import EXPECTED_POP, load_stored, population_from_csv
 from usclock.checks import CheckError, move_limit, run_checks
+from usclock.alert_failure import ISSUE_TITLE as FAILURE_TITLE
+from usclock.alert_failure import issue_body
 from usclock.freshness import (
     ISSUE_TITLE,
+    official_data_too_old,
     production_refresh_failed,
     stale_from_signals,
     switch_is_on,
@@ -26,6 +29,7 @@ from usclock.freshness import (
     target_url,
     watched_workflows,
 )
+from usclock.last_good import restore, save
 from usclock.holidays import (
     at_least_one_business_day_behind,
     business_days_behind,
@@ -123,6 +127,15 @@ class CheckFailureTests(unittest.TestCase):
         self.assertNotIn("schedule:", rollback)
         production = open(os.path.join(ROOT, ".github/workflows/us-production.yml"), encoding="utf-8").read()
         self.assertIn("group: refresh-deploy", production)
+        self.assertIn("if: failure()", production)
+        self.assertIn("usclock/alert_failure.py", production)
+        self.assertIn("usclock/last_good.py save", production)
+        self.assertIn("if: failure()", refresh)
+        self.assertIn("usclock/last_good.py save", refresh)
+        self.assertIn("usclock/last_good.py restore", rollback)
+        self.assertNotIn("usclock/build.py --mode production", rollback)
+        self.assertIn("manual, deliberate; turns the switch off first", rollback)
+        self.assertIn("Turn PRODUCTION_SWITCH off before the old-site rollback", rollback)
         flag = open(os.path.join(ROOT, "usclock/PRODUCTION_SWITCH"), encoding="utf-8").read().strip()
         self.assertEqual(flag, "off")
 
@@ -252,6 +265,48 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(failed)
         self.assertTrue(stale_from_signals(behind=0, refresh_failed=failed, total_mismatch=False))
         self.assertTrue(ISSUE_TITLE.startswith("[EDC ALERT]"))
+        self.assertTrue(FAILURE_TITLE.startswith("[EDC ALERT]"))
+        body = issue_body("https://github.com/hypergamedoteth/everydebtclock/actions/runs/1", "US production switch")
+        self.assertIn("@hypergamedoteth", body)
+
+    def test_official_data_more_than_two_business_days_old_is_loud(self):
+        # Friday Jan 1, 2027 is a holiday. Thursday Dec 31 is the prior business day.
+        self.assertFalse(official_data_too_old("2026-12-29", "2026-12-31"))
+        self.assertTrue(official_data_too_old("2026-12-24", "2026-12-31"))
+        self.assertTrue(stale_from_signals(behind=0, refresh_failed=False, total_mismatch=False, official_too_old=True))
+
+    def test_last_good_snapshot_round_trip(self):
+        import usclock.last_good as last_good
+
+        with tempfile.TemporaryDirectory() as tmp:
+            site = os.path.join(tmp, "built")
+            os.makedirs(os.path.join(site, "api"))
+            with open(os.path.join(site, "api", "daily.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "treasury_record_date": "2026-12-29",
+                        "total_debt_official_exact": "40898974607447.85",
+                        "built_at": "2026-12-30T23:00:00Z",
+                    },
+                    f,
+                )
+            with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
+                f.write("last good")
+            old_site, old_pointer, old_root = last_good.SITE_DIR, last_good.POINTER, last_good.ROOT
+            try:
+                last_good.ROOT = tmp
+                last_good.SITE_DIR = os.path.join(tmp, "last-good-site")
+                last_good.POINTER = os.path.join(tmp, "last-good.json")
+                saved = save(site)
+                self.assertEqual(saved["treasury_record_date"], "2026-12-29")
+                out = os.path.join(tmp, "restored")
+                restore(out)
+                with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), "last good")
+            finally:
+                last_good.SITE_DIR = old_site
+                last_good.POINTER = old_pointer
+                last_good.ROOT = old_root
         ok = production_refresh_failed(
             {
                 "refresh.yml": [

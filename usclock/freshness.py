@@ -21,7 +21,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from usclock.holidays import business_days_behind
-from usclock.net import UA, get_json
+from usclock.net import get_json
 
 PREVIEW_DAILY = os.environ.get(
     "PREVIEW_DAILY_URL",
@@ -107,7 +107,7 @@ def find_issue() -> dict | None:
         title = issue.get("title") or ""
         if "pull_request" in issue:
             continue
-        if title == ISSUE_TITLE or title == LEGACY_ISSUE_TITLE or title.startswith("[EDC ALERT]"):
+        if title in {ISSUE_TITLE, LEGACY_ISSUE_TITLE}:
             return issue
     return None
 
@@ -137,8 +137,22 @@ def preview_refresh_failed(runs: list[dict]) -> bool:
     return len(last) == 2 and all(r.get("conclusion") == "failure" for r in last)
 
 
-def stale_from_signals(*, behind: int, refresh_failed: bool, total_mismatch: bool) -> bool:
-    return behind >= 1 or refresh_failed or total_mismatch
+def official_data_too_old(site_iso: str | None, today_iso: str | None) -> bool:
+    """True when the published official date is more than 2 business days old."""
+    if not site_iso or not today_iso:
+        return True
+    return business_days_behind(site_iso, today_iso) > 2
+
+
+def today_et() -> str:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+
+
+def stale_from_signals(*, behind: int, refresh_failed: bool, total_mismatch: bool, official_too_old: bool = False) -> bool:
+    return behind >= 1 or refresh_failed or total_mismatch or official_too_old
 
 
 def fetch_workflow_runs(workflow: str) -> list[dict]:
@@ -165,18 +179,28 @@ def report() -> dict:
     site = daily.get("treasury_record_date")
     newest = penny["record_date"]
     behind = business_days_behind(site, newest) if site else 99
+    today = today_et()
+    too_old = official_data_too_old(site, today)
     failed = refresh_failed()
     site_total = daily.get("total_debt_official_exact") or daily.get("total_debt_official")
     treasury_total = penny.get("tot_pub_debt_out_amt")
     total_mismatch = False
     if site == newest and site_total is not None and treasury_total is not None:
         total_mismatch = abs(float(site_total) - float(treasury_total)) >= 0.005
-    stale = stale_from_signals(behind=behind, refresh_failed=failed, total_mismatch=total_mismatch)
+    stale = stale_from_signals(
+        behind=behind,
+        refresh_failed=failed,
+        total_mismatch=total_mismatch,
+        official_too_old=too_old,
+    )
     return {
         "target": target_name(),
         "url": url,
         "site_date": site,
         "treasury_date": newest,
+        "today_et": today,
+        "official_age_business_days": business_days_behind(site, today) if site else 99,
+        "official_data_too_old": too_old,
         "business_days_behind": behind,
         "refresh_failed": failed,
         "last_two_refresh_failed": failed,
@@ -198,6 +222,8 @@ def sync_issue(info: dict) -> None:
         f"- Site Treasury date: {info['site_date']}\n"
         f"- Treasury latest date: {info['treasury_date']}\n"
         f"- Business days behind: {info['business_days_behind']}\n"
+        f"- Official data age in business days: {info['official_age_business_days']}\n"
+        f"- Official data more than 2 business days old: {info['official_data_too_old']}\n"
         f"- Watched workflows: {', '.join(info['watched_workflows'])}\n"
         f"- Refresh failed: {info['refresh_failed']}\n"
         f"- Same-date total mismatch: {info['total_mismatch']}\n"
@@ -238,6 +264,8 @@ def main():
         return
     sync_issue(info)
     if info["stale"]:
+        if info.get("official_data_too_old"):
+            print("official data is more than 2 business days old", file=sys.stderr)
         raise SystemExit(1)
 
 

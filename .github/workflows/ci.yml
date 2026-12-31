@@ -52,6 +52,12 @@ jobs:
             exit 1
           fi
           grep -q "\[EDC ALERT\]" usclock/freshness.py
+          grep -q "if: failure()" .github/workflows/us-production.yml
+          grep -q "if: failure()" .github/workflows/refresh.yml
+          grep -q "usclock/last_good.py save" .github/workflows/refresh.yml
+          grep -q "usclock/last_good.py restore" .github/workflows/us-rollback.yml
+          grep -q "manual, deliberate; turns the switch off first" .github/workflows/us-rollback.yml
+          grep -q "Turn PRODUCTION_SWITCH off before the old-site rollback" .github/workflows/us-rollback.yml
       - name: Preview must not publish country or household figures
         run: |
           test ! -d preview-site/countries
