@@ -23,6 +23,10 @@ SNAPSHOT = os.path.join(ROOT, "data", "us_clock.json")
 STATIC = os.path.join(ROOT, "usclock", "static")
 SITE = "https://everydebtclock.com"
 MODE = "preview"
+# Bump when clock.js, site.css, or embed.js changes so phones do not keep a cached copy.
+ASSET_V = "20261231a"
+# Tall enough for the default embed (total plus three ticking figures) on a narrow phone.
+EMBED_HEIGHT = 560
 
 
 def is_preview() -> bool:
@@ -134,14 +138,17 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
     })}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="{rel(path)}icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{rel(path)}site.css">
+<link rel="stylesheet" href="{rel(path)}site.css?v={ASSET_V}">
 {extra_head}
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="{rel(path) or './'}">US National Debt Ticker</a>
-  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  <nav class="top-nav" aria-label="Site">
+    <a class="embed-link" href="{embed_href(path)}">Embed</a>
+    <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  </nav>
 </header>
 {body}
 <footer class="site-foot">
@@ -153,7 +160,7 @@ def layout(title: str, body: str, path: str, description: str, extra_head: str =
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="{rel(path)}clock.js"></script>
+<script src="{rel(path)}clock.js?v={ASSET_V}"></script>
 </body>
 </html>
 """
@@ -164,6 +171,52 @@ def rel(path: str) -> str:
         return ""
     depth = path.strip("/").count("/") + 1
     return "../" * depth
+
+
+def embed_href(path: str) -> str:
+    if path == "/":
+        return "#put-on-your-site"
+    return rel(path) + "embed/"
+
+
+def embed_src(theme: str | None = None, show: str | None = None) -> str:
+    query = []
+    if theme == "light":
+        query.append("theme=light")
+    if show:
+        query.append("show=" + show)
+    return f"{SITE}/embed/us/" + (("?" + "&".join(query)) if query else "")
+
+
+def embed_snippet(theme: str | None = None) -> str:
+    return (
+        f'<iframe src="{embed_src(theme)}" title="US National Debt Ticker" width="100%" '
+        f'height="{EMBED_HEIGHT}" style="border:0;max-width:100%" loading="lazy"></iframe>\n'
+        f'<a href="{SITE}/">US National Debt Ticker</a>'
+    )
+
+
+def embed_panel(preview_base: str) -> str:
+    dark = embed_snippet()
+    light = embed_snippet("light")
+    return f"""
+    <div class="embedbox" id="embed-box" data-dark-src="{esc(preview_base)}" data-light-src="{esc(preview_base)}?theme=light">
+      <p class="embed-lead">Free, no cookies or tracking. The credit link stays on the widget, and it works on mobile.</p>
+      <div class="embed-theme" role="group" aria-label="Embed colors">
+        <button type="button" class="embed-theme-btn" data-embed-theme="dark" aria-pressed="true">Dark</button>
+        <button type="button" class="embed-theme-btn" data-embed-theme="light" aria-pressed="false">Light</button>
+      </div>
+      <iframe id="embed-preview" class="embed-preview" src="{esc(preview_base)}" title="Live preview of the US National Debt Ticker embed" width="100%" height="{EMBED_HEIGHT}" style="border:0"></iframe>
+      <button class="copy" id="copy-embed" type="button">Copy embed code</button>
+      <textarea id="embed-code" readonly spellcheck="false" aria-label="Embed code">{esc(dark)}</textarea>
+      <textarea id="embed-code-light" hidden readonly aria-hidden="true">{esc(light)}</textarea>
+      <ol class="embed-steps">
+        <li>Copy the code.</li>
+        <li>Paste it into your site’s HTML, or an HTML/Embed block in WordPress, Squarespace, Wix, Webflow, Ghost, or Substack-style editors.</li>
+        <li>Done. It updates itself every day.</li>
+      </ol>
+    </div>
+"""
 
 
 def write(out: str, path: str, text: str) -> None:
@@ -239,11 +292,6 @@ def homepage(snap: dict, daily: dict) -> str:
     else:
         cross_html = "<p>A $41 trillion projection is not available from the current pace.</p>"
     chart = chart_svg(load_annual())
-    preview_frame = '<iframe src="embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>'
-    embed = (
-        f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0" loading="lazy"></iframe>\n'
-        f'<a href="{SITE}/">US National Debt Ticker</a>'
-    )
     body = f"""
 <main>
   <section class="hero">
@@ -256,10 +304,10 @@ def homepage(snap: dict, daily: dict) -> str:
       <p>The official US national debt is {esc(official)} as of {esc(date)}. Per person is {esc(pp)}. Debt-limit room left is {esc(headroom)} as of {esc(dts_date)}. The pace is {esc(pace)} a day. Source: U.S. Treasury. The live estimates need JavaScript.</p>
     </noscript>
   </section>
-  <section class="facts" aria-label="Official figures">
+  <section class="facts" aria-label="Live estimates">
     <div class="fact"><span class="lbl" id="per-person-label">Per person</span><span class="val num" id="per-person">{esc(pp)}</span><span class="when">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span></div>
     <div class="fact"><span class="lbl" id="headroom-label">Debt-limit room left</span><span class="val num" id="headroom">{esc(headroom)}</span><span class="when">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</span></div>
-    <div class="fact"><span class="lbl">Pace per day</span><span class="val num">{esc(pace)}</span><span class="when">90-day least-squares trend. An estimate, not an official daily change.</span><span class="when">Added since midnight CT (estimate): <span class="num" id="added-today">Needs JavaScript</span></span></div>
+    <div class="fact"><span class="lbl" id="added-today-label">Pace per day</span><span class="val num" id="added-today">{esc(pace)}</span><span class="when">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</span></div>
   </section>
   <section class="block">
     <h2>Official figure</h2>
@@ -275,15 +323,10 @@ def homepage(snap: dict, daily: dict) -> str:
     <h2>$41 trillion</h2>
     {cross_html}
   </section>
-  <section class="block">
+  <section class="block" id="put-on-your-site">
     <h2>Put this clock on your site</h2>
-    <div class="embedbox">
-      <p>Free US debt clock. No cookies and no analytics inside the widget. Credit stays on the widget.</p>
-      <button class="copy" id="copy-embed" type="button">Copy code</button>
-      {preview_frame}
-      <textarea id="embed-code" readonly spellcheck="false">{esc(embed)}</textarea>
-      <p><a href="embed/">Embed options</a>, including a light version.</p>
-    </div>
+    {embed_panel("embed/us/")}
+    <p class="note"><a href="embed/">Embed help and FAQ</a>.</p>
   </section>
 </main>
 <script type="application/json" id="clock-data">{json.dumps({
@@ -392,25 +435,25 @@ def contact() -> str:
 
 
 def embed_index(snap: dict) -> str:
-    dark_preview = '<iframe src="us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
-    light_preview = '<iframe src="us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
-    dark = f'<iframe src="{SITE}/embed/us/" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
-    light = f'<iframe src="{SITE}/embed/us/?theme=light" title="US debt clock" width="100%" height="168" style="border:0"></iframe>'
-    script = (
-        f'<script src="{SITE}/embed/us/widget.js" async></script>\n'
-        f'<div data-everydebtclock="us"></div>'
-    )
     inner = f"""
-<p>Paste one of these snippets. The widget shows the live estimate, the per-second pace, the official as-of date, and a credit link. It sets no cookies and loads no analytics.</p>
-<h2>Dark</h2>
-{dark_preview}
-<textarea readonly rows="4">{esc(dark + chr(10) + '<a href="https://everydebtclock.com/">US National Debt Ticker</a>')}</textarea>
-<h2>Light</h2>
-{light_preview}
-<textarea readonly rows="4">{esc(light + chr(10) + '<a href="https://everydebtclock.com/">US National Debt Ticker</a>')}</textarea>
-<h2>Script snippet</h2>
-<textarea readonly rows="4">{esc(script)}</textarea>
+<p>One snippet puts the live US debt clock on your site. The preview below is exactly what visitors will see.</p>
+{embed_panel("us/")}
 <p class="muted">Official close {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}.</p>
+<h2>WordPress</h2>
+<p>In WordPress, add a Custom HTML block and paste the code into that block.</p>
+<h2>FAQ</h2>
+<h3>Is it free?</h3>
+<p>Yes. You can put the clock on your site at no cost.</p>
+<h3>Does it update automatically?</h3>
+<p>Yes. The live estimates tick on their own, and the official figures refresh when this site updates each day.</p>
+<h3>Can I change the size?</h3>
+<p>Yes. Change the iframe height and keep <code>width="100%"</code> so it fits the page. For a shorter widget that shows only the total, use <code>{esc(embed_src(show="total"))}</code> and a smaller height.</p>
+<h3>Dark or light?</h3>
+<p>Use the Dark and Light buttons above. Light adds <code>?theme=light</code> to the embed address, and the code updates with it.</p>
+<h3>What does it show?</h3>
+<p>By default the widget shows the live US national debt estimate, debt per person, debt-limit room left, and the amount added since midnight Central Time. Each live figure is an estimate. The official figure and date sit under each one.</p>
+<h3>Where do the numbers come from?</h3>
+<p>Total debt and the daily pace come from U.S. Treasury Debt to the Penny. Debt-limit room comes from the Daily Treasury Statement. Per person uses the Census Vintage 2026 resident population.</p>
 """
     return simple_page("/embed/", "Put the US debt clock on your site | US National Debt Ticker", "Put this clock on your site", inner)
 
@@ -423,55 +466,101 @@ def embed_widget(snap: dict) -> str:
         "held": snap["held_at_debt_limit"],
         "as_of": snap["treasury_record_date"],
         "official": snap["total_debt_official"],
+        "population": snap["census_population_official"],
+        "per_person_official": snap["debt_per_person_official"],
+        "headroom": snap["debt_limit_headroom"],
+        "dts_date": snap["dts_record_date"],
+        "pace_per_day": snap["pace_per_day"],
+        "census_date": snap["census_population_date"],
     }
+    official = fmt_usd(snap["total_debt_official"])
+    date = fmt_date(snap["treasury_record_date"])
+    pp = fmt_usd(snap["debt_per_person_official"])
+    headroom = fmt_usd(snap["debt_limit_headroom"])
+    dts_date = fmt_date(snap["dts_record_date"])
+    pace = fmt_usd_short(snap["pace_per_day"])
+    pop = f"{snap['census_population_official']:,}"
+    census_date = fmt_date(snap["census_population_date"])
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>US debt clock</title>
-<script>if(new URLSearchParams(location.search).get("theme")==="light")document.documentElement.classList.add("light")</script>
+<title>US National Debt Ticker</title>
+<script>
+(function(){{
+  var q=new URLSearchParams(location.search);
+  if(q.get("theme")==="light")document.documentElement.classList.add("light");
+  var show=(q.get("show")||"total,per-person,room,added").split(",");
+  document.documentElement.setAttribute("data-show", show.join(","));
+}})();
+</script>
 <style>
 :root{{color-scheme:dark;--bg:#0c0b0a;--fg:#f4efe6;--mut:#b3aa9c;--accent:#e0b15a;--line:#2a2620}}
 html.light{{color-scheme:light;--bg:#f6f1e7;--fg:#1c1812;--mut:#5e564b;--accent:#8a5a12;--line:#ddd2c0}}
-*{{box-sizing:border-box}}html,body{{margin:0;height:100%;background:var(--bg);color:var(--fg)}}
+*{{box-sizing:border-box}}html,body{{margin:0;background:var(--bg);color:var(--fg)}}
 body{{font:13px/1.35 ui-sans-serif,system-ui,sans-serif}}
-.w{{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:10px 12px;border-left:3px solid var(--accent)}}
+.w{{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-left:3px solid var(--accent)}}
 .n{{color:var(--mut);font-size:12px}}
-.v{{color:var(--accent);font:700 clamp(16px,5vw,26px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}}
+.v{{color:var(--accent);font:700 clamp(18px,6vw,28px)/1.15 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;word-break:break-word}}
 .r,.s{{color:var(--mut);font-variant-numeric:tabular-nums}}
+.stats{{display:grid;gap:8px;margin-top:4px}}
+.stat{{padding-top:8px;border-top:1px solid var(--line)}}
+.stat .lbl{{display:block;color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}}
+.stat .val{{display:block;color:var(--accent);font:700 18px/1.2 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-top:3px}}
 a{{color:var(--accent)}}
+html[data-show="total"] .stats{{display:none}}
+html:not([data-show*="per-person"]) #stat-per-person{{display:none}}
+html:not([data-show*="room"]) #stat-room{{display:none}}
+html:not([data-show*="added"]) #stat-added{{display:none}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 </head>
 <body>
 <div class="w">
   <div class="n">US national debt · live estimate</div>
-  <div class="v" id="v">{esc(fmt_usd(snap['total_debt_official']))}</div>
+  <div class="v" id="v">{esc(official)}</div>
   <div class="r" id="r"></div>
-  <div class="s">Official: {esc(fmt_usd(snap['total_debt_official']))} as of {esc(fmt_date(snap['treasury_record_date']))}</div>
+  <div class="s">Official: {esc(official)} as of {esc(date)}</div>
+  <div class="stats">
+    <div class="stat" id="stat-per-person">
+      <span class="lbl" id="per-person-label">Per person</span>
+      <span class="val" id="per-person">{esc(pp)}</span>
+      <span class="s">Official: {esc(pp)}, Treasury {esc(date)} ÷ Census {esc(pop)} residents on {esc(census_date)}</span>
+    </div>
+    <div class="stat" id="stat-room">
+      <span class="lbl" id="headroom-label">Debt-limit room left</span>
+      <span class="val" id="headroom">{esc(headroom)}</span>
+      <span class="s">Official: {esc(headroom)}, Daily Treasury Statement, {esc(dts_date)}. The official limit uses debt subject to the limit, not total public debt.</span>
+    </div>
+    <div class="stat" id="stat-added">
+      <span class="lbl" id="added-today-label">Pace per day</span>
+      <span class="val" id="added-today">{esc(pace)}</span>
+      <span class="s">{esc(pace)} a day, 90-day trend. An estimate, not an official daily change.</span>
+    </div>
+  </div>
   <div class="s"><a href="{SITE}/" target="_blank" rel="noopener">US National Debt Ticker</a></div>
 </div>
 <script type="application/json" id="c">{json.dumps(payload)}</script>
-<script src="embed.js"></script>
+<script src="embed.js?v={ASSET_V}"></script>
 </body>
 </html>
 """
 
 
 def widget_js() -> str:
-    return """(function(){
+    return f"""(function(){{
   var nodes=document.querySelectorAll('[data-everydebtclock="us"]');
   if(!nodes.length)return;
-  nodes.forEach(function(el){
+  nodes.forEach(function(el){{
     var f=document.createElement('iframe');
     f.src='https://everydebtclock.com/embed/us/';
-    f.title='US debt clock';
-    f.width='100%'; f.height='168'; f.style.border='0'; f.loading='lazy';
+    f.title='US National Debt Ticker';
+    f.width='100%'; f.height='{EMBED_HEIGHT}'; f.style.border='0'; f.style.maxWidth='100%'; f.loading='lazy';
     el.appendChild(f);
-  });
-})();
+  }});
+}})();
 """
 
 
@@ -585,7 +674,7 @@ def build(out: str) -> dict:
 
 
 def not_found_page() -> str:
-    return """<!doctype html>
+    return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -595,13 +684,16 @@ def not_found_page() -> str:
 <link rel="canonical" href="https://everydebtclock.com/">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v={ASSET_V}">
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/">US National Debt Ticker</a>
-  <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  <nav class="top-nav" aria-label="Site">
+    <a class="embed-link" href="/embed/">Embed</a>
+    <button class="theme" id="theme" type="button" aria-pressed="false">Light mode</button>
+  </nav>
 </header>
 <main class="prose"><h1>Page not found</h1><p>This address is not a page on US National Debt Ticker. The US national debt clock is on the <a href="/">homepage</a>.</p></main>
 <footer class="site-foot">
@@ -613,7 +705,7 @@ def not_found_page() -> str:
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="/clock.js"></script>
+<script src="/clock.js?v={ASSET_V}"></script>
 </body>
 </html>
 """

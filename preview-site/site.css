@@ -34,7 +34,14 @@ a { color: var(--link); text-underline-offset: 3px; }
 .wrap { width: min(920px, calc(100% - 32px)); margin: 0 auto; }
 .top {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 22px 0 8px; gap: 16px;
+  padding: 22px 0 8px; gap: 16px; flex-wrap: wrap;
+}
+.top-nav { display: flex; align-items: center; gap: 12px; }
+.embed-link {
+  font: 650 12px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--fg);
+  text-decoration: none; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; min-height: 36px; display: inline-flex; align-items: center;
 }
 .brand {
   font: 650 12px/1 ui-sans-serif, system-ui, sans-serif;
@@ -106,15 +113,28 @@ p, li { color: var(--fg); }
 .embedbox {
   background: var(--bg-2); border: 1px solid var(--line); padding: 18px;
 }
+.embed-lead, .embed-steps, .embedbox .note {
+  font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
+}
+.embed-theme { display: flex; gap: 8px; margin: 12px 0; }
+.embed-theme-btn {
+  appearance: none; border: 1px solid var(--line); background: var(--bg);
+  color: var(--fg); border-radius: 999px; padding: 8px 14px; min-height: 36px;
+  font: 650 13px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer;
+}
+.embed-theme-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.embed-preview { display: block; width: 100%; margin: 8px 0 14px; background: transparent; }
 .embedbox textarea {
-  width: 100%; min-height: 92px; margin-top: 10px;
+  width: 100%; min-height: 108px; margin-top: 12px;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line);
   padding: 10px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+.embed-steps { margin: 16px 0 0; padding-left: 1.3em; }
+.embed-steps li { margin: 6px 0; }
 .copy {
   appearance: none; border: 0; background: var(--accent); color: #1a1408;
-  font: 700 13px/1 ui-sans-serif, system-ui, sans-serif;
-  padding: 10px 14px; cursor: pointer;
+  font: 700 16px/1 ui-sans-serif, system-ui, sans-serif;
+  padding: 14px 18px; min-height: 48px; width: 100%; cursor: pointer;
 }
 html.light .copy { color: #fff8ea; }
 .site-foot {

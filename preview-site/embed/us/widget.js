@@ -4,8 +4,8 @@
   nodes.forEach(function(el){
     var f=document.createElement('iframe');
     f.src='https://everydebtclock.com/embed/us/';
-    f.title='US debt clock';
-    f.width='100%'; f.height='168'; f.style.border='0'; f.loading='lazy';
+    f.title='US National Debt Ticker';
+    f.width='100%'; f.height='560'; f.style.border='0'; f.style.maxWidth='100%'; f.loading='lazy';
     el.appendChild(f);
   });
 })();
