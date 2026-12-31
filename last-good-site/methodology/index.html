@@ -18,7 +18,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}, {"@type": "WebSite", "name": "US National Debt Ticker", "url": "https://everydebtclock.com/"}]}</script>
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../site.css?v=20261231c">
+<link rel="stylesheet" href="../site.css?v=20261231e">
 
 </head>
 <body>
@@ -31,12 +31,13 @@
   </nav>
 </header>
 <main class="prose"><h1>Methodology</h1>
-<p class="muted">Built 2026-12-30T20:58:36-06:00. Three official inputs, each with its own date.</p>
+<p class="muted">Built 2026-12-30T21:36:39-06:00. Three official inputs, each with its own date.</p>
 <h2>Sources</h2>
 <ul>
 <li><b>Total public debt</b>, held by the public, and intragovernmental holdings: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny">Treasury Debt to the Penny</a>, as of Dec 29, 2026.</li>
 <li><b>Debt subject to the limit</b> and the statutory limit: <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit">Daily Treasury Statement Table III-C</a>, as of Dec 29, 2026. Headroom is the limit minus debt subject to the limit. Table III-C amounts are published in millions of dollars.</li>
 <li><b>Population</b>: Census Vintage 2026, 342,294,771 residents on Jul 1, 2026, released Dec 17, 2026. Per person is the official Treasury total divided by that count. The population is not projected.</li>
+<li><b>Households</b>: Census Table HH-1, 137,100,000 households in 2026, published as 137,100 thousand. Source: <a href="https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls">HH-1 spreadsheet</a>, from the <a href="https://www.census.gov/data/tables/time-series/demo/families/households.html">Historical Households Tables</a>. Per household is the official Treasury total divided by that count. The household count is not projected. HH-1 counts households from the CPS ASEC, not housing units.</li>
 </ul>
 <p>Total public debt and debt subject to the limit are different measures. The $41 trillion date uses total public debt. Headroom uses debt subject to the limit. Neither date is an X-date.</p>
 <h2>Live estimate</h2>
@@ -60,6 +61,6 @@
   US National Debt Ticker · Independent site, not affiliated with the U.S. government.
 </footer>
 </div>
-<script src="../clock.js?v=20261231c"></script>
+<script src="../clock.js?v=20261231e"></script>
 </body>
 </html>
