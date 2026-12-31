@@ -329,13 +329,62 @@ class SnapshotTests(unittest.TestCase):
             with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
                 privacy = f.read()
             self.assertNotIn("This preview", privacy)
-            self.assertIn("This site and the US clock pages", privacy)
+            self.assertIn("GoatCounter", privacy)
+            self.assertIn("does not use cookies", privacy)
+            self.assertNotIn("do not use analytics", privacy)
             self.assertIn("US National Debt Ticker", privacy)
             self.assertNotIn("Every Debt Clock", home)
             with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
                 method = f.read()
             self.assertIn('class="block backtest"', method)
             self.assertIn("Light mode", method)
+
+    def test_goatcounter_on_main_pages_not_widgets(self):
+        snippet = (
+            '<script data-goatcounter="https://everydebtclock.goatcounter.com/count" '
+            'async src="//gc.zgo.at/count.js"></script>'
+        )
+        with open(os.path.join(ROOT, "analytics.html"), encoding="utf-8") as f:
+            self.assertEqual(f.read().strip(), snippet)
+        main_pages = (
+            "index.html",
+            "embed/index.html",
+            "methodology/index.html",
+            "about/index.html",
+            "privacy/index.html",
+            "terms/index.html",
+            "contact/index.html",
+        )
+        widgets = (
+            "embed/us/index.html",
+            "embed/us/total/index.html",
+            "embed/us/debt-limit-room/index.html",
+            "embed/us/per-household/index.html",
+            "embed/us/per-person/index.html",
+            "embed/us/added-today/index.html",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call(
+                [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", "production", "--out", tmp],
+                cwd=ROOT,
+            )
+            for rel in main_pages:
+                with open(os.path.join(tmp, rel), encoding="utf-8") as f:
+                    page = f.read()
+                self.assertIn(snippet, page, rel)
+            with open(os.path.join(tmp, "404.html"), encoding="utf-8") as f:
+                self.assertIn(snippet, f.read())
+            for rel in widgets:
+                with open(os.path.join(tmp, rel), encoding="utf-8") as f:
+                    page = f.read()
+                self.assertNotIn("goatcounter", page.lower(), rel)
+                self.assertNotIn("gc.zgo.at", page, rel)
+            with open(os.path.join(tmp, "privacy", "index.html"), encoding="utf-8") as f:
+                privacy = f.read()
+            self.assertIn("GoatCounter", privacy)
+            self.assertIn("does not use cookies", privacy)
+            self.assertNotIn("do not use analytics", privacy)
+            self.assertIn("/embed/us/", privacy)
 
     def test_freshness_target_is_configurable(self):
         old = os.environ.get("FRESHNESS_TARGET")
