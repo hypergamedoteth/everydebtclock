@@ -6,6 +6,7 @@ import copy
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,12 +38,38 @@ from usclock.holidays import (
     federal_holidays,
     is_business_day,
 )
+from usclock.build import fmt_date, fmt_usd, fmt_usd_short
 from usclock.model import D, fold_dts, per_person
 
 
 def load_snap():
     with open(os.path.join(ROOT, "data", "us_clock.json"), encoding="utf-8") as f:
         return json.load(f)
+
+
+def official_figures(snap=None):
+    """Format the official figures the site prints from the current snapshot."""
+    snap = snap or load_snap()
+    households = int(load_households()["households"])
+    per_household = per_person(D(snap["total_debt_official"]), households)
+    return {
+        "snap": snap,
+        "total": fmt_usd(snap["total_debt_official"]),
+        "date": fmt_date(snap["treasury_record_date"]),
+        "record_date": snap["treasury_record_date"],
+        "per_person": fmt_usd(snap["debt_per_person_official"]),
+        "per_household": fmt_usd(per_household),
+        "headroom": fmt_usd(snap["debt_limit_headroom"]),
+        "pace": f"{fmt_usd_short(snap['pace_per_day'])} a day",
+        "held": bool(snap["held_at_debt_limit"]),
+    }
+
+
+def build_site(mode: str, out: str) -> None:
+    subprocess.check_call(
+        [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", mode, "--out", out],
+        cwd=ROOT,
+    )
 
 
 class HolidayTests(unittest.TestCase):
@@ -166,8 +193,15 @@ class CheckFailureTests(unittest.TestCase):
 class SnapshotTests(unittest.TestCase):
     def test_build_publishes_current_us_data_without_countries(self):
         snap = load_snap()
-        site = os.path.join(ROOT, "preview-site")
+        figures = official_figures(snap)
         run_checks(snap, today=dt.date.fromisoformat(snap["today_et"]))
+        # Build from the snapshot this checkout just loaded. The committed
+        # preview-site is the last published preview, and refresh.yml fetches
+        # a newer Treasury day before these tests run.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        site = tmp.name
+        build_site("preview", site)
         with open(os.path.join(site, "api", "daily.json"), encoding="utf-8") as f:
             daily = json.load(f)
         self.assertEqual(daily["treasury_record_date"], snap["treasury_record_date"])
@@ -189,8 +223,11 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("Live estimate", home)
         self.assertIn('id="per-person"', home)
         self.assertIn('id="headroom"', home)
-        self.assertIn("Official: $119,484.66, Treasury", home)
-        self.assertIn('id="stale-notice" hidden', home)
+        self.assertIn(f"Official: {figures['per_person']}, Treasury", home)
+        if daily["stale"]:
+            self.assertNotIn('id="stale-notice" hidden', home)
+        else:
+            self.assertIn('id="stale-notice" hidden', home)
         self.assertIn("https://everydebtclock.com/embed/us/", home)
         self.assertIn("https://everydebtclock.com/embed/us/total/", home)
         self.assertIn("https://everydebtclock.com/embed/us/per-person/", home)
@@ -217,7 +254,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("Copy the code.", home)
         self.assertNotIn('id="added-today"', home)
         self.assertNotIn("Added since midnight", home)
-        self.assertNotIn("$7.8 billion a day", home)
+        self.assertNotIn(figures["pace"], home)
         self.assertIn("Per household", home)
         self.assertIn("137,100,000", home)
         self.assertIn("Census HH-1", home)
@@ -321,7 +358,7 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("added-today", widget)
             with open(os.path.join(tmp, "methodology", "index.html"), encoding="utf-8") as f:
                 method = f.read()
-            self.assertIn("$7.8 billion a day", method)
+            self.assertIn(official_figures()["pace"], method)
             self.assertIn("137,100,000", method)
             self.assertIn("https://www2.census.gov/programs-surveys/demo/tables/families/time-series/households/hh1.xls", method)
             with open(os.path.join(tmp, "CNAME"), encoding="utf-8") as f:
@@ -534,17 +571,18 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(all(r["active"] is False for r in variant_b))
 
     def test_per_person_ticks_and_banner_stays_hidden_when_current(self):
+        figures = official_figures()
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.check_call(
-                [sys.executable, os.path.join(ROOT, "usclock", "build.py"), "--mode", "production", "--out", tmp],
-                cwd=ROOT,
-            )
+            build_site("production", tmp)
+            with open(os.path.join(tmp, "api", "daily.json"), encoding="utf-8") as f:
+                daily = json.load(f)
             with open(os.path.join(tmp, "index.html"), encoding="utf-8") as f:
                 home = f.read()
+            self.assertEqual(daily["treasury_record_date"], figures["record_date"])
             self.assertIn('id="per-person"', home)
-            self.assertIn("$119,484.66", home)
-            self.assertIn("Official: $119,484.66, Treasury Dec 29, 2026", home)
-            self.assertNotIn("$119,484.6612", home)
+            self.assertIn(figures["per_person"], home)
+            self.assertIn(f"Official: {figures['per_person']}, Treasury {figures['date']}", home)
+            self.assertNotRegex(home, re.escape(figures["per_person"]) + r"\d")
             with open(os.path.join(tmp, "clock.js"), encoding="utf-8") as f:
                 clock_src = f.read()
             self.assertIn("minimumFractionDigits: 4", clock_src)
@@ -556,30 +594,38 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn("#per-person", css)
             self.assertIn("ui-monospace", css)
             self.assertIn("clock.js?v=20261231e", home)
-            self.assertIn('id="stale-notice" hidden', home)
+            if daily["stale"]:
+                self.assertNotIn('id="stale-notice" hidden', home)
+            else:
+                self.assertIn('id="stale-notice" hidden', home)
             self.assertIn('id="headroom"', home)
-            self.assertIn("$409,293,000,000.00", home)
+            self.assertIn(figures["headroom"], home)
             self.assertIn('id="per-household"', home)
-            self.assertIn("$298,314.91", home)
-            self.assertNotIn("$298,314.9133", home)
+            self.assertIn(figures["per_household"], home)
+            self.assertNotRegex(home, re.escape(figures["per_household"]) + r"\d")
             with open(os.path.join(tmp, "embed", "us", "index.html"), encoding="utf-8") as f:
                 embed = f.read()
             self.assertIn("per person", embed.lower())
             self.assertIn("per household", embed.lower())
             self.assertNotIn("added-today", home)
             script = os.path.join(tmp, "clock.js")
+            expect_tick = (not figures["held"]) and figures["headroom"] != "$0.00"
             node = r"""
 const fs = require("fs");
 const html = fs.readFileSync(process.argv[1], "utf8");
+const officialHeadroom = process.argv[3];
+const recordDate = process.argv[4];
+const expectTick = process.argv[5] === "1";
+const expectHidden = process.argv[6] === "1";
 const data = html.split('id="clock-data">')[1].split("</script>")[0];
 const nodes = {
   "clock-data": { textContent: data },
   live: { textContent: "" },
-  "per-person": { textContent: "$119,484.66" },
+  "per-person": { textContent: "" },
   "per-person-label": { textContent: "Per person" },
-  "per-household": { textContent: "$298,314.91" },
+  "per-household": { textContent: "" },
   "per-household-label": { textContent: "Per household" },
-  headroom: { textContent: "$409,293,000,000.00" },
+  headroom: { textContent: officialHeadroom },
   "headroom-label": { textContent: "Debt-limit room left" },
   "stale-notice": { hidden: true, textContent: "Update pending" },
   theme: null,
@@ -596,7 +642,7 @@ global.location = { search: "" };
 global.window = { matchMedia() { return { matches: false }; }, addEventListener() {}, requestAnimationFrame(fn) { return setTimeout(fn, 16); } };
 global.matchMedia = global.window.matchMedia;
 global.requestAnimationFrame = global.window.requestAnimationFrame;
-global.fetch = async () => ({ json: async () => ({ data: [{ record_date: "2026-12-29" }] }) });
+global.fetch = async () => ({ json: async () => ({ data: [{ record_date: recordDate }] }) });
 eval(fs.readFileSync(process.argv[2], "utf8"));
 const four = /^\$\d{1,3}(,\d{3})*\.\d{4}$/;
 const firstPer = nodes["per-person"].textContent;
@@ -616,13 +662,28 @@ setTimeout(() => {
   if (!four.test(firstHh) || !four.test(house)) throw new Error("per household is not 4 decimals: " + firstHh + " / " + house);
   if (per === firstPer) throw new Error("per person did not tick within a second: " + per);
   if (house === firstHh) throw new Error("per household did not tick within a second: " + house);
-  if (head === "$409,293,000,000.00") throw new Error("headroom did not tick: " + head);
-  if (!hidden) throw new Error("banner shown for current Treasury date");
+  if (expectTick && head === officialHeadroom) throw new Error("headroom did not tick: " + head);
+  if (expectHidden && !hidden) throw new Error("banner shown for current Treasury date");
   console.log(JSON.stringify({ per, firstPer, house, firstHh, head, hidden, label, houseLabel, headLabel, live: nodes.live.textContent }));
   process.exit(0);
 }, 900);
 """
-            out = subprocess.check_output(["node", "-e", node, os.path.join(tmp, "index.html"), script], cwd=ROOT, text=True, timeout=10)
+            out = subprocess.check_output(
+                [
+                    "node",
+                    "-e",
+                    node,
+                    os.path.join(tmp, "index.html"),
+                    script,
+                    figures["headroom"],
+                    figures["record_date"],
+                    "1" if expect_tick else "0",
+                    "0" if daily["stale"] else "1",
+                ],
+                cwd=ROOT,
+                text=True,
+                timeout=10,
+            )
             payload = json.loads(out)
             self.assertIn("live estimate", payload["label"])
             self.assertIn("live estimate", payload["houseLabel"])
@@ -631,24 +692,28 @@ setTimeout(() => {
             self.assertRegex(payload["house"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
             self.assertNotEqual(payload["per"], payload["firstPer"])
             self.assertNotEqual(payload["house"], payload["firstHh"])
-            self.assertNotEqual(payload["head"], "$409,293,000,000.00")
-            self.assertTrue(payload["hidden"])
+            if expect_tick:
+                self.assertNotEqual(payload["head"], figures["headroom"])
+            if not daily["stale"]:
+                self.assertTrue(payload["hidden"])
             self.assertIn("debt subject to the limit", home)
-            self.assertNotIn("$7.8 billion a day", home)
+            self.assertNotIn(figures["pace"], home)
 
             embed_node = r"""
 const fs = require("fs");
 const html = fs.readFileSync(process.argv[1], "utf8");
+const officialHeadroom = process.argv[3];
+const expectTick = process.argv[4] === "1";
 const data = html.split('id="c">')[1].split("</script>")[0];
 const nodes = {
   c: { textContent: data },
   v: { textContent: "" },
   r: { textContent: "" },
-  "per-person": { textContent: "$119,484.66" },
+  "per-person": { textContent: "" },
   "per-person-label": { textContent: "Per person" },
-  "per-household": { textContent: "$298,314.91" },
+  "per-household": { textContent: "" },
   "per-household-label": { textContent: "Per household" },
-  headroom: { textContent: "$409,293,000,000.00" },
+  headroom: { textContent: officialHeadroom },
   "headroom-label": { textContent: "Debt-limit room left" },
 };
 global.document = {
@@ -670,13 +735,21 @@ setTimeout(() => {
   if (!four.test(firstHh) || !four.test(house)) throw new Error("embed per household is not 4 decimals: " + firstHh + " / " + house);
   if (per === firstPer) throw new Error("embed per person did not tick within a second: " + per);
   if (house === firstHh) throw new Error("embed per household did not tick within a second: " + house);
-  if (head === "$409,293,000,000.00") throw new Error("embed headroom did not tick: " + head);
+  if (expectTick && head === officialHeadroom) throw new Error("embed headroom did not tick: " + head);
   console.log(JSON.stringify({ per, firstPer, house, firstHh, head, live: nodes.v.textContent }));
   process.exit(0);
 }, 900);
 """
             embed_out = subprocess.check_output(
-                ["node", "-e", embed_node, os.path.join(tmp, "embed", "us", "index.html"), os.path.join(tmp, "embed", "us", "embed.js")],
+                [
+                    "node",
+                    "-e",
+                    embed_node,
+                    os.path.join(tmp, "embed", "us", "index.html"),
+                    os.path.join(tmp, "embed", "us", "embed.js"),
+                    figures["headroom"],
+                    "1" if expect_tick else "0",
+                ],
                 cwd=ROOT,
                 text=True,
                 timeout=10,
@@ -686,7 +759,8 @@ setTimeout(() => {
             self.assertRegex(embed_payload["house"], r"^\$\d{1,3}(,\d{3})*\.\d{4}$")
             self.assertNotEqual(embed_payload["per"], embed_payload["firstPer"])
             self.assertNotEqual(embed_payload["house"], embed_payload["firstHh"])
-            self.assertNotEqual(embed_payload["head"], "$409,293,000,000.00")
+            if expect_tick:
+                self.assertNotEqual(embed_payload["head"], figures["headroom"])
 
     def test_concurrent_snapshot_commit_is_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:
