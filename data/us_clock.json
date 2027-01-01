@@ -1,16 +1,16 @@
 {
-  "built_at": "2026-12-31T13:27:51-06:00",
-  "built_at_utc": "2026-12-31T19:27:51Z",
-  "fetched_at": "2026-12-31T13:27:51-06:00",
+  "built_at": "2026-12-31T21:44:38-06:00",
+  "built_at_utc": "2027-01-01T03:44:38Z",
+  "fetched_at": "2026-12-31T21:44:38-06:00",
   "inputs": {
     "debt_to_penny": {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "source": "U.S. Treasury, Debt to the Penny",
       "source_url": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny",
       "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
     },
     "dts_table_iiic": {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "source": "U.S. Treasury, Daily Treasury Statement, Table III-C",
       "source_url": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/debt-subject-to-limit",
       "source_api": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/debt_subject_to_limit"
@@ -34,28 +34,28 @@
       "table_url": "https://www.census.gov/data/tables/time-series/demo/families/households.html"
     }
   },
-  "treasury_record_date": "2026-12-29",
-  "total_debt_official": "40898974607447.85",
-  "debt_held_public": "33078156073417.10",
-  "intragovernmental": "7820818534030.75",
-  "t0": 1798606799.0,
-  "rate_per_second": 90534.69835518055,
-  "pace_per_day": 7822197937.887599,
+  "treasury_record_date": "2026-12-30",
+  "total_debt_official": "40902130961921.10",
+  "debt_held_public": "33078679655779.72",
+  "intragovernmental": "7823451306141.38",
+  "t0": 1798693199.0,
+  "rate_per_second": 89134.98327863107,
+  "pace_per_day": 7701262555.273725,
   "held_at_debt_limit": false,
   "window": {
-    "from": "2026-10-01",
-    "to": "2026-12-29",
+    "from": "2026-10-02",
+    "to": "2026-12-30",
     "n": 60
   },
-  "debt_subject_to_limit": "40694703000000.00",
+  "debt_subject_to_limit": "40698734000000.00",
   "statutory_limit": "41103996000000.00",
-  "debt_limit_headroom": "409293000000.00",
-  "dts_record_date": "2026-12-29",
+  "debt_limit_headroom": "405262000000.00",
+  "dts_record_date": "2026-12-30",
   "dts_components": {
-    "held_by_public": "33078156000000.00",
-    "intragovernmental": "7820819000000.00",
+    "held_by_public": "33078680000000.00",
+    "intragovernmental": "7823451000000.00",
     "other_subject": "0.00",
-    "not_subject": "204272000000.00",
+    "not_subject": "203397000000.00",
     "not_parts": [
       [
         "Other Debt (-)",
@@ -63,7 +63,7 @@
       ],
       [
         "Unamortized Discount (-)",
-        "200207000000.00"
+        "199332000000.00"
       ],
       [
         "Federal Financing Bank (-)",
@@ -80,33 +80,26 @@
   "census_population_official": 342294771,
   "census_population_date": "2026-07-01",
   "census_population_vintage": "Census Vintage 2026 (NST-EST2026)",
-  "debt_per_person_official": "119484.66",
+  "debt_per_person_official": "119493.88",
   "census_households_official": 137100000,
   "census_households_vintage": "CPS ASEC 2026, Table HH-1",
-  "debt_per_household_official": "298314.91",
+  "debt_per_household_official": "298337.94",
   "crossing_41t": {
     "already_crossed": false,
     "target_usd": "41000000000000.00",
-    "date": "2027-01-11",
-    "date_label": "January 11, 2027",
-    "time_label": "8:57 PM CT",
+    "date": "2027-01-12",
+    "date_label": "January 12, 2027",
+    "time_label": "3:59 PM CT",
     "timezone": "America/Chicago",
     "method": "Estimate, not a Treasury forecast. Latest Debt to the Penny close plus the 90-day least-squares pace. This is total public debt, not debt subject to the limit."
   },
   "validation": {
     "n": 20,
-    "mean_abs_error_pct": 0.0614,
+    "mean_abs_error_pct": 0.0539,
     "max_abs_error_pct": 0.1615,
-    "last_error_pct": 0.0562,
+    "last_error_pct": 0.0114,
     "threshold_pct": 0.25,
     "rows": [
-      {
-        "from": "2026-11-30",
-        "to": "2026-12-01",
-        "projected": 40915515218466.85,
-        "official": 40849591170710.37,
-        "error_pct": 0.1614
-      },
       {
         "from": "2026-12-01",
         "to": "2026-12-02",
@@ -239,17 +232,18 @@
         "projected": 40921944856416.02,
         "official": 40898974607447.85,
         "error_pct": 0.0562
+      },
+      {
+        "from": "2026-12-29",
+        "to": "2026-12-30",
+        "projected": 40906796805385.74,
+        "official": 40902130961921.1,
+        "error_pct": 0.0114
       }
     ]
   },
   "revisions": [],
   "penny_recent": [
-    {
-      "record_date": "2026-05-11",
-      "tot_pub_debt_out_amt": "38946800561409.14",
-      "debt_held_public_amt": "31262108319021.06",
-      "intragov_hold_amt": "7684692242388.08"
-    },
     {
       "record_date": "2026-05-12",
       "tot_pub_debt_out_amt": "38968295059805.35",
@@ -1203,6 +1197,12 @@
       "tot_pub_debt_out_amt": "40898974607447.85",
       "debt_held_public_amt": "33078156073417.10",
       "intragov_hold_amt": "7820818534030.75"
+    },
+    {
+      "record_date": "2026-12-30",
+      "tot_pub_debt_out_amt": "40902130961921.10",
+      "debt_held_public_amt": "33078679655779.72",
+      "intragov_hold_amt": "7823451306141.38"
     }
   ],
   "stale_at_build": false,
